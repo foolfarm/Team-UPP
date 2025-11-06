@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import AdminEventsDialog from "@/components/admin-events-dialog";
 import EventsSection from "@/components/events-section";
+import foolProjectLogo from "@assets/generated_images/FoolProject_logo_icon_monogram_e64d0bd1.png";
 
 type Task = {
   id: string;
@@ -97,7 +98,7 @@ export default function Billboard() {
 
   const createInvitationMutation = useMutation({
     mutationFn: async (email?: string) => {
-      return apiRequest<Invitation>("/api/invitations", {
+      return apiRequest("/api/invitations", {
         method: "POST",
         body: JSON.stringify({ email: email || null }),
       });
@@ -202,10 +203,20 @@ export default function Billboard() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-xl">
         <div className="mx-auto max-w-7xl px-8 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight">Foolfarm</h1>
-              <p className="text-sm text-muted-foreground mt-1">Project Billboard</p>
+          <div className="flex items-center justify-between gap-8">
+            <div className="flex items-center gap-4">
+              <img 
+                src={foolProjectLogo} 
+                alt="FoolProject Logo" 
+                className="h-12 w-12"
+                data-testid="img-foolproject-logo"
+              />
+              <div>
+                <h1 className="text-3xl font-bold tracking-tight" data-testid="text-brand-name">FoolProject</h1>
+                <p className="text-sm text-muted-foreground mt-1" data-testid="text-brand-tagline">
+                  Sistema di Project Planning Interno - Gestisci progetti, assegna task ai colleghi e monitora i progressi del team in tempo reale
+                </p>
+              </div>
             </div>
             
             <div className="flex items-center gap-4">
@@ -214,11 +225,11 @@ export default function Billboard() {
                   <Avatar className="h-9 w-9">
                     <AvatarImage src={user.profileImageUrl || undefined} />
                     <AvatarFallback>
-                      {getInitials(user.firstName || null, user.lastName || null, user.email)}
+                      {getInitials(user.firstName, user.lastName, user.email)}
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-sm font-medium">
-                    {getUserName(user.firstName || null, user.lastName || null, user.email)}
+                    {getUserName(user.firstName, user.lastName, user.email)}
                   </span>
                 </div>
               ) : (
