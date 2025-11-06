@@ -19,6 +19,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import AdminEventsDialog from "@/components/admin-events-dialog";
 
 type Task = {
   id: string;
@@ -70,6 +71,34 @@ type Invitation = {
     firstName: string | null;
     lastName: string | null;
   } | null;
+};
+
+type Event = {
+  id: string;
+  title: string;
+  description: string | null;
+  eventDate: Date;
+  location: string | null;
+  isRecurring: boolean;
+  recurrencePattern: string | null;
+  recurrenceEndDate: Date | null;
+  createdById: string;
+  createdAt: Date;
+  updatedAt: Date;
+  createdBy: {
+    id: string;
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+  };
+  registrations: Array<{
+    id: string;
+    firstName: string;
+    lastName: string;
+    role: string;
+    email: string;
+    registeredAt: Date;
+  }>;
 };
 
 type GroupBy = "assignee" | "status" | "deadline" | "project";
@@ -252,13 +281,15 @@ export default function Billboard() {
             </Button>
 
             {user?.isAdmin && (
-              <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="ml-auto" data-testid="button-admin-invites">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Gestisci Inviti
-                  </Button>
-                </DialogTrigger>
+              <>
+                <AdminEventsDialog />
+                <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" size="sm" className="ml-auto" data-testid="button-admin-invites">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Gestisci Inviti
+                    </Button>
+                  </DialogTrigger>
                 <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle>Gestione Inviti</DialogTitle>
@@ -362,6 +393,7 @@ export default function Billboard() {
                   </div>
                 </DialogContent>
               </Dialog>
+              </>
             )}
           </div>
         </div>
