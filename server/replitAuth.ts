@@ -58,9 +58,9 @@ async function upsertUser(
   claims: any,
   inviteToken?: string,
 ) {
-  // Check if user already exists
+  // Check if user already exists by email (since email is the conflict target in storage.upsertUser)
   const existingUser = await db.query.users.findFirst({
-    where: eq(users.id, claims["sub"]),
+    where: eq(users.email, claims["email"]),
   });
 
   // If user doesn't exist, validate and consume invitation token
