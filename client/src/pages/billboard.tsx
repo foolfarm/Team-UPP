@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -6,9 +6,19 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar, CheckCircle2, Circle, Clock, User } from "lucide-react";
+import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X } from "lucide-react";
 import { format, isPast, isWithinInterval, addDays } from "date-fns";
 import { it } from "date-fns/locale";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 type Task = {
   id: string;
@@ -41,19 +51,82 @@ type Task = {
   };
 };
 
+type Invitation = {
+  id: string;
+  token: string;
+  email: string | null;
+  usedAt: Date | null;
+  expiresAt: Date;
+  createdAt: Date;
+  createdBy: {
+    id: string;
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+  };
+  usedBy: {
+    id: string;
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+  } | null;
+};
+
 type GroupBy = "assignee" | "status" | "deadline" | "project";
 
 export default function Billboard() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [groupBy, setGroupBy] = useState<GroupBy>("assignee");
   const [showCompleted, setShowCompleted] = useState(true);
+  const [showAdminDialog, setShowAdminDialog] = useState(false);
+  const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
   const { data: allTasks, isLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
   });
 
+  const { data: invitations } = useQuery<Invitation[]>({
+    queryKey: ["/api/invitations"],
+    enabled: !!user?.isAdmin,
+  });
+
+  const createInvitationMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest<Invitation>("/api/invitations", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invitations"] });
+      toast({
+        title: "Invito creato",
+        description: "Il link di invito è stato generato con successo",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Errore",
+        description: "Impossibile creare l'invito",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleLogin = () => {
     window.location.href = "/api/login";
+  };
+
+  const copyInviteLink = (token: string) => {
+    const link = `${window.location.origin}/invite/${token}`;
+    navigator.clipboard.writeText(link);
+    setCopiedToken(token);
+    setTimeout(() => setCopiedToken(null), 2000);
+    toast({
+      title: "Link copiato",
+      description: "Il link di invito è stato copiato negli appunti",
+    });
   };
 
   const getDeadlineStatus = (deadline: Date | null) => {
@@ -175,6 +248,103 @@ export default function Billboard() {
             >
               {showCompleted ? "Nascondi completati" : "Mostra completati"}
             </Button>
+
+            {user?.isAdmin && (
+              <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="ml-auto" data-testid="button-admin-invites">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Gestisci Inviti
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Gestione Inviti</DialogTitle>
+                    <DialogDescription>
+                      Genera link di invito per far accedere nuovi membri al team
+                    </DialogDescription>
+                  </DialogHeader>
+
+                  <div className="space-y-4">
+                    <Button
+                      onClick={() => createInvitationMutation.mutate()}
+                      disabled={createInvitationMutation.isPending}
+                      className="w-full"
+                      data-testid="button-create-invite"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      Genera Nuovo Invito
+                    </Button>
+
+                    <div className="space-y-2">
+                      <h3 className="text-sm font-medium">Inviti Esistenti</h3>
+                      {invitations && invitations.length > 0 ? (
+                        <div className="space-y-2">
+                          {invitations.map((inv) => (
+                            <Card key={inv.id} className="p-4">
+                              <div className="flex items-center justify-between gap-4">
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    {inv.usedAt ? (
+                                      <Badge variant="secondary" className="gap-1">
+                                        <Check className="w-3 h-3" />
+                                        Usato
+                                      </Badge>
+                                    ) : new Date() > new Date(inv.expiresAt) ? (
+                                      <Badge variant="destructive" className="gap-1">
+                                        <X className="w-3 h-3" />
+                                        Scaduto
+                                      </Badge>
+                                    ) : (
+                                      <Badge variant="default" className="gap-1">
+                                        Attivo
+                                      </Badge>
+                                    )}
+                                    <span className="text-xs text-muted-foreground">
+                                      Creato {format(new Date(inv.createdAt), "d MMM yyyy", { locale: it })}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground truncate">
+                                    {inv.usedAt 
+                                      ? `Usato da ${inv.usedBy?.email || "Utente sconosciuto"}`
+                                      : `Scade ${format(new Date(inv.expiresAt), "d MMM yyyy", { locale: it })}`
+                                    }
+                                  </p>
+                                </div>
+                                {!inv.usedAt && new Date() <= new Date(inv.expiresAt) && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => copyInviteLink(inv.token)}
+                                    data-testid={`button-copy-invite-${inv.id}`}
+                                  >
+                                    {copiedToken === inv.token ? (
+                                      <>
+                                        <Check className="w-4 h-4 mr-2" />
+                                        Copiato
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="w-4 h-4 mr-2" />
+                                        Copia Link
+                                      </>
+                                    )}
+                                  </Button>
+                                )}
+                              </div>
+                            </Card>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4">
+                          Nessun invito creato
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
           </div>
         </div>
       </header>
