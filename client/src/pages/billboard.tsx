@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
 import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut } from "lucide-react";
 import { format, isPast, isWithinInterval, addDays } from "date-fns";
 import { it } from "date-fns/locale";
@@ -488,6 +489,12 @@ export default function Billboard() {
                     const creator = task.createdBy;
                     const canEdit = user?.isAdmin || user?.id === task.createdBy.id;
                     
+                    // Calcola il tasso di completamento del progetto
+                    const projectTasks = allTasks?.filter(t => t.projectId === task.projectId) || [];
+                    const completedTasks = projectTasks.filter(t => t.completed).length;
+                    const totalTasks = projectTasks.length;
+                    const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+                    
                     return (
                       <Card 
                         key={task.id} 
@@ -589,6 +596,22 @@ export default function Billboard() {
                               </Button>
                             </div>
                           )}
+                          
+                          {/* Barra di progresso del progetto */}
+                          <div className="pt-4 border-t space-y-2">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground">Completamento progetto</span>
+                              <span className="font-medium text-[#0a84ff]">{completionRate}%</span>
+                            </div>
+                            <Progress 
+                              value={completionRate} 
+                              className="h-2"
+                              data-testid={`progress-project-${task.projectId}`}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                              {completedTasks} di {totalTasks} task completati
+                            </p>
+                          </div>
                         </CardContent>
 
                         <div className="absolute inset-0 border-2 border-transparent group-hover:border-primary/20 rounded-2xl pointer-events-none transition-colors duration-200" />
