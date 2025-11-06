@@ -2,10 +2,34 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertProjectSchema, insertTaskSchema } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertInvitationSchema } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks } from "@shared/schema";
+import { users, projects, tasks, invitations } from "@shared/schema";
 import { eq } from "drizzle-orm";
+import { randomBytes } from "crypto";
+
+// Middleware to check if user is admin
+const isAdmin = async (req: any, res: any, next: any) => {
+  try {
+    if (!req.user || !req.user.claims || !req.user.claims.sub) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    
+    const userId = req.user.claims.sub;
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, userId),
+    });
+    
+    if (!user || !user.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    
+    next();
+  } catch (error) {
+    console.error("Error checking admin status:", error);
+    res.status(500).json({ message: "Failed to verify admin status" });
+  }
+};
 
 export async function registerRoutes(app: Express): Promise<Server> {
   await setupAuth(app);
@@ -201,6 +225,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting task:", error);
       res.status(500).json({ message: "Failed to delete task" });
+    }
+  });
+
+  // Invitations endpoints
+  app.post('/api/invitations', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const token = randomBytes(32).toString('hex');
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7); // Expires in 7 days
+
+      const payload = {
+        token,
+        email: req.body.email || null,
+        createdById: userId,
+        expiresAt,
+        usedAt: null,
+        usedById: null,
+      };
+
+      const data = insertInvitationSchema.parse(payload);
+      const invitation = await db.insert(invitations).values(data).returning();
+      
+      res.json(invitation[0]);
+    } catch (error) {
+      console.error("Error creating invitation:", error);
+      res.status(400).json({ message: "Failed to create invitation" });
+    }
+  });
+
+  app.get('/api/invitations', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const allInvitations = await db.query.invitations.findMany({
+        with: {
+          createdBy: true,
+          usedBy: true,
+        },
+        orderBy: (invitations, { desc }) => [desc(invitations.createdAt)],
+      });
+      res.json(allInvitations);
+    } catch (error) {
+      console.error("Error fetching invitations:", error);
+      res.status(500).json({ message: "Failed to fetch invitations" });
+    }
+  });
+
+  app.get('/api/invitations/validate/:token', async (req, res) => {
+    try {
+      const { token } = req.params;
+      const invitation = await db.query.invitations.findFirst({
+        where: eq(invitations.token, token),
+      });
+
+      if (!invitation) {
+        return res.status(404).json({ valid: false, message: "Invitation not found" });
+      }
+
+      if (invitation.usedAt) {
+        return res.status(400).json({ valid: false, message: "Invitation already used" });
+      }
+
+      if (new Date() > new Date(invitation.expiresAt)) {
+        return res.status(400).json({ valid: false, message: "Invitation expired" });
+      }
+
+      res.json({ valid: true, invitation });
+    } catch (error) {
+      console.error("Error validating invitation:", error);
+      res.status(500).json({ message: "Failed to validate invitation" });
+    }
+  });
+
+  app.post('/api/invitations/accept/:token', isAuthenticated, async (req: any, res) => {
+    try {
+      const { token } = req.params;
+      const userId = req.user.claims.sub;
+      
+      const invitation = await db.query.invitations.findFirst({
+        where: eq(invitations.token, token),
+      });
+
+      if (!invitation) {
+        return res.status(404).json({ message: "Invitation not found" });
+      }
+
+      if (invitation.usedAt) {
+        return res.status(400).json({ message: "Invitation already used" });
+      }
+
+      if (new Date() > new Date(invitation.expiresAt)) {
+        return res.status(400).json({ message: "Invitation expired" });
+      }
+
+      await db.update(invitations)
+        .set({ usedAt: new Date(), usedById: userId })
+        .where(eq(invitations.token, token));
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error accepting invitation:", error);
+      res.status(500).json({ message: "Failed to accept invitation" });
     }
   });
 
