@@ -29,6 +29,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  isAdmin: boolean("is_admin").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -60,11 +61,26 @@ export const tasks = pgTable("tasks", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Invitations table
+export const invitations = pgTable("invitations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  token: varchar("token", { length: 255 }).unique().notNull(),
+  email: varchar("email"),
+  usedAt: timestamp("used_at"),
+  usedById: varchar("used_by_id").references(() => users.id, { onDelete: "set null" }),
+  createdById: varchar("created_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
   createdTasks: many(tasks, { relationName: "createdTasks" }),
   assignedTasks: many(tasks, { relationName: "assignedTasks" }),
+  createdInvitations: many(invitations, { relationName: "createdInvitations" }),
+  usedInvitations: many(invitations, { relationName: "usedInvitations" }),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -90,6 +106,19 @@ export const tasksRelations = relations(tasks, ({ one }) => ({
   }),
 }));
 
+export const invitationsRelations = relations(invitations, ({ one }) => ({
+  createdBy: one(users, {
+    fields: [invitations.createdById],
+    references: [users.id],
+    relationName: "createdInvitations",
+  }),
+  usedBy: one(users, {
+    fields: [invitations.usedById],
+    references: [users.id],
+    relationName: "usedInvitations",
+  }),
+}));
+
 // Zod schemas for validation
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
@@ -103,6 +132,12 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   updatedAt: true,
 });
 
+export const insertInvitationSchema = createInsertSchema(invitations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -110,3 +145,5 @@ export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type Project = typeof projects.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type Task = typeof tasks.$inferSelect;
+export type InsertInvitation = z.infer<typeof insertInvitationSchema>;
+export type Invitation = typeof invitations.$inferSelect;
