@@ -76,6 +76,17 @@ Preferred communication style: Simple, everyday language.
 - **Invitation-only registration**: New users must have a valid invitation link to join the platform
 - **Admin-only invite generation**: Only users with `isAdmin = true` (admin@admin.com) can create invitation links
 
+**Invitation System Details:**
+- **Bearer Token Model**: Invitations use 256-bit cryptographically secure tokens (64-char hex)
+- **Optional Email Binding**: Admin can optionally specify target email for enhanced security
+- **Atomic Consumption**: Tokens are atomically marked as used with `WHERE token=X AND usedAt IS NULL` to prevent race conditions and replay attacks
+- **7-Day Expiration**: Tokens expire after 7 days by default
+- **Single-Use Enforcement**: Database-level atomicity ensures each token can only be consumed once
+- **Admin Bootstrap**: First user with admin@admin.com email automatically becomes admin
+- **Session Token Flow**: Token saved in session during `/api/login?invite=TOKEN`, validated and consumed during OAuth callback
+- **Security Features**: Email verification (if specified), expiration checking, used-token rejection, atomic consumption
+- **UI Integration**: Admin area in billboard provides invitation generation form with optional email input
+
 **Data Layer:**
 - Storage abstraction layer (`IStorage` interface) for database operations
 - `DatabaseStorage` implementation handles all database interactions

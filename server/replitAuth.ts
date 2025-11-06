@@ -47,10 +47,11 @@ function updateUserSession(
   user: any,
   tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers
 ) {
-  user.claims = tokens.claims();
+  const claims = typeof tokens.claims === 'function' ? tokens.claims() : tokens.claims;
+  user.claims = claims;
   user.access_token = tokens.access_token;
   user.refresh_token = tokens.refresh_token;
-  user.expires_at = user.claims?.exp;
+  user.expires_at = claims?.exp;
 }
 
 async function upsertUser(
@@ -146,21 +147,22 @@ export async function setupAuth(app: Express) {
 
   const config = await getOidcConfig();
 
-  const verify: VerifyFunction = async (
+  const verify = async (
+    req: any,
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
-    verified: passport.AuthenticateCallback,
-    req?: any
+    done: passport.AuthenticateCallback
   ) => {
     const user = {};
     updateUserSession(user, tokens);
     
     try {
+      const claims = typeof tokens.claims === 'function' ? tokens.claims() : tokens.claims;
       const inviteToken = req?.session?.inviteToken;
-      await upsertUser(tokens.claims(), inviteToken);
+      await upsertUser(claims, inviteToken);
       
-      verified(null, user);
+      done(null, user);
     } catch (error) {
-      verified(error as Error, false);
+      done(error as Error, false);
     } finally {
       // Always clear invite token from session (success or failure)
       // This prevents token reuse and lingering stale tokens

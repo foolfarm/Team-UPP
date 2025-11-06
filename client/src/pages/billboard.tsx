@@ -81,6 +81,7 @@ export default function Billboard() {
   const [showCompleted, setShowCompleted] = useState(true);
   const [showAdminDialog, setShowAdminDialog] = useState(false);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const [inviteEmail, setInviteEmail] = useState("");
 
   const { data: allTasks, isLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
@@ -92,14 +93,15 @@ export default function Billboard() {
   });
 
   const createInvitationMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (email?: string) => {
       return apiRequest<Invitation>("/api/invitations", {
         method: "POST",
-        body: JSON.stringify({}),
+        body: JSON.stringify({ email: email || null }),
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invitations"] });
+      setInviteEmail("");
       toast({
         title: "Invito creato",
         description: "Il link di invito è stato generato con successo",
@@ -266,15 +268,31 @@ export default function Billboard() {
                   </DialogHeader>
 
                   <div className="space-y-4">
-                    <Button
-                      onClick={() => createInvitationMutation.mutate()}
-                      disabled={createInvitationMutation.isPending}
-                      className="w-full"
-                      data-testid="button-create-invite"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Genera Nuovo Invito
-                    </Button>
+                    <div className="space-y-3 p-4 rounded-lg border">
+                      <label className="text-sm font-medium">
+                        Email (Opzionale)
+                      </label>
+                      <input
+                        type="email"
+                        value={inviteEmail}
+                        onChange={(e) => setInviteEmail(e.target.value)}
+                        placeholder="user@example.com"
+                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                        data-testid="input-invitation-email"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Lascia vuoto per creare un invito generico utilizzabile da chiunque
+                      </p>
+                      <Button
+                        onClick={() => createInvitationMutation.mutate(inviteEmail || undefined)}
+                        disabled={createInvitationMutation.isPending}
+                        className="w-full"
+                        data-testid="button-generate-invitation"
+                      >
+                        <Plus className="w-4 h-4 mr-2" />
+                        Genera Invito
+                      </Button>
+                    </div>
 
                     <div className="space-y-2">
                       <h3 className="text-sm font-medium">Inviti Esistenti</h3>
