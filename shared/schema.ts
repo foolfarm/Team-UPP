@@ -7,6 +7,7 @@ import {
   varchar,
   text,
   boolean,
+  integer,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -22,14 +23,18 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// Users table (mandatory for Replit Auth)
+// Users table (custom authentication)
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: varchar("username", { length: 100 }).unique(),
   email: varchar("email").unique(),
+  passwordHash: varchar("password_hash", { length: 255 }),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   isAdmin: boolean("is_admin").default(false).notNull(),
+  status: varchar("status", { length: 20 }).default("active").notNull(), // active, pending, suspended
+  lastLoginAt: timestamp("last_login_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -66,6 +71,8 @@ export const invitations = pgTable("invitations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   token: varchar("token", { length: 255 }).unique().notNull(),
   email: varchar("email"),
+  maxUses: integer("max_uses").default(1), // Number of times the invite can be used (1 for single-use)
+  uses: integer("uses").default(0).notNull(), // Number of times used so far
   usedAt: timestamp("used_at"),
   usedById: varchar("used_by_id").references(() => users.id, { onDelete: "set null" }),
   createdById: varchar("created_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),

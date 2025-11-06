@@ -8,7 +8,7 @@ Built with a premium dark Apple-inspired design aesthetic, the billboard is publ
 
 **Access Control**: The application uses an invitation-only registration system. Only administrators (configured as admin@admin.com) can generate invitation links to onboard new team members. Users cannot self-register without a valid invitation token.
 
-The application is a full-stack TypeScript solution with a React frontend and Express backend, utilizing PostgreSQL for data persistence and Replit's OpenID Connect (OIDC) authentication for secure user management.
+The application is a full-stack TypeScript solution with a React frontend and Express backend, utilizing PostgreSQL for data persistence and custom username/password authentication with Passport-local for secure user management.
 
 ## User Preferences
 
@@ -56,7 +56,7 @@ Preferred communication style: Simple, everyday language.
 - TypeScript with ESNext modules
 - Drizzle ORM for database operations
 - Neon serverless PostgreSQL driver
-- OpenID Client (Passport strategy) for authentication
+- Passport-local strategy with bcrypt for authentication
 
 **API Design:**
 - RESTful API endpoints under `/api/*` prefix
@@ -73,20 +73,21 @@ Preferred communication style: Simple, everyday language.
   - GET /api/events/:id/registrations (admin only) returns registration data with PII
 
 **Authentication & Authorization:**
-- Replit Auth integration using OpenID Connect (OIDC)
+- Custom username/password authentication using Passport-local strategy
+- Bcrypt password hashing (cost factor 12) for secure password storage
 - Session management with `express-session` and `connect-pg-simple`
-- Cookie-based sessions with 7-day TTL
-- `isAuthenticated` middleware protects write operations (POST/PUT/DELETE)
-- `isAdmin` middleware restricts invitation management and event management to administrators only
-- Token refresh mechanism with access/refresh token handling
-- User profile synchronization on authentication
-- **Public read access**: Billboard, task list, and events list viewable without authentication for immediate team visibility
-- **Public event registration**: Anyone can register for events without authentication (autonomous registration with name, surname, role, email)
-- **Invitation-only Replit Auth registration**: New users must have a valid invitation link to join the platform with Replit Auth
+- Cookie-based sessions with 7-day TTL and httpOnly/secure flags
+- `isAuthenticated` middleware protects authenticated routes
+- `isAdmin` middleware restricts administrative operations to users with isAdmin flag
+- Rate limiting on login endpoint (5 attempts per 15 minutes per IP)
+- **Protected read access**: Task list and projects require authentication
+- **Public endpoints**: Events list (GET /api/events) and event registration (POST /api/registrations) remain public
+- **Invitation-only registration**: New users must have a valid invitation token to register
 - **Admin-only operations**: 
   - Invite generation (only users with `isAdmin = true` can create invitation links)
   - Event management (create/update/delete events)
   - View event registrations with PII
+  - User management endpoints
 
 **Invitation System Details:**
 - **Bearer Token Model**: Invitations use 256-bit cryptographically secure tokens (64-char hex)
@@ -94,8 +95,8 @@ Preferred communication style: Simple, everyday language.
 - **Atomic Consumption**: Tokens are atomically marked as used with `WHERE token=X AND usedAt IS NULL` to prevent race conditions and replay attacks
 - **7-Day Expiration**: Tokens expire after 7 days by default
 - **Single-Use Enforcement**: Database-level atomicity ensures each token can only be consumed once
-- **Admin Bootstrap**: First user with admin@admin.com email automatically becomes admin
-- **Session Token Flow**: Token saved in session during `/api/login?invite=TOKEN`, validated and consumed during OAuth callback
+- **Admin Bootstrap**: First user with admin username automatically becomes admin
+- **Registration Flow**: Token validated during POST /api/auth/register, consumed atomically, user created with bcrypt-hashed password
 - **Security Features**: Email verification (if specified), expiration checking, used-token rejection, atomic consumption
 - **UI Integration**: Admin area in billboard provides invitation generation form with optional email input
 
@@ -109,8 +110,8 @@ Preferred communication style: Simple, everyday language.
 ### Database Schema
 
 **Core Tables:**
-- `sessions`: Session storage (required for Replit Auth) with sid, session data, and expiration
-- `users`: User profiles with id, email, name, profile image, **isAdmin flag**, timestamps
+- `sessions`: Session storage (required for passport sessions) with sid, session data, and expiration
+- `users`: User profiles with id, username, email, passwordHash, **isAdmin flag**, **status** (active/inactive), **lastLoginAt**, timestamps
 - `projects`: Projects with title, description, deadline, creator reference, timestamps
 - `tasks`: Tasks with title, description, **status** (pending/in_progress/completed), **priority** (low/medium/high), assignee, project reference, **creator reference** (createdById), deadline, completion flag, timestamps
 - `invitations`: Invitation tokens with id, token (unique), optional email, usedAt, usedById, createdById, expiresAt (7 days default), timestamps
@@ -148,8 +149,8 @@ Preferred communication style: Simple, everyday language.
 - Drizzle Kit (drizzle-kit) for schema management
 
 **Authentication:**
-- OpenID Client (openid-client) for OIDC integration
-- Passport.js with OpenID Connect strategy
+- Passport.js with passport-local strategy
+- Bcrypt for password hashing
 - Express Session for session management
 - Connect PG Simple for PostgreSQL session store
 

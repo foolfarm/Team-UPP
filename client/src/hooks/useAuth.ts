@@ -1,15 +1,48 @@
-import { useQuery } from "@tanstack/react-query";
-import type { User } from "@shared/schema";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { apiRequest } from "@/lib/queryClient";
+
+export type User = {
+  id: string;
+  username: string;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  isAdmin: boolean;
+};
 
 export function useAuth() {
-  const { data: user, isLoading } = useQuery<User>({
-    queryKey: ["/api/auth/user"],
+  const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+
+  // Query user session
+  const { data: user, isLoading, error } = useQuery<User | null>({
+    queryKey: ["/api/auth/session"],
     retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: true,
   });
+
+  // Logout mutation
+  const logoutMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/auth/logout", undefined);
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(["/api/auth/session"], null);
+      setLocation("/login");
+    },
+  });
+
+  const isAuthenticated = !!user && !error;
+  const isAdmin = user?.isAdmin || false;
 
   return {
     user,
+    isAuthenticated,
+    isAdmin,
     isLoading,
-    isAuthenticated: !!user,
+    logout: () => logoutMutation.mutate(),
+    isLoggingOut: logoutMutation.isPending,
   };
 }

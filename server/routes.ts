@@ -1,55 +1,277 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
 import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema } from "@shared/schema";
 import { db } from "./db";
 import { users, projects, tasks, invitations, events, registrations } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, and, gte } from "drizzle-orm";
 import { randomBytes } from "crypto";
+import passport from "passport";
+import bcrypt from "bcrypt";
+import rateLimit from "express-rate-limit";
 
-// Middleware to check if user is admin
-const isAdmin = async (req: any, res: any, next: any) => {
-  try {
-    if (!req.user || !req.user.claims || !req.user.claims.sub) {
+
+// Rate limiting for login attempts
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // limit each IP to 5 requests per windowMs
+  message: "Too many login attempts, please try again later",
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Setup local authentication (passport-local)
+  await setupLocalAuth(app);
+
+  // New Local Auth Routes
+  app.post('/api/auth/login', loginLimiter, (req, res, next) => {
+    passport.authenticate('local', (err: any, user: Express.User | false, info: any) => {
+      if (err) {
+        console.error("Login error:", err);
+        return res.status(500).json({ message: "Internal server error" });
+      }
+      
+      if (!user) {
+        return res.status(401).json({ message: info?.message || "Invalid credentials" });
+      }
+      
+      req.logIn(user, (err) => {
+        if (err) {
+          console.error("Session creation error:", err);
+          return res.status(500).json({ message: "Failed to create session" });
+        }
+        
+        return res.json({
+          id: user.id,
+          username: user.username,
+          isAdmin: user.isAdmin,
+        });
+      });
+    })(req, res, next);
+  });
+
+  app.post('/api/auth/logout', isAuthenticated, (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        console.error("Logout error:", err);
+        return res.status(500).json({ message: "Failed to logout" });
+      }
+      req.session.destroy((err) => {
+        if (err) {
+          console.error("Session destruction error:", err);
+          return res.status(500).json({ message: "Failed to destroy session" });
+        }
+        res.json({ message: "Logged out successfully" });
+      });
+    });
+  });
+
+  app.get('/api/auth/session', async (req, res) => {
+    if (!req.isAuthenticated() || !req.user) {
       return res.status(401).json({ message: "Not authenticated" });
     }
     
-    const userId = req.user.claims.sub;
-    const user = await db.query.users.findFirst({
-      where: eq(users.id, userId),
-    });
-    
-    if (!user || !user.isAdmin) {
-      return res.status(403).json({ message: "Admin access required" });
-    }
-    
-    next();
-  } catch (error) {
-    console.error("Error checking admin status:", error);
-    res.status(500).json({ message: "Failed to verify admin status" });
-  }
-};
-
-export async function registerRoutes(app: Express): Promise<Server> {
-  await setupAuth(app);
-
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    // Fetch full user data from database
     try {
-      const userId = req.user.claims.sub;
-      console.log('[/api/auth/user] Fetching user with ID:', userId);
-      const user = await storage.getUser(userId);
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, req.user.id),
+      });
       
       if (!user) {
-        console.log('[/api/auth/user] User not found in database for ID:', userId);
         return res.status(404).json({ message: "User not found" });
       }
       
-      console.log('[/api/auth/user] User found:', user.email, 'isAdmin:', user.isAdmin);
-      res.json(user);
+      res.json({
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        isAdmin: user.isAdmin,
+      });
     } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
+      console.error("Error fetching user session:", error);
+      res.status(500).json({ message: "Failed to fetch user data" });
+    }
+  });
+
+  // Invitation validation endpoint (public)
+  app.get('/api/auth/invite/:token', async (req, res) => {
+    try {
+      const { token } = req.params;
+      
+      const invitation = await db.query.invitations.findFirst({
+        where: eq(invitations.token, token),
+      });
+      
+      if (!invitation) {
+        return res.status(404).json({ message: "Invalid invitation link" });
+      }
+      
+      // Check if expired
+      if (invitation.expiresAt && new Date(invitation.expiresAt) < new Date()) {
+        return res.status(400).json({ message: "This invitation has expired" });
+      }
+      
+      // Check if max uses reached
+      if (invitation.uses >= (invitation.maxUses || 1)) {
+        return res.status(400).json({ message: "This invitation has already been used" });
+      }
+      
+      // Return invitation info (without sensitive data)
+      res.json({
+        email: invitation.email,
+        isValid: true,
+      });
+    } catch (error) {
+      console.error("Error validating invitation:", error);
+      res.status(500).json({ message: "Failed to validate invitation" });
+    }
+  });
+
+  // User registration endpoint (public)
+  // Validate invitation token (public endpoint for registration page)
+  app.get('/api/auth/invite/:token', async (req, res) => {
+    try {
+      const { token } = req.params;
+      
+      if (!token) {
+        return res.status(400).json({ 
+          isValid: false, 
+          message: "Token is required" 
+        });
+      }
+      
+      const invitation = await db.query.invitations.findFirst({
+        where: eq(invitations.token, token),
+      });
+      
+      if (!invitation) {
+        return res.status(404).json({ 
+          isValid: false, 
+          message: "Invitation not found" 
+        });
+      }
+      
+      // Check if expired
+      if (invitation.expiresAt && new Date(invitation.expiresAt) < new Date()) {
+        return res.status(400).json({ 
+          isValid: false, 
+          message: "This invitation has expired" 
+        });
+      }
+      
+      // Check if max uses reached
+      if (invitation.uses >= (invitation.maxUses || 1)) {
+        return res.status(400).json({ 
+          isValid: false, 
+          message: "This invitation has already been used" 
+        });
+      }
+      
+      // Valid invitation
+      res.json({
+        isValid: true,
+        email: invitation.email,
+      });
+    } catch (error) {
+      console.error("Error validating invitation:", error);
+      res.status(500).json({ 
+        isValid: false, 
+        message: "Failed to validate invitation" 
+      });
+    }
+  });
+
+  app.post('/api/auth/register', async (req, res) => {
+    try {
+      const { username, password, firstName, lastName, inviteToken } = req.body;
+      
+      // Validate required fields
+      if (!username || !password || !inviteToken) {
+        return res.status(400).json({ message: "Username, password, and invite token are required" });
+      }
+      
+      // Validate invitation
+      const invitation = await db.query.invitations.findFirst({
+        where: eq(invitations.token, inviteToken),
+      });
+      
+      if (!invitation) {
+        return res.status(404).json({ message: "Invalid invitation link" });
+      }
+      
+      // Check if expired
+      if (invitation.expiresAt && new Date(invitation.expiresAt) < new Date()) {
+        return res.status(400).json({ message: "This invitation has expired" });
+      }
+      
+      // Check if max uses reached
+      if (invitation.uses >= (invitation.maxUses || 1)) {
+        return res.status(400).json({ message: "This invitation has already been used" });
+      }
+      
+      // Check if username already exists
+      const existingUser = await db.query.users.findFirst({
+        where: eq(users.username, username),
+      });
+      
+      if (existingUser) {
+        return res.status(400).json({ message: "Username already taken" });
+      }
+      
+      // Hash password
+      const passwordHash = await bcrypt.hash(password, 12);
+      
+      // Create user
+      const [newUser] = await db.insert(users).values({
+        username,
+        passwordHash,
+        firstName: firstName || null,
+        lastName: lastName || null,
+        email: invitation.email || null,
+        status: "active",
+        isAdmin: false,
+      }).returning();
+      
+      // Update invitation usage
+      await db
+        .update(invitations)
+        .set({
+          uses: (invitation.uses || 0) + 1,
+          usedAt: invitation.uses === 0 ? new Date() : invitation.usedAt,
+          usedById: invitation.uses === 0 ? newUser.id : invitation.usedById,
+        })
+        .where(eq(invitations.id, invitation.id));
+      
+      // Log the user in automatically
+      req.logIn({
+        id: newUser.id,
+        username: newUser.username || "",
+        isAdmin: newUser.isAdmin,
+      }, (err) => {
+        if (err) {
+          console.error("Auto-login error after registration:", err);
+          return res.status(201).json({
+            message: "Registration successful. Please login.",
+            userId: newUser.id,
+          });
+        }
+        
+        res.status(201).json({
+          message: "Registration successful",
+          user: {
+            id: newUser.id,
+            username: newUser.username,
+            isAdmin: newUser.isAdmin,
+          },
+        });
+      });
+    } catch (error) {
+      console.error("Error during registration:", error);
+      res.status(500).json({ message: "Failed to register user" });
     }
   });
 
@@ -106,7 +328,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/projects', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const payload = {
         ...req.body,
         deadline: req.body.deadline ? new Date(req.body.deadline) : null,
@@ -153,7 +375,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/tasks', async (req, res) => {
+  app.get('/api/tasks', isAuthenticated, async (req, res) => {
     try {
       const allTasks = await db.query.tasks.findMany({
         with: {
@@ -172,7 +394,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/tasks/my', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const myTasks = await db.query.tasks.findMany({
         where: eq(tasks.assignedToId, userId),
         with: {
@@ -189,7 +411,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/tasks', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const payload = {
         ...req.body,
         createdById: userId,
@@ -207,7 +429,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       const existingTask = await db.query.tasks.findFirst({
         where: eq(tasks.id, id),
@@ -242,7 +464,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       const existingTask = await db.query.tasks.findFirst({
         where: eq(tasks.id, id),
@@ -268,10 +490,99 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Invitations endpoints
+  // New Admin Invite Management API
+  app.post('/api/admin/invites', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const token = randomBytes(32).toString('hex');
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7); // Expires in 7 days
+      
+      const { email, maxUses } = req.body;
+      
+      const [invitation] = await db.insert(invitations).values({
+        token,
+        email: email || null,
+        maxUses: maxUses || 1,
+        uses: 0,
+        createdById: req.user!.id,
+        expiresAt,
+      }).returning();
+      
+      // Generate full invite URL
+      const inviteUrl = `${req.protocol}://${req.get('host')}/register?token=${token}`;
+      
+      res.json({
+        ...invitation,
+        inviteUrl,
+      });
+    } catch (error) {
+      console.error("Error creating invitation:", error);
+      res.status(500).json({ message: "Failed to create invitation" });
+    }
+  });
+  
+  app.get('/api/admin/invites', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const allInvitations = await db.query.invitations.findMany({
+        with: {
+          createdBy: {
+            columns: {
+              id: true,
+              username: true,
+              email: true,
+            },
+          },
+          usedBy: {
+            columns: {
+              id: true,
+              username: true,
+              email: true,
+            },
+          },
+        },
+        orderBy: (invitations, { desc }) => [desc(invitations.createdAt)],
+      });
+      
+      // Add invite URLs to each invitation
+      const invitationsWithUrls = allInvitations.map(inv => ({
+        ...inv,
+        inviteUrl: `${req.protocol}://${req.get('host')}/register?token=${inv.token}`,
+        isExpired: new Date(inv.expiresAt) < new Date(),
+        isFullyUsed: inv.uses >= (inv.maxUses || 1),
+      }));
+      
+      res.json(invitationsWithUrls);
+    } catch (error) {
+      console.error("Error fetching invitations:", error);
+      res.status(500).json({ message: "Failed to fetch invitations" });
+    }
+  });
+  
+  app.delete('/api/admin/invites/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      const invitation = await db.query.invitations.findFirst({
+        where: eq(invitations.id, id),
+      });
+      
+      if (!invitation) {
+        return res.status(404).json({ message: "Invitation not found" });
+      }
+      
+      await db.delete(invitations).where(eq(invitations.id, id));
+      
+      res.json({ success: true, message: "Invitation deleted" });
+    } catch (error) {
+      console.error("Error deleting invitation:", error);
+      res.status(500).json({ message: "Failed to delete invitation" });
+    }
+  });
+
+  // Legacy Invitations endpoints (to be removed)
   app.post('/api/invitations', isAuthenticated, isAdmin, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const token = randomBytes(32).toString('hex');
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 7); // Expires in 7 days
@@ -340,7 +651,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/invitations/accept/:token', isAuthenticated, async (req: any, res) => {
     try {
       const { token } = req.params;
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       const invitation = await db.query.invitations.findFirst({
         where: eq(invitations.token, token),
@@ -387,7 +698,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/events', isAuthenticated, isAdmin, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const data = insertEventSchema.parse({
         ...req.body,
         createdById: userId,
