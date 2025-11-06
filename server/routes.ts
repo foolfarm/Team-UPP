@@ -121,6 +121,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/tasks', async (req, res) => {
+    try {
+      const allTasks = await db.query.tasks.findMany({
+        with: {
+          project: true,
+          assignedTo: true,
+          createdBy: true,
+        },
+        orderBy: (tasks, { desc }) => [desc(tasks.createdAt)],
+      });
+      res.json(allTasks);
+    } catch (error) {
+      console.error("Error fetching all tasks:", error);
+      res.status(500).json({ message: "Failed to fetch tasks" });
+    }
+  });
+
   app.get('/api/tasks/my', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -138,10 +155,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/tasks', isAuthenticated, async (req, res) => {
+  app.post('/api/tasks', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const payload = {
         ...req.body,
+        createdById: userId,
         deadline: req.body.deadline ? new Date(req.body.deadline) : null,
       };
       const data = insertTaskSchema.parse(payload);

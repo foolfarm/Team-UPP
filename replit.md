@@ -23,12 +23,15 @@ Preferred communication style: Simple, everyday language.
 - Tailwind CSS for styling with custom design tokens
 
 **Design System:**
-- Typography: Inter font family from Google Fonts
-- Custom Tailwind configuration with extended color system using CSS variables
-- Component theming supports light/dark modes through CSS custom properties
-- Spacing system based on Tailwind's default scale (2, 4, 6, 8, 12, 16)
-- Border radius customization (sm: 3px, md: 6px, lg: 9px)
-- Hover and active states use elevation overlays (rgba-based transparency)
+- **Premium Dark Theme**: Apple-inspired design with sophisticated aesthetics
+- Background: Deep blacks (#0a0a0a to #121212) with elevated surfaces
+- Primary Accent: Premium blue (#0a84ff) for actions and focus states
+- Typography: Inter font family with refined weights (400, 500, 600, 700)
+- Shadows: Enhanced depth with stronger shadows (30-60% opacity)
+- Elevation System: Subtle hover and active states with rgba overlays
+- Spacing system: Generous padding (6, 8, 12, 16, 20) for breathing room
+- Border radius: Refined with rounded-xl and rounded-2xl for cards
+- Component polish: Glassmorphism effects with backdrop-blur on modals and overlays
 
 **Component Architecture:**
 - Atomic design pattern with reusable UI components in `/client/src/components/ui/`

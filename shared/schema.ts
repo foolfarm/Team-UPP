@@ -51,8 +51,11 @@ export const tasks = pgTable("tasks", {
   description: text("description"),
   projectId: varchar("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
   assignedToId: varchar("assigned_to_id").references(() => users.id, { onDelete: "set null" }),
+  createdById: varchar("created_by_id").references(() => users.id, { onDelete: "cascade" }),
   completed: boolean("completed").default(false).notNull(),
   deadline: timestamp("deadline"),
+  priority: varchar("priority", { length: 50 }),
+  status: varchar("status", { length: 50 }).default("pending"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -60,7 +63,8 @@ export const tasks = pgTable("tasks", {
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
-  assignedTasks: many(tasks),
+  createdTasks: many(tasks, { relationName: "createdTasks" }),
+  assignedTasks: many(tasks, { relationName: "assignedTasks" }),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -78,6 +82,10 @@ export const tasksRelations = relations(tasks, ({ one }) => ({
   }),
   assignedTo: one(users, {
     fields: [tasks.assignedToId],
+    references: [users.id],
+  }),
+  createdBy: one(users, {
+    fields: [tasks.createdById],
     references: [users.id],
   }),
 }));
