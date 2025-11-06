@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2 } from "lucide-react";
+import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut } from "lucide-react";
 import { format, isPast, isWithinInterval, addDays } from "date-fns";
 import { it } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -91,7 +91,7 @@ type Invitation = {
 type GroupBy = "assignee" | "status" | "deadline" | "project";
 
 export default function Billboard() {
-  const { user } = useAuth();
+  const { user, logout, isLoggingOut } = useAuth();
   const { toast } = useToast();
   const [groupBy, setGroupBy] = useState<GroupBy>("assignee");
   const [showCompleted, setShowCompleted] = useState(true);
@@ -257,14 +257,24 @@ export default function Billboard() {
               {user ? (
                 <div className="flex items-center gap-3">
                   <Avatar className="h-9 w-9">
-                    <AvatarImage src={user.profileImageUrl || undefined} />
                     <AvatarFallback>
-                      {getInitials(user.firstName ?? null, user.lastName ?? null, user.email)}
+                      {user.username.substring(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-sm font-medium">
-                    {getUserName(user.firstName ?? null, user.lastName ?? null, user.email)}
+                    {user.username}
                   </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={logout}
+                    disabled={isLoggingOut}
+                    data-testid="button-logout"
+                    className="gap-2"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    {isLoggingOut ? "Uscita..." : "Logout"}
+                  </Button>
                 </div>
               ) : (
                 <Button onClick={handleLogin} data-testid="button-signin">
