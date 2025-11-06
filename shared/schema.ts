@@ -74,6 +74,32 @@ export const invitations = pgTable("invitations", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Events table
+export const events = pgTable("events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  eventDate: timestamp("event_date").notNull(),
+  location: varchar("location", { length: 255 }),
+  isRecurring: boolean("is_recurring").default(false).notNull(),
+  recurrencePattern: varchar("recurrence_pattern", { length: 50 }),
+  recurrenceEndDate: timestamp("recurrence_end_date"),
+  createdById: varchar("created_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Registrations table (autonomous registration, not linked to users)
+export const registrations = pgTable("registrations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  firstName: varchar("first_name", { length: 255 }).notNull(),
+  lastName: varchar("last_name", { length: 255 }).notNull(),
+  role: varchar("role", { length: 255 }).notNull(),
+  email: varchar("email", { length: 255 }).notNull(),
+  eventId: varchar("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  registeredAt: timestamp("registered_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
@@ -81,6 +107,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   assignedTasks: many(tasks, { relationName: "assignedTasks" }),
   createdInvitations: many(invitations, { relationName: "createdInvitations" }),
   usedInvitations: many(invitations, { relationName: "usedInvitations" }),
+  createdEvents: many(events),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -119,6 +146,21 @@ export const invitationsRelations = relations(invitations, ({ one }) => ({
   }),
 }));
 
+export const eventsRelations = relations(events, ({ one, many }) => ({
+  createdBy: one(users, {
+    fields: [events.createdById],
+    references: [users.id],
+  }),
+  registrations: many(registrations),
+}));
+
+export const registrationsRelations = relations(registrations, ({ one }) => ({
+  event: one(events, {
+    fields: [registrations.eventId],
+    references: [events.id],
+  }),
+}));
+
 // Zod schemas for validation
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
@@ -138,6 +180,17 @@ export const insertInvitationSchema = createInsertSchema(invitations).omit({
   updatedAt: true,
 });
 
+export const insertEventSchema = createInsertSchema(events).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertRegistrationSchema = createInsertSchema(registrations).omit({
+  id: true,
+  registeredAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -147,3 +200,7 @@ export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type Task = typeof tasks.$inferSelect;
 export type InsertInvitation = z.infer<typeof insertInvitationSchema>;
 export type Invitation = typeof invitations.$inferSelect;
+export type InsertEvent = z.infer<typeof insertEventSchema>;
+export type Event = typeof events.$inferSelect;
+export type InsertRegistration = z.infer<typeof insertRegistrationSchema>;
+export type Registration = typeof registrations.$inferSelect;
