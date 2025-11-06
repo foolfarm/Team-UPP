@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X } from "lucide-react";
+import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2 } from "lucide-react";
 import { format, isPast, isWithinInterval, addDays } from "date-fns";
 import { it } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -19,8 +19,20 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import AdminEventsDialog from "@/components/admin-events-dialog";
 import EventsSection from "@/components/events-section";
+import { CreateTaskDialog } from "@/components/create-task-dialog";
+import { EditTaskDialog } from "@/components/edit-task-dialog";
 import foolProjectLogo from "@assets/generated_images/FoolProject_logo_icon_monogram_e64d0bd1.png";
 
 type Task = {
@@ -86,6 +98,9 @@ export default function Billboard() {
   const [showAdminDialog, setShowAdminDialog] = useState(false);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const [inviteEmail, setInviteEmail] = useState("");
+  const [showCreateTaskDialog, setShowCreateTaskDialog] = useState(false);
+  const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
+  const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
 
   const { data: allTasks, isLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
@@ -112,6 +127,28 @@ export default function Billboard() {
       toast({
         title: "Errore",
         description: "Impossibile creare l'invito",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      return apiRequest("DELETE", `/api/tasks/${taskId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      toast({
+        title: "Task eliminato",
+        description: "Il task è stato eliminato con successo",
+      });
+      setTaskToDelete(null);
+    },
+    onError: () => {
+      toast({
+        title: "Errore",
+        description: "Impossibile eliminare il task",
         variant: "destructive",
       });
     },
@@ -261,6 +298,29 @@ export default function Billboard() {
             >
               {showCompleted ? "Nascondi completati" : "Mostra completati"}
             </Button>
+
+            {user && (
+              <>
+                <CreateTaskDialog 
+                  open={showCreateTaskDialog} 
+                  onOpenChange={setShowCreateTaskDialog}
+                />
+                <EditTaskDialog 
+                  task={taskToEdit}
+                  open={!!taskToEdit} 
+                  onOpenChange={(open) => !open && setTaskToEdit(null)}
+                />
+                <Button 
+                  variant="default" 
+                  size="sm" 
+                  onClick={() => setShowCreateTaskDialog(true)}
+                  data-testid="button-create-task-header"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Crea Task
+                </Button>
+              </>
+            )}
 
             {user?.isAdmin && (
               <>
@@ -416,6 +476,7 @@ export default function Billboard() {
                     const deadlineStatus = getDeadlineStatus(task.deadline);
                     const assignee = task.assignedTo;
                     const creator = task.createdBy;
+                    const canEdit = user?.isAdmin || user?.id === task.createdBy.id;
                     
                     return (
                       <Card 
@@ -448,11 +509,13 @@ export default function Billboard() {
                               </div>
                             </div>
                             
-                            {task.completed ? (
-                              <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />
-                            ) : (
-                              <Circle className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-                            )}
+                            <div className="flex items-center gap-2">
+                              {task.completed ? (
+                                <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />
+                              ) : (
+                                <Circle className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                              )}
+                            </div>
                           </div>
 
                           <div>
@@ -491,6 +554,31 @@ export default function Billboard() {
                               </Badge>
                             </div>
                           )}
+
+                          {canEdit && (
+                            <div className="flex items-center gap-2 pt-2 border-t">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="flex-1"
+                                onClick={() => setTaskToEdit(task)}
+                                data-testid={`button-edit-task-${task.id}`}
+                              >
+                                <Pencil className="w-3.5 h-3.5 mr-2" />
+                                Modifica
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="flex-1 text-destructive hover:text-destructive"
+                                onClick={() => setTaskToDelete(task.id)}
+                                data-testid={`button-delete-task-${task.id}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5 mr-2" />
+                                Elimina
+                              </Button>
+                            </div>
+                          )}
                         </CardContent>
 
                         <div className="absolute inset-0 border-2 border-transparent group-hover:border-primary/20 rounded-2xl pointer-events-none transition-colors duration-200" />
@@ -513,6 +601,27 @@ export default function Billboard() {
           </div>
         )}
       </main>
+
+      <AlertDialog open={!!taskToDelete} onOpenChange={(open) => !open && setTaskToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Conferma eliminazione</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sei sicuro di voler eliminare questo task? Questa azione non può essere annullata.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete">Annulla</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => taskToDelete && deleteTaskMutation.mutate(taskToDelete)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-delete"
+            >
+              Elimina
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
