@@ -35,7 +35,8 @@ import { z } from "zod";
 
 const taskFormSchema = insertTaskSchema.extend({
   deadline: z.string().optional(),
-}).omit({ completed: true });
+  projectName: z.string().min(1, "Il nome del progetto è obbligatorio"),
+}).omit({ completed: true, projectId: true });
 
 type TaskFormData = z.infer<typeof taskFormSchema>;
 
@@ -70,7 +71,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
     defaultValues: {
       title: "",
       description: "",
-      projectId: projectId || "",
+      projectName: "",
       assignedToId: "",
       deadline: "",
       status: "pending",
@@ -80,11 +81,36 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
 
   const createMutation = useMutation({
     mutationFn: async (data: TaskFormData) => {
+      // Prima trova o crea il progetto
+      let targetProjectId = projectId;
+      
+      if (!targetProjectId && data.projectName) {
+        // Cerca se esiste già un progetto con questo nome
+        const existingProject = projects?.find(
+          p => p.title.toLowerCase() === data.projectName.toLowerCase()
+        );
+        
+        if (existingProject) {
+          targetProjectId = existingProject.id;
+        } else {
+          // Crea un nuovo progetto
+          const newProjectResponse = await apiRequest("POST", "/api/projects", {
+            title: data.projectName,
+            description: null,
+          });
+          const newProject = await newProjectResponse.json();
+          targetProjectId = newProject.id;
+        }
+      }
+      
       const payload = {
-        ...data,
-        projectId: data.projectId || projectId,
+        title: data.title,
+        description: data.description,
+        projectId: targetProjectId,
         assignedToId: data.assignedToId || null,
         deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
+        status: data.status,
+        priority: data.priority,
       };
       return await apiRequest("POST", "/api/tasks", payload);
     },
@@ -175,24 +201,28 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
             {!projectId && (
               <FormField
                 control={form.control}
-                name="projectId"
+                name="projectName"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Progetto *</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || undefined}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-project">
-                          <SelectValue placeholder="Seleziona un progetto" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {projects?.map((project) => (
-                          <SelectItem key={project.id} value={project.id}>
-                            {project.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <div className="relative">
+                        <Input
+                          placeholder="Inserisci il nome del progetto"
+                          {...field}
+                          list="projects-list"
+                          data-testid="input-project-name"
+                        />
+                        <datalist id="projects-list">
+                          {projects?.map((project) => (
+                            <option key={project.id} value={project.title} />
+                          ))}
+                        </datalist>
+                      </div>
+                    </FormControl>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Scrivi un nuovo progetto o selezionane uno esistente
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
