@@ -74,33 +74,6 @@ type Invitation = {
   } | null;
 };
 
-type Event = {
-  id: string;
-  title: string;
-  description: string | null;
-  eventDate: Date;
-  location: string | null;
-  isRecurring: boolean;
-  recurrencePattern: string | null;
-  recurrenceEndDate: Date | null;
-  createdById: string;
-  createdAt: Date;
-  updatedAt: Date;
-  createdBy: {
-    id: string;
-    email: string;
-    firstName: string | null;
-    lastName: string | null;
-  };
-  registrations: Array<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    role: string;
-    email: string;
-    registeredAt: Date;
-  }>;
-};
 
 type GroupBy = "assignee" | "status" | "deadline" | "project";
 

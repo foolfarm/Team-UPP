@@ -43,14 +43,16 @@ type Event = {
     firstName: string | null;
     lastName: string | null;
   };
-  registrations: Array<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    role: string;
-    email: string;
-    registeredAt: Date;
-  }>;
+};
+
+type Registration = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+  email: string;
+  eventId: string;
+  registeredAt: Date;
 };
 
 type EventFormData = {
@@ -68,6 +70,7 @@ export default function AdminEventsDialog() {
   const [open, setOpen] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [formData, setFormData] = useState<EventFormData>({
     title: "",
     description: "",
@@ -80,6 +83,19 @@ export default function AdminEventsDialog() {
 
   const { data: events } = useQuery<Event[]>({
     queryKey: ["/api/events"],
+  });
+
+  const { data: registrations } = useQuery<Registration[]>({
+    queryKey: ["/api/events", selectedEventId, "registrations"],
+    queryFn: async () => {
+      if (!selectedEventId) return [];
+      const response = await fetch(`/api/events/${selectedEventId}/registrations`, {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to fetch registrations");
+      return response.json();
+    },
+    enabled: !!selectedEventId,
   });
 
   const createEventMutation = useMutation({
@@ -241,14 +257,34 @@ export default function AdminEventsDialog() {
                               )}
                             </div>
                             <div className="flex items-center gap-2">
-                              {event.registrations.length > 0 && (
-                                <Badge variant="secondary" className="gap-1">
-                                  <Users className="w-3 h-3" />
-                                  {event.registrations.length}
-                                </Badge>
-                              )}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setSelectedEventId(selectedEventId === event.id ? null : event.id)}
+                                data-testid={`button-view-registrations-${event.id}`}
+                              >
+                                <Users className="w-4 h-4 mr-2" />
+                                Iscritti
+                              </Button>
                             </div>
                           </div>
+
+                          {selectedEventId === event.id && registrations && (
+                            <div className="mt-3 p-3 rounded-md bg-muted/50">
+                              <h5 className="text-sm font-medium mb-2">Iscritti ({registrations.length})</h5>
+                              {registrations.length > 0 ? (
+                                <div className="space-y-2">
+                                  {registrations.map((reg) => (
+                                    <div key={reg.id} className="text-xs text-muted-foreground">
+                                      {reg.firstName} {reg.lastName} - {reg.role} ({reg.email})
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="text-xs text-muted-foreground">Nessun iscritto</p>
+                              )}
+                            </div>
+                          )}
 
                           <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                             <div className="flex items-center gap-1">

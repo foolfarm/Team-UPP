@@ -329,13 +329,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Events endpoints
+  // Events endpoints (public - no registration data)
   app.get('/api/events', async (req, res) => {
     try {
       const eventsList = await db.query.events.findMany({
         with: {
           createdBy: true,
-          registrations: true,
         },
         orderBy: (events, { asc }) => [asc(events.eventDate)],
       });

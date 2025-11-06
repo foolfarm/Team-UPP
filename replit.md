@@ -1,8 +1,10 @@
-# Foolfarm Project Planning - Billboard-Style Task Tracker
+# Foolfarm Project Planning - Billboard-Style Task Tracker with Events Management
 
 ## Overview
 
-Foolfarm Project Planning is an internal billboard-style task tracking application designed for the Foolfarm team. The system displays all team activities as cards in an immediately visible grid layout, showing who's working on what and upcoming deadlines at a glance. Built with a premium dark Apple-inspired design aesthetic, the billboard is publicly accessible to all team members (no login required to view).
+Foolfarm Project Planning is an internal billboard-style task tracking application designed for the Foolfarm team. The system displays all team activities as cards in an immediately visible grid layout, showing who's working on what and upcoming deadlines at a glance. Additionally, the system includes an **events management section** where admins can create and manage events (including recurring events), and anyone can view upcoming events and register autonomously without requiring Replit authentication.
+
+Built with a premium dark Apple-inspired design aesthetic, the billboard is publicly accessible to all team members (no login required to view tasks or events).
 
 **Access Control**: The application uses an invitation-only registration system. Only administrators (configured as admin@admin.com) can generate invitation links to onboard new team members. Users cannot self-register without a valid invitation token.
 
@@ -60,21 +62,31 @@ Preferred communication style: Simple, everyday language.
 - RESTful API endpoints under `/api/*` prefix
 - Session-based authentication with PostgreSQL session store
 - Middleware for request logging and JSON body parsing
-- CRUD operations for users, projects, and tasks
+- CRUD operations for users, projects, tasks, events, and registrations
 - Relational data loading with Drizzle's query API
-- **Public endpoint**: GET /api/tasks (no authentication required) returns all tasks with full metadata for billboard display
+- **Public endpoints**: 
+  - GET /api/tasks (no authentication required) returns all tasks with full metadata for billboard display
+  - GET /api/events (no authentication required) returns all events without registration data for public viewing
+  - POST /api/registrations (no authentication required) allows autonomous event registration
+- **Admin-only endpoints**:
+  - POST/PUT/DELETE /api/events (admin only) for event management
+  - GET /api/events/:id/registrations (admin only) returns registration data with PII
 
 **Authentication & Authorization:**
 - Replit Auth integration using OpenID Connect (OIDC)
 - Session management with `express-session` and `connect-pg-simple`
 - Cookie-based sessions with 7-day TTL
 - `isAuthenticated` middleware protects write operations (POST/PUT/DELETE)
-- `isAdmin` middleware restricts invitation management to administrators only
+- `isAdmin` middleware restricts invitation management and event management to administrators only
 - Token refresh mechanism with access/refresh token handling
 - User profile synchronization on authentication
-- **Public read access**: Billboard and task list viewable without authentication for immediate team visibility
-- **Invitation-only registration**: New users must have a valid invitation link to join the platform
-- **Admin-only invite generation**: Only users with `isAdmin = true` (admin@admin.com) can create invitation links
+- **Public read access**: Billboard, task list, and events list viewable without authentication for immediate team visibility
+- **Public event registration**: Anyone can register for events without authentication (autonomous registration with name, surname, role, email)
+- **Invitation-only Replit Auth registration**: New users must have a valid invitation link to join the platform with Replit Auth
+- **Admin-only operations**: 
+  - Invite generation (only users with `isAdmin = true` can create invitation links)
+  - Event management (create/update/delete events)
+  - View event registrations with PII
 
 **Invitation System Details:**
 - **Bearer Token Model**: Invitations use 256-bit cryptographically secure tokens (64-char hex)
@@ -102,6 +114,8 @@ Preferred communication style: Simple, everyday language.
 - `projects`: Projects with title, description, deadline, creator reference, timestamps
 - `tasks`: Tasks with title, description, **status** (pending/in_progress/completed), **priority** (low/medium/high), assignee, project reference, **creator reference** (createdById), deadline, completion flag, timestamps
 - `invitations`: Invitation tokens with id, token (unique), optional email, usedAt, usedById, createdById, expiresAt (7 days default), timestamps
+- **`events`**: Events with id, title, description, eventDate, location, **isRecurring flag**, **recurrencePattern** (daily/weekly/monthly/yearly), **recurrenceEndDate**, createdById, timestamps
+- **`registrations`**: Autonomous event registrations (separate from users table) with id, firstName, lastName, role, email, eventId, registeredAt timestamp
 
 **Relationships:**
 - Projects reference users (created_by_id → users.id) with cascade delete
@@ -110,7 +124,9 @@ Preferred communication style: Simple, everyday language.
 - **Tasks reference creator** (created_by_id → users.id) with cascade delete
 - Invitations reference creator (created_by_id → users.id) with cascade delete
 - Invitations reference user who accepted (used_by_id → users.id) with set null
-- Drizzle relations enable nested query loading (projects with tasks, tasks with assignee/project/creator, invitations with creator/usedBy)
+- **Events reference creator** (created_by_id → users.id) with cascade delete
+- **Registrations reference event** (event_id → events.id) with cascade delete (registrations are NOT linked to users table)
+- Drizzle relations enable nested query loading (projects with tasks, tasks with assignee/project/creator, invitations with creator/usedBy, events with creator and registrations, registrations with event)
 
 **Database Configuration:**
 - PostgreSQL via Neon serverless driver with WebSocket support

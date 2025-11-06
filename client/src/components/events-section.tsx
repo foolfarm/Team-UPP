@@ -25,14 +25,15 @@ type Event = {
   isRecurring: boolean;
   recurrencePattern: string | null;
   recurrenceEndDate: Date | null;
-  registrations: Array<{
+  createdById: string;
+  createdAt: Date;
+  updatedAt: Date;
+  createdBy: {
     id: string;
-    firstName: string;
-    lastName: string;
-    role: string;
     email: string;
-    registeredAt: Date;
-  }>;
+    firstName: string | null;
+    lastName: string | null;
+  };
 };
 
 type RegistrationFormData = {
@@ -63,8 +64,9 @@ export default function EventsSection() {
       const response = await apiRequest("POST", "/api/registrations", data);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/events"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/events", variables.eventId, "registrations"] });
       setFormData({ firstName: "", lastName: "", role: "", email: "" });
       setShowRegistrationDialog(false);
       setSelectedEvent(null);
@@ -117,12 +119,6 @@ export default function EventsSection() {
               <CardHeader className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-semibold text-lg">{event.title}</h3>
-                  {event.registrations.length > 0 && (
-                    <Badge variant="secondary" className="gap-1">
-                      <Users className="w-3 h-3" />
-                      {event.registrations.length}
-                    </Badge>
-                  )}
                 </div>
                 
                 {event.description && (
