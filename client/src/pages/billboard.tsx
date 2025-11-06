@@ -98,10 +98,7 @@ export default function Billboard() {
 
   const createInvitationMutation = useMutation({
     mutationFn: async (email?: string) => {
-      return apiRequest("/api/invitations", {
-        method: "POST",
-        body: JSON.stringify({ email: email || null }),
-      });
+      return apiRequest("POST", "/api/invitations", { email: email || null });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invitations"] });
@@ -146,14 +143,14 @@ export default function Billboard() {
     return { label: format(deadline, "d MMM yyyy", { locale: it }), color: "bg-primary/20 text-primary border border-primary/30" };
   };
 
-  const getInitials = (firstName: string | null, lastName: string | null, email: string) => {
+  const getInitials = (firstName: string | null | undefined, lastName: string | null | undefined, email: string) => {
     if (firstName && lastName) {
       return `${firstName[0]}${lastName[0]}`.toUpperCase();
     }
     return email.substring(0, 2).toUpperCase();
   };
 
-  const getUserName = (firstName: string | null, lastName: string | null, email: string) => {
+  const getUserName = (firstName: string | null | undefined, lastName: string | null | undefined, email: string) => {
     if (firstName && lastName) {
       return `${firstName} ${lastName}`;
     }
@@ -225,11 +222,11 @@ export default function Billboard() {
                   <Avatar className="h-9 w-9">
                     <AvatarImage src={user.profileImageUrl || undefined} />
                     <AvatarFallback>
-                      {getInitials(user.firstName, user.lastName, user.email)}
+                      {getInitials(user.firstName ?? null, user.lastName ?? null, user.email)}
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-sm font-medium">
-                    {getUserName(user.firstName, user.lastName, user.email)}
+                    {getUserName(user.firstName ?? null, user.lastName ?? null, user.email)}
                   </span>
                 </div>
               ) : (
