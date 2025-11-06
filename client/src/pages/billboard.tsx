@@ -239,17 +239,17 @@ export default function Billboard() {
       <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-xl">
         <div className="mx-auto max-w-7xl px-8 py-6">
           <div className="flex items-center justify-between gap-8">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-6">
               <img 
                 src={foolProjectLogo} 
                 alt="FoolProject Logo" 
-                className="h-12 w-12"
+                className="h-20 w-20"
                 data-testid="img-foolproject-logo"
               />
               <div>
-                <h1 className="text-3xl font-bold tracking-tight" data-testid="text-brand-name">FoolProject</h1>
-                <p className="text-sm text-muted-foreground mt-1" data-testid="text-brand-tagline">
-                  Sistema di Project Planning Interno - Gestisci progetti, assegna task ai colleghi e monitora i progressi del team in tempo reale
+                <h1 className="text-5xl font-bold tracking-tight" data-testid="text-brand-name">FoolProject</h1>
+                <p className="text-base text-muted-foreground mt-2" data-testid="text-brand-tagline">
+                  Sistema di Project Planning FoolFarm
                 </p>
               </div>
             </div>
