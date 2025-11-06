@@ -1,8 +1,8 @@
-# Foolfarm Project Planning - Internal Task Management System
+# Foolfarm Project Planning - Billboard-Style Task Tracker
 
 ## Overview
 
-Foolfarm Project Planning is an internal project and task management application designed for the Foolfarm team. The system enables team members to create and manage projects, assign tasks to colleagues, track progress, and monitor team activity in real-time. Built with a focus on clarity and efficiency, it provides a clean, productivity-focused interface inspired by modern task management tools like Linear and Asana.
+Foolfarm Project Planning is an internal billboard-style task tracking application designed for the Foolfarm team. The system displays all team activities as cards in an immediately visible grid layout, showing who's working on what and upcoming deadlines at a glance. Built with a premium dark Apple-inspired design aesthetic, the billboard is publicly accessible to all team members (no login required to view), with authentication used only for data modification.
 
 The application is a full-stack TypeScript solution with a React frontend and Express backend, utilizing PostgreSQL for data persistence and Replit's OpenID Connect (OIDC) authentication for secure user management.
 
@@ -37,7 +37,7 @@ Preferred communication style: Simple, everyday language.
 - Atomic design pattern with reusable UI components in `/client/src/components/ui/`
 - Page components in `/client/src/pages/` handle route-level logic
 - Custom hooks in `/client/src/hooks/` for cross-cutting concerns (auth, mobile detection, toast notifications)
-- App-level sidebar component for consistent navigation
+- Billboard as single-page application showing all tasks in card grid layout
 
 **State Management Strategy:**
 - Server state managed via TanStack Query with query invalidation on mutations
@@ -60,14 +60,16 @@ Preferred communication style: Simple, everyday language.
 - Middleware for request logging and JSON body parsing
 - CRUD operations for users, projects, and tasks
 - Relational data loading with Drizzle's query API
+- **Public endpoint**: GET /api/tasks (no authentication required) returns all tasks with full metadata for billboard display
 
 **Authentication & Authorization:**
 - Replit Auth integration using OpenID Connect (OIDC)
 - Session management with `express-session` and `connect-pg-simple`
 - Cookie-based sessions with 7-day TTL
-- `isAuthenticated` middleware protects API routes
+- `isAuthenticated` middleware protects write operations (POST/PUT/DELETE)
 - Token refresh mechanism with access/refresh token handling
 - User profile synchronization on authentication
+- **Public read access**: Billboard and task list viewable without authentication for immediate team visibility
 
 **Data Layer:**
 - Storage abstraction layer (`IStorage` interface) for database operations
@@ -82,13 +84,14 @@ Preferred communication style: Simple, everyday language.
 - `sessions`: Session storage (required for Replit Auth) with sid, session data, and expiration
 - `users`: User profiles with id, email, name, profile image, timestamps
 - `projects`: Projects with title, description, deadline, creator reference, timestamps
-- `tasks`: Tasks with title, description, status, priority, assignee, project reference, deadline, completion flag, timestamps
+- `tasks`: Tasks with title, description, **status** (pending/in_progress/completed), **priority** (low/medium/high), assignee, project reference, **creator reference** (createdById), deadline, completion flag, timestamps
 
 **Relationships:**
 - Projects reference users (created_by_id → users.id) with cascade delete
 - Tasks reference projects (project_id → projects.id) with cascade delete
-- Tasks reference users (assigned_to_id → users.id) with cascade delete
-- Drizzle relations enable nested query loading (projects with tasks, tasks with assignee/project)
+- Tasks reference assignee (assigned_to_id → users.id) with cascade delete
+- **Tasks reference creator** (created_by_id → users.id) with cascade delete
+- Drizzle relations enable nested query loading (projects with tasks, tasks with assignee/project/creator)
 
 **Database Configuration:**
 - PostgreSQL via Neon serverless driver with WebSocket support
