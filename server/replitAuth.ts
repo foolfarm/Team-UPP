@@ -7,6 +7,9 @@ import type { Express, RequestHandler } from "express";
 import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
+import { db } from "./db";
+import { users, invitations } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 
 const getOidcConfig = memoize(
   async () => {
@@ -52,7 +55,80 @@ function updateUserSession(
 
 async function upsertUser(
   claims: any,
+  inviteToken?: string,
 ) {
+  // Check if user already exists
+  const existingUser = await db.query.users.findFirst({
+    where: eq(users.id, claims["sub"]),
+  });
+
+  // If user doesn't exist, validate and consume invitation token
+  if (!existingUser) {
+    // Check if this is admin@admin.com (first admin user)
+    if (claims["email"] === "admin@admin.com") {
+      // Allow admin registration without invitation
+      await storage.upsertUser({
+        id: claims["sub"],
+        email: claims["email"],
+        firstName: claims["first_name"],
+        lastName: claims["last_name"],
+        profileImageUrl: claims["profile_image_url"],
+      });
+      
+      // Set as admin
+      await db.update(users)
+        .set({ isAdmin: true })
+        .where(eq(users.id, claims["sub"]));
+      
+      return;
+    }
+
+    // For non-admin new users, require valid invitation
+    if (!inviteToken) {
+      throw new Error("Invitation required");
+    }
+
+    // Validate and atomically consume invitation token
+    const invitation = await db.query.invitations.findFirst({
+      where: eq(invitations.token, inviteToken),
+    });
+
+    if (!invitation) {
+      throw new Error("Invalid invitation");
+    }
+
+    if (invitation.usedAt) {
+      throw new Error("Invitation already used");
+    }
+
+    if (new Date() > new Date(invitation.expiresAt)) {
+      throw new Error("Invitation expired");
+    }
+
+    // If invitation has specific email, verify it matches
+    if (invitation.email && invitation.email !== claims["email"]) {
+      throw new Error("Invitation email mismatch");
+    }
+
+    // Atomically mark invitation as used BEFORE creating user
+    // This prevents replay attacks - if this succeeds, no other process can use it
+    // The AND usedAt IS NULL ensures only one concurrent login can succeed
+    const updateResult = await db.update(invitations)
+      .set({ 
+        usedAt: new Date(), 
+        usedById: claims["sub"]
+      })
+      .where(
+        sql`${invitations.token} = ${inviteToken} AND ${invitations.usedAt} IS NULL`
+      )
+      .returning();
+
+    if (!updateResult || updateResult.length === 0) {
+      throw new Error("Invitation already consumed or invalid");
+    }
+  }
+
+  // Create or update user
   await storage.upsertUser({
     id: claims["sub"],
     email: claims["email"],
@@ -72,12 +148,26 @@ export async function setupAuth(app: Express) {
 
   const verify: VerifyFunction = async (
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
-    verified: passport.AuthenticateCallback
+    verified: passport.AuthenticateCallback,
+    req?: any
   ) => {
     const user = {};
     updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
-    verified(null, user);
+    
+    try {
+      const inviteToken = req?.session?.inviteToken;
+      await upsertUser(tokens.claims(), inviteToken);
+      
+      verified(null, user);
+    } catch (error) {
+      verified(error as Error, false);
+    } finally {
+      // Always clear invite token from session (success or failure)
+      // This prevents token reuse and lingering stale tokens
+      if (req?.session?.inviteToken) {
+        delete req.session.inviteToken;
+      }
+    }
   };
 
   const registeredStrategies = new Set<string>();
@@ -91,6 +181,7 @@ export async function setupAuth(app: Express) {
           config,
           scope: "openid email profile offline_access",
           callbackURL: `https://${domain}/api/callback`,
+          passReqToCallback: true,
         },
         verify,
       );
@@ -104,6 +195,12 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/login", (req, res, next) => {
     ensureStrategy(req.hostname);
+    
+    // Save invitation token in session if provided
+    if (req.query.invite) {
+      (req.session as any).inviteToken = req.query.invite;
+    }
+    
     passport.authenticate(`replitauth:${req.hostname}`, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
@@ -114,7 +211,7 @@ export async function setupAuth(app: Express) {
     ensureStrategy(req.hostname);
     passport.authenticate(`replitauth:${req.hostname}`, {
       successReturnToOrRedirect: "/",
-      failureRedirect: "/api/login",
+      failureRedirect: "/invitation-required",
     })(req, res, next);
   });
 

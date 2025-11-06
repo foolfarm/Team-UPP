@@ -39,23 +39,16 @@ export default function InvitePage() {
     enabled: !!token,
   });
 
-  const acceptInvitationMutation = useMutation({
-    mutationFn: async () => {
-      return apiRequest(`/api/invitations/accept/${token}`, "POST");
-    },
-    onSuccess: () => {
-      setAcceptedSuccessfully(true);
-    },
-  });
-
   useEffect(() => {
-    if (user && validation?.valid && !acceptedSuccessfully) {
-      acceptInvitationMutation.mutate();
+    // If user is logged in, invitation was already accepted during auth
+    // Redirect to billboard
+    if (user) {
+      setAcceptedSuccessfully(true);
     }
-  }, [user, validation]);
+  }, [user]);
 
   const handleLogin = () => {
-    window.location.href = "/api/login";
+    window.location.href = `/api/login?invite=${token}`;
   };
 
   if (isLoading) {

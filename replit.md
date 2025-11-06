@@ -2,7 +2,9 @@
 
 ## Overview
 
-Foolfarm Project Planning is an internal billboard-style task tracking application designed for the Foolfarm team. The system displays all team activities as cards in an immediately visible grid layout, showing who's working on what and upcoming deadlines at a glance. Built with a premium dark Apple-inspired design aesthetic, the billboard is publicly accessible to all team members (no login required to view), with authentication used only for data modification.
+Foolfarm Project Planning is an internal billboard-style task tracking application designed for the Foolfarm team. The system displays all team activities as cards in an immediately visible grid layout, showing who's working on what and upcoming deadlines at a glance. Built with a premium dark Apple-inspired design aesthetic, the billboard is publicly accessible to all team members (no login required to view).
+
+**Access Control**: The application uses an invitation-only registration system. Only administrators (configured as admin@admin.com) can generate invitation links to onboard new team members. Users cannot self-register without a valid invitation token.
 
 The application is a full-stack TypeScript solution with a React frontend and Express backend, utilizing PostgreSQL for data persistence and Replit's OpenID Connect (OIDC) authentication for secure user management.
 
@@ -67,9 +69,12 @@ Preferred communication style: Simple, everyday language.
 - Session management with `express-session` and `connect-pg-simple`
 - Cookie-based sessions with 7-day TTL
 - `isAuthenticated` middleware protects write operations (POST/PUT/DELETE)
+- `isAdmin` middleware restricts invitation management to administrators only
 - Token refresh mechanism with access/refresh token handling
 - User profile synchronization on authentication
 - **Public read access**: Billboard and task list viewable without authentication for immediate team visibility
+- **Invitation-only registration**: New users must have a valid invitation link to join the platform
+- **Admin-only invite generation**: Only users with `isAdmin = true` (admin@admin.com) can create invitation links
 
 **Data Layer:**
 - Storage abstraction layer (`IStorage` interface) for database operations
@@ -82,16 +87,19 @@ Preferred communication style: Simple, everyday language.
 
 **Core Tables:**
 - `sessions`: Session storage (required for Replit Auth) with sid, session data, and expiration
-- `users`: User profiles with id, email, name, profile image, timestamps
+- `users`: User profiles with id, email, name, profile image, **isAdmin flag**, timestamps
 - `projects`: Projects with title, description, deadline, creator reference, timestamps
 - `tasks`: Tasks with title, description, **status** (pending/in_progress/completed), **priority** (low/medium/high), assignee, project reference, **creator reference** (createdById), deadline, completion flag, timestamps
+- `invitations`: Invitation tokens with id, token (unique), optional email, usedAt, usedById, createdById, expiresAt (7 days default), timestamps
 
 **Relationships:**
 - Projects reference users (created_by_id → users.id) with cascade delete
 - Tasks reference projects (project_id → projects.id) with cascade delete
 - Tasks reference assignee (assigned_to_id → users.id) with cascade delete
 - **Tasks reference creator** (created_by_id → users.id) with cascade delete
-- Drizzle relations enable nested query loading (projects with tasks, tasks with assignee/project/creator)
+- Invitations reference creator (created_by_id → users.id) with cascade delete
+- Invitations reference user who accepted (used_by_id → users.id) with set null
+- Drizzle relations enable nested query loading (projects with tasks, tasks with assignee/project/creator, invitations with creator/usedBy)
 
 **Database Configuration:**
 - PostgreSQL via Neon serverless driver with WebSocket support

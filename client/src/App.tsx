@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Billboard from "@/pages/billboard";
 import InvitePage from "@/pages/invite";
+import InvitationRequired from "@/pages/invitation-required";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -13,6 +14,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Billboard} />
       <Route path="/invite/:token" component={InvitePage} />
+      <Route path="/invitation-required" component={InvitationRequired} />
       <Route component={NotFound} />
     </Switch>
   );
