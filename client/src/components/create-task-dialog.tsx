@@ -2,6 +2,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Dialog,
   DialogContent,
@@ -39,17 +40,29 @@ const taskFormSchema = insertTaskSchema.extend({
 type TaskFormData = z.infer<typeof taskFormSchema>;
 
 interface CreateTaskDialogProps {
-  projectId: string;
+  projectId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+type Project = {
+  id: string;
+  title: string;
+  description: string | null;
+};
+
 export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDialogProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const { data: users } = useQuery<User[]>({
     queryKey: ["/api/users"],
-    enabled: open,
+    enabled: open && !!user?.isAdmin,
+  });
+
+  const { data: projects } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
+    enabled: open && !projectId,
   });
 
   const form = useForm<TaskFormData>({
@@ -57,9 +70,11 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
     defaultValues: {
       title: "",
       description: "",
-      projectId,
+      projectId: projectId || "",
       assignedToId: "",
       deadline: "",
+      status: "pending",
+      priority: "medium",
     },
   });
 
@@ -67,16 +82,18 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
     mutationFn: async (data: TaskFormData) => {
       const payload = {
         ...data,
-        projectId,
+        projectId: data.projectId || projectId,
         assignedToId: data.assignedToId || null,
         deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
       };
       return await apiRequest("POST", "/api/tasks", payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks/my"] });
+      if (projectId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/projects", projectId] });
+      }
       toast({
         title: "Successo",
         description: "Task creato con successo",
@@ -155,7 +172,101 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
               )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {!projectId && (
+              <FormField
+                control={form.control}
+                name="projectId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Progetto *</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || undefined}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-project">
+                          <SelectValue placeholder="Seleziona un progetto" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {projects?.map((project) => (
+                          <SelectItem key={project.id} value={project.id}>
+                            {project.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Stato</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || undefined}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-status">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="pending">Da fare</SelectItem>
+                        <SelectItem value="in_progress">In corso</SelectItem>
+                        <SelectItem value="completed">Completato</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="priority"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Priorità</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || undefined}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-priority">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="low">Bassa</SelectItem>
+                        <SelectItem value="medium">Media</SelectItem>
+                        <SelectItem value="high">Alta</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="deadline"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Scadenza</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="date"
+                        {...field}
+                        value={field.value || ""}
+                        data-testid="input-task-deadline"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {user?.isAdmin && (
               <FormField
                 control={form.control}
                 name="assignedToId"
@@ -183,26 +294,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
                   </FormItem>
                 )}
               />
-
-              <FormField
-                control={form.control}
-                name="deadline"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Scadenza</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="date"
-                        {...field}
-                        value={field.value || ""}
-                        data-testid="input-task-deadline"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            )}
 
             <div className="flex gap-3 justify-end">
               <Button

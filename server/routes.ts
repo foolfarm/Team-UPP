@@ -45,7 +45,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/users', isAuthenticated, async (req, res) => {
+  app.get('/api/users', isAuthenticated, isAdmin, async (req, res) => {
     try {
       const allUsers = await storage.getAllUsers();
       res.json(allUsers);
@@ -196,19 +196,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/tasks/:id', isAuthenticated, async (req, res) => {
+  app.patch('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
+      const userId = req.user.claims.sub;
+      
+      const existingTask = await db.query.tasks.findFirst({
+        where: eq(tasks.id, id),
+      });
+      
+      if (!existingTask) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      const currentUser = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+      });
+      
+      if (!currentUser?.isAdmin && existingTask.createdById !== userId) {
+        return res.status(403).json({ message: "You can only edit your own tasks" });
+      }
+      
       const payload = {
         ...req.body,
         deadline: req.body.deadline ? new Date(req.body.deadline) : undefined,
       };
       const data = insertTaskSchema.partial().parse(payload);
       const task = await storage.updateTask(id, data);
-      
-      if (!task) {
-        return res.status(404).json({ message: "Task not found" });
-      }
 
       res.json(task);
     } catch (error) {
@@ -217,9 +231,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/tasks/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
+      const userId = req.user.claims.sub;
+      
+      const existingTask = await db.query.tasks.findFirst({
+        where: eq(tasks.id, id),
+      });
+      
+      if (!existingTask) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      const currentUser = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+      });
+      
+      if (!currentUser?.isAdmin && existingTask.createdById !== userId) {
+        return res.status(403).json({ message: "You can only delete your own tasks" });
+      }
+      
       await storage.deleteTask(id);
       res.json({ success: true });
     } catch (error) {
