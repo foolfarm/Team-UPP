@@ -180,11 +180,16 @@ export const insertInvitationSchema = createInsertSchema(invitations).omit({
   updatedAt: true,
 });
 
-export const insertEventSchema = createInsertSchema(events).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
+export const insertEventSchema = createInsertSchema(events)
+  .omit({
+    id: true,
+    createdAt: true,
+    updatedAt: true,
+  })
+  .extend({
+    eventDate: z.coerce.date(),
+    recurrenceEndDate: z.coerce.date().optional().nullable(),
+  });
 
 export const insertRegistrationSchema = createInsertSchema(registrations).omit({
   id: true,
