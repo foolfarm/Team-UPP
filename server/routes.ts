@@ -2,9 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertProjectSchema, insertTaskSchema, insertInvitationSchema } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks, invitations } from "@shared/schema";
+import { users, projects, tasks, invitations, events, registrations } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { randomBytes } from "crypto";
 
@@ -326,6 +326,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error accepting invitation:", error);
       res.status(500).json({ message: "Failed to accept invitation" });
+    }
+  });
+
+  // Events endpoints
+  app.get('/api/events', async (req, res) => {
+    try {
+      const eventsList = await db.query.events.findMany({
+        with: {
+          createdBy: true,
+          registrations: true,
+        },
+        orderBy: (events, { asc }) => [asc(events.eventDate)],
+      });
+      res.json(eventsList);
+    } catch (error) {
+      console.error("Error fetching events:", error);
+      res.status(500).json({ message: "Failed to fetch events" });
+    }
+  });
+
+  app.post('/api/events', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const data = insertEventSchema.parse({
+        ...req.body,
+        createdById: userId,
+      });
+      
+      const event = await db.insert(events).values(data).returning();
+      res.json(event[0]);
+    } catch (error) {
+      console.error("Error creating event:", error);
+      res.status(400).json({ message: "Failed to create event" });
+    }
+  });
+
+  app.put('/api/events/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const data = insertEventSchema.partial().parse(req.body);
+      
+      const event = await db.update(events)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(events.id, id))
+        .returning();
+      
+      if (!event.length) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+      
+      res.json(event[0]);
+    } catch (error) {
+      console.error("Error updating event:", error);
+      res.status(400).json({ message: "Failed to update event" });
+    }
+  });
+
+  app.delete('/api/events/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await db.delete(events).where(eq(events.id, id));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting event:", error);
+      res.status(500).json({ message: "Failed to delete event" });
+    }
+  });
+
+  app.get('/api/events/:id/registrations', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const registrationsList = await db.query.registrations.findMany({
+        where: eq(registrations.eventId, id),
+        orderBy: (registrations, { desc }) => [desc(registrations.registeredAt)],
+      });
+      res.json(registrationsList);
+    } catch (error) {
+      console.error("Error fetching registrations:", error);
+      res.status(500).json({ message: "Failed to fetch registrations" });
+    }
+  });
+
+  // Registrations endpoints (public)
+  app.post('/api/registrations', async (req, res) => {
+    try {
+      const data = insertRegistrationSchema.parse(req.body);
+      const registration = await db.insert(registrations).values(data).returning();
+      res.json(registration[0]);
+    } catch (error) {
+      console.error("Error creating registration:", error);
+      res.status(400).json({ message: "Failed to create registration" });
     }
   });
 
