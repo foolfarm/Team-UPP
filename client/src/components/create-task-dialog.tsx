@@ -206,23 +206,12 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
                   <FormItem>
                     <FormLabel>Progetto *</FormLabel>
                     <FormControl>
-                      <div className="relative">
-                        <Input
-                          placeholder="Inserisci il nome del progetto"
-                          {...field}
-                          list="projects-list"
-                          data-testid="input-project-name"
-                        />
-                        <datalist id="projects-list">
-                          {projects?.map((project) => (
-                            <option key={project.id} value={project.title} />
-                          ))}
-                        </datalist>
-                      </div>
+                      <Input
+                        placeholder="Inserisci il nome del progetto"
+                        {...field}
+                        data-testid="input-project-name"
+                      />
                     </FormControl>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Scrivi un nuovo progetto o selezionane uno esistente
-                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
