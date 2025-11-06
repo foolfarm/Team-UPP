@@ -1,0 +1,369 @@
+import { useEffect, useState } from "react";
+import { useParams, useLocation } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Plus, ArrowLeft, Calendar, CheckCircle2, Circle, Trash2 } from "lucide-react";
+import { format } from "date-fns";
+import { it } from "date-fns/locale";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import type { Project, Task, User } from "@shared/schema";
+import { CreateTaskDialog } from "@/components/create-task-dialog";
+
+type ProjectWithDetails = Project & {
+  tasks: (Task & { assignedTo: User | null })[];
+  createdBy: User;
+};
+
+export default function ProjectDetail() {
+  const { id } = useParams();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
+
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+      return;
+    }
+  }, [isAuthenticated, authLoading, toast]);
+
+  const { data: project, isLoading } = useQuery<ProjectWithDetails>({
+    queryKey: ["/api/projects", id],
+    enabled: isAuthenticated && !!id,
+  });
+
+  const toggleTaskMutation = useMutation({
+    mutationFn: async ({ taskId, completed }: { taskId: string; completed: boolean }) => {
+      return await apiRequest("PATCH", `/api/tasks/${taskId}`, { completed });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks/my"] });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Errore",
+        description: "Impossibile aggiornare il task",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      return await apiRequest("DELETE", `/api/tasks/${taskId}`, undefined);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks/my"] });
+      toast({
+        title: "Successo",
+        description: "Task eliminato con successo",
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Errore",
+        description: "Impossibile eliminare il task",
+        variant: "destructive",
+      });
+    },
+  });
+
+  if (authLoading) {
+    return null;
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex-1 overflow-auto">
+        <div className="max-w-7xl mx-auto px-6 py-6">
+          <Skeleton className="h-8 w-48 mb-6" />
+          <div className="space-y-4">
+            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-64 w-full" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!project) {
+    return (
+      <div className="flex-1 overflow-auto">
+        <div className="max-w-7xl mx-auto px-6 py-6">
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">Progetto non trovato</p>
+            <Button onClick={() => setLocation("/projects")} className="mt-4">
+              Torna ai progetti
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const progress = project.tasks.length > 0
+    ? (project.tasks.filter(t => t.completed).length / project.tasks.length) * 100
+    : 0;
+
+  const pendingTasks = project.tasks.filter(t => !t.completed);
+  const completedTasks = project.tasks.filter(t => t.completed);
+
+  return (
+    <div className="flex-1 overflow-auto">
+      <div className="max-w-7xl mx-auto px-6 py-6">
+        <Button
+          variant="ghost"
+          onClick={() => setLocation("/projects")}
+          className="mb-4"
+          data-testid="button-back"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Torna ai progetti
+        </Button>
+
+        <Card className="mb-6">
+          <CardContent className="p-6">
+            <div className="flex items-start justify-between mb-4">
+              <div className="flex-1">
+                <h1 className="text-3xl font-bold mb-2" data-testid="text-project-title">{project.title}</h1>
+                {project.description && (
+                  <p className="text-muted-foreground" data-testid="text-project-description">
+                    {project.description}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              {project.deadline && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Calendar className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-muted-foreground">Scadenza:</span>
+                  <span className="font-medium" data-testid="text-project-deadline">
+                    {format(new Date(project.deadline), "d MMMM yyyy", { locale: it })}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center gap-2 text-sm">
+                <CheckCircle2 className="w-4 h-4 text-muted-foreground" />
+                <span className="text-muted-foreground">Task:</span>
+                <span className="font-medium">
+                  {completedTasks.length} / {project.tasks.length} completati
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Progresso complessivo</span>
+                <span className="font-medium" data-testid="text-project-progress">{Math.round(progress)}%</span>
+              </div>
+              <Progress value={progress} className="h-3" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+            <CardTitle>Task del Progetto</CardTitle>
+            <Button onClick={() => setIsCreateTaskOpen(true)} data-testid="button-add-task">
+              <Plus className="w-4 h-4 mr-2" />
+              Nuovo Task
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {project.tasks.length > 0 ? (
+              <div className="space-y-6">
+                {pendingTasks.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+                      <Circle className="w-4 h-4" />
+                      Da completare ({pendingTasks.length})
+                    </h3>
+                    <div className="space-y-2">
+                      {pendingTasks.map((task) => (
+                        <div
+                          key={task.id}
+                          className="flex items-start gap-3 p-4 border border-border rounded-md hover-elevate"
+                          data-testid={`task-${task.id}`}
+                        >
+                          <Checkbox
+                            checked={task.completed}
+                            onCheckedChange={(checked) => {
+                              toggleTaskMutation.mutate({
+                                taskId: task.id,
+                                completed: !!checked,
+                              });
+                            }}
+                            data-testid={`checkbox-task-${task.id}`}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium mb-1">{task.title}</p>
+                            {task.description && (
+                              <p className="text-sm text-muted-foreground mb-2">{task.description}</p>
+                            )}
+                            <div className="flex items-center gap-3 flex-wrap">
+                              {task.assignedTo && (
+                                <div className="flex items-center gap-2">
+                                  <Avatar className="w-6 h-6">
+                                    <AvatarImage src={task.assignedTo.profileImageUrl || undefined} />
+                                    <AvatarFallback className="text-xs">
+                                      {task.assignedTo.firstName?.[0]}{task.assignedTo.lastName?.[0]}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <span className="text-sm text-muted-foreground">
+                                    {task.assignedTo.firstName} {task.assignedTo.lastName}
+                                  </span>
+                                </div>
+                              )}
+                              {task.deadline && (
+                                <Badge variant="outline">
+                                  {format(new Date(task.deadline), "d MMM", { locale: it })}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => deleteTaskMutation.mutate(task.id)}
+                            data-testid={`button-delete-task-${task.id}`}
+                          >
+                            <Trash2 className="w-4 h-4 text-destructive" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {completedTasks.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Completati ({completedTasks.length})
+                    </h3>
+                    <div className="space-y-2">
+                      {completedTasks.map((task) => (
+                        <div
+                          key={task.id}
+                          className="flex items-start gap-3 p-4 border border-border rounded-md opacity-60"
+                          data-testid={`task-${task.id}`}
+                        >
+                          <Checkbox
+                            checked={task.completed}
+                            onCheckedChange={(checked) => {
+                              toggleTaskMutation.mutate({
+                                taskId: task.id,
+                                completed: !!checked,
+                              });
+                            }}
+                            data-testid={`checkbox-task-${task.id}`}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium line-through mb-1">{task.title}</p>
+                            {task.description && (
+                              <p className="text-sm text-muted-foreground mb-2 line-through">
+                                {task.description}
+                              </p>
+                            )}
+                            <div className="flex items-center gap-3 flex-wrap">
+                              {task.assignedTo && (
+                                <div className="flex items-center gap-2">
+                                  <Avatar className="w-6 h-6">
+                                    <AvatarImage src={task.assignedTo.profileImageUrl || undefined} />
+                                    <AvatarFallback className="text-xs">
+                                      {task.assignedTo.firstName?.[0]}{task.assignedTo.lastName?.[0]}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <span className="text-sm text-muted-foreground">
+                                    {task.assignedTo.firstName} {task.assignedTo.lastName}
+                                  </span>
+                                </div>
+                              )}
+                              {task.deadline && (
+                                <Badge variant="outline">
+                                  {format(new Date(task.deadline), "d MMM", { locale: it })}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => deleteTaskMutation.mutate(task.id)}
+                            data-testid={`button-delete-task-${task.id}`}
+                          >
+                            <Trash2 className="w-4 h-4 text-destructive" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <CheckCircle2 className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                <p className="text-muted-foreground mb-4">Nessun task ancora</p>
+                <Button onClick={() => setIsCreateTaskOpen(true)} data-testid="button-create-first-task">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Crea il primo task
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <CreateTaskDialog
+          projectId={id!}
+          open={isCreateTaskOpen}
+          onOpenChange={setIsCreateTaskOpen}
+        />
+      </div>
+    </div>
+  );
+}

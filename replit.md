@@ -1,0 +1,131 @@
+# Foolfarm Project Planning - Internal Task Management System
+
+## Overview
+
+Foolfarm Project Planning is an internal project and task management application designed for the Foolfarm team. The system enables team members to create and manage projects, assign tasks to colleagues, track progress, and monitor team activity in real-time. Built with a focus on clarity and efficiency, it provides a clean, productivity-focused interface inspired by modern task management tools like Linear and Asana.
+
+The application is a full-stack TypeScript solution with a React frontend and Express backend, utilizing PostgreSQL for data persistence and Replit's OpenID Connect (OIDC) authentication for secure user management.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Technology Stack:**
+- React 18+ with TypeScript
+- Vite as the build tool and development server
+- Wouter for client-side routing (lightweight alternative to React Router)
+- TanStack Query (React Query) for server state management and data fetching
+- shadcn/ui component library built on Radix UI primitives
+- Tailwind CSS for styling with custom design tokens
+
+**Design System:**
+- Typography: Inter font family from Google Fonts
+- Custom Tailwind configuration with extended color system using CSS variables
+- Component theming supports light/dark modes through CSS custom properties
+- Spacing system based on Tailwind's default scale (2, 4, 6, 8, 12, 16)
+- Border radius customization (sm: 3px, md: 6px, lg: 9px)
+- Hover and active states use elevation overlays (rgba-based transparency)
+
+**Component Architecture:**
+- Atomic design pattern with reusable UI components in `/client/src/components/ui/`
+- Page components in `/client/src/pages/` handle route-level logic
+- Custom hooks in `/client/src/hooks/` for cross-cutting concerns (auth, mobile detection, toast notifications)
+- App-level sidebar component for consistent navigation
+
+**State Management Strategy:**
+- Server state managed via TanStack Query with query invalidation on mutations
+- Authentication state provided through `useAuth` hook
+- Local UI state handled with React hooks
+- Query client configured with disabled refetch on window focus and infinite stale time
+
+### Backend Architecture
+
+**Technology Stack:**
+- Node.js with Express.js framework
+- TypeScript with ESNext modules
+- Drizzle ORM for database operations
+- Neon serverless PostgreSQL driver
+- OpenID Client (Passport strategy) for authentication
+
+**API Design:**
+- RESTful API endpoints under `/api/*` prefix
+- Session-based authentication with PostgreSQL session store
+- Middleware for request logging and JSON body parsing
+- CRUD operations for users, projects, and tasks
+- Relational data loading with Drizzle's query API
+
+**Authentication & Authorization:**
+- Replit Auth integration using OpenID Connect (OIDC)
+- Session management with `express-session` and `connect-pg-simple`
+- Cookie-based sessions with 7-day TTL
+- `isAuthenticated` middleware protects API routes
+- Token refresh mechanism with access/refresh token handling
+- User profile synchronization on authentication
+
+**Data Layer:**
+- Storage abstraction layer (`IStorage` interface) for database operations
+- `DatabaseStorage` implementation handles all database interactions
+- Drizzle ORM schema definitions in `/shared/schema.ts`
+- Type-safe database queries using Drizzle's query builder
+- Zod schemas generated from Drizzle tables for runtime validation
+
+### Database Schema
+
+**Core Tables:**
+- `sessions`: Session storage (required for Replit Auth) with sid, session data, and expiration
+- `users`: User profiles with id, email, name, profile image, timestamps
+- `projects`: Projects with title, description, deadline, creator reference, timestamps
+- `tasks`: Tasks with title, description, status, priority, assignee, project reference, deadline, completion flag, timestamps
+
+**Relationships:**
+- Projects reference users (created_by_id → users.id) with cascade delete
+- Tasks reference projects (project_id → projects.id) with cascade delete
+- Tasks reference users (assigned_to_id → users.id) with cascade delete
+- Drizzle relations enable nested query loading (projects with tasks, tasks with assignee/project)
+
+**Database Configuration:**
+- PostgreSQL via Neon serverless driver with WebSocket support
+- Drizzle Kit for schema migrations
+- Environment variable `DATABASE_URL` required for connection
+- Migration files stored in `/migrations` directory
+
+### External Dependencies
+
+**UI Component Library:**
+- Radix UI primitives (@radix-ui/*) for accessible, unstyled components
+- shadcn/ui pattern for component composition and customization
+- Components include: Dialog, Dropdown Menu, Select, Checkbox, Avatar, Toast, Sidebar, and more
+
+**Database Services:**
+- Neon Serverless PostgreSQL (@neondatabase/serverless)
+- WebSocket support via 'ws' package for serverless connections
+- Drizzle ORM (drizzle-orm) for type-safe database operations
+- Drizzle Kit (drizzle-kit) for schema management
+
+**Authentication:**
+- OpenID Client (openid-client) for OIDC integration
+- Passport.js with OpenID Connect strategy
+- Express Session for session management
+- Connect PG Simple for PostgreSQL session store
+
+**Development Tools:**
+- Replit-specific plugins for development experience (@replit/vite-plugin-*)
+- Runtime error overlay for better debugging
+- Development banner and cartographer integration
+
+**Utilities:**
+- date-fns for date formatting and manipulation (with Italian locale)
+- class-variance-authority for component variant management
+- clsx and tailwind-merge for conditional class composition
+- Zod for runtime schema validation
+- React Hook Form with Zod resolver for form handling
+
+**Build & Deployment:**
+- Vite for frontend bundling and dev server
+- esbuild for backend compilation
+- TypeScript compiler for type checking
+- Path aliases configured for clean imports (@/, @shared/, @assets/)

@@ -1,0 +1,151 @@
+import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Plus, FolderKanban, Calendar } from "lucide-react";
+import { Link } from "wouter";
+import { format } from "date-fns";
+import { it } from "date-fns/locale";
+import type { Project, Task, User } from "@shared/schema";
+
+type ProjectWithDetails = Project & {
+  tasks: Task[];
+  createdBy: User;
+};
+
+export default function Projects() {
+  const { toast } = useToast();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+      return;
+    }
+  }, [isAuthenticated, authLoading, toast]);
+
+  const { data: projects, isLoading } = useQuery<ProjectWithDetails[]>({
+    queryKey: ["/api/projects"],
+    enabled: isAuthenticated,
+  });
+
+  if (authLoading) {
+    return null;
+  }
+
+  return (
+    <div className="flex-1 overflow-auto">
+      <div className="max-w-7xl mx-auto px-6 py-6">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-3xl font-bold">Tutti i Progetti</h1>
+            <p className="text-muted-foreground mt-1">Gestisci tutti i progetti del team</p>
+          </div>
+          <Link href="/projects/new">
+            <Button data-testid="button-new-project">
+              <Plus className="w-4 h-4 mr-2" />
+              Nuovo Progetto
+            </Button>
+          </Link>
+        </div>
+
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <Card key={i}>
+                <CardContent className="p-6">
+                  <Skeleton className="h-6 w-3/4 mb-2" />
+                  <Skeleton className="h-4 w-full mb-4" />
+                  <Skeleton className="h-2 w-full" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : projects && projects.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {projects.map((project) => {
+              const progress = project.tasks.length > 0
+                ? (project.tasks.filter(t => t.completed).length / project.tasks.length) * 100
+                : 0;
+
+              return (
+                <Link key={project.id} href={`/projects/${project.id}`}>
+                  <Card className="hover-elevate cursor-pointer h-full" data-testid={`card-project-${project.id}`}>
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between mb-3">
+                        <h3 className="text-lg font-semibold flex-1">{project.title}</h3>
+                      </div>
+                      
+                      {project.description && (
+                        <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
+                          {project.description}
+                        </p>
+                      )}
+
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Calendar className="w-4 h-4" />
+                          {project.deadline ? (
+                            <span>{format(new Date(project.deadline), "d MMMM yyyy", { locale: it })}</span>
+                          ) : (
+                            <span>Nessuna scadenza</span>
+                          )}
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-muted-foreground">
+                              {project.tasks.filter(t => t.completed).length} / {project.tasks.length} task completati
+                            </span>
+                            <span className="font-medium">{Math.round(progress)}%</span>
+                          </div>
+                          <Progress value={progress} className="h-2" />
+                        </div>
+
+                        <div className="flex items-center justify-between pt-2">
+                          <Badge variant="secondary">
+                            {project.tasks.length} task
+                          </Badge>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="p-12">
+              <div className="text-center">
+                <FolderKanban className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
+                <h3 className="text-lg font-semibold mb-2">Nessun progetto</h3>
+                <p className="text-muted-foreground mb-6">
+                  Inizia creando il tuo primo progetto
+                </p>
+                <Link href="/projects/new">
+                  <Button data-testid="button-create-first-project">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Crea Progetto
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}
