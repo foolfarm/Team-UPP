@@ -20,6 +20,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import AdminEventsDialog from "@/components/admin-events-dialog";
+import EventsSection from "@/components/events-section";
 
 type Task = {
   id: string;
@@ -400,6 +401,8 @@ export default function Billboard() {
       </header>
 
       <main className="mx-auto max-w-7xl px-8 py-8">
+        <EventsSection />
+        
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map((i) => (
