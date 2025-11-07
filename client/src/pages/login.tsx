@@ -66,9 +66,12 @@ export default function Login() {
       <div className="w-full max-w-md">
         {/* Logo & Branding */}
         <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#0a84ff] to-[#007aff] mb-6">
-            <span className="text-3xl font-bold text-white">TU</span>
-          </div>
+          <img 
+            src="/logo.png" 
+            alt="TeamUpp Logo" 
+            className="inline-block w-16 h-16 rounded-2xl mb-6"
+            data-testid="img-logo"
+          />
           <h1 className="text-4xl font-semibold tracking-tight text-white mb-3">
             TeamUpp
           </h1>

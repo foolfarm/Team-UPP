@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Rocket } from "lucide-react";
 
 export default function Landing() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -30,9 +29,12 @@ export default function Landing() {
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-8">
       <div className="max-w-md w-full space-y-8 text-center">
         <div className="flex justify-center">
-          <div className="w-24 h-24 bg-primary/10 rounded-2xl flex items-center justify-center">
-            <Rocket className="w-12 h-12 text-primary" />
-          </div>
+          <img 
+            src="/logo.png" 
+            alt="TeamUpp Logo" 
+            className="w-24 h-24 rounded-2xl"
+            data-testid="img-logo"
+          />
         </div>
 
         <div className="space-y-3">
