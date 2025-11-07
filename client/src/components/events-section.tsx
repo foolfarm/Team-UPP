@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
-import { Calendar, MapPin, Repeat, Users, UserPlus } from "lucide-react";
+import { Calendar, MapPin, Repeat, Users, UserPlus, CalendarPlus } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { generateEventGoogleCalendarUrl } from "@/lib/googleCalendar";
 
 type Event = {
   id: string;
@@ -150,17 +151,37 @@ export default function EventsSection() {
                   )}
                 </div>
 
-                <Button
-                  className="w-full mt-4"
-                  onClick={() => {
-                    setSelectedEvent(event);
-                    setShowRegistrationDialog(true);
-                  }}
-                  data-testid={`button-register-event-${event.id}`}
-                >
-                  <UserPlus className="w-4 h-4 mr-2" />
-                  Registrati
-                </Button>
+                <div className="flex flex-col gap-2 mt-4">
+                  <Button
+                    variant="outline"
+                    className="w-full bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 hover:text-primary"
+                    onClick={() => {
+                      const url = generateEventGoogleCalendarUrl({
+                        title: event.title,
+                        description: event.description || undefined,
+                        eventDate: event.eventDate,
+                        location: event.location || undefined,
+                      });
+                      window.open(url, '_blank');
+                    }}
+                    data-testid={`button-add-event-to-calendar-${event.id}`}
+                  >
+                    <CalendarPlus className="w-4 h-4 mr-2" />
+                    Aggiungi a Google Calendar
+                  </Button>
+                  
+                  <Button
+                    className="w-full"
+                    onClick={() => {
+                      setSelectedEvent(event);
+                      setShowRegistrationDialog(true);
+                    }}
+                    data-testid={`button-register-event-${event.id}`}
+                  >
+                    <UserPlus className="w-4 h-4 mr-2" />
+                    Registrati
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}

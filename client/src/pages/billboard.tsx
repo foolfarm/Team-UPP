@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut } from "lucide-react";
+import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut, CalendarPlus } from "lucide-react";
 import { format, isPast, isWithinInterval, addDays } from "date-fns";
 import { it } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -36,6 +36,7 @@ import EventsSection from "@/components/events-section";
 import { CreateTaskDialog } from "@/components/create-task-dialog";
 import { EditTaskDialog } from "@/components/edit-task-dialog";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
+import { generateTaskGoogleCalendarUrl } from "@/lib/googleCalendar";
 
 type Task = {
   id: string;
@@ -643,30 +644,51 @@ export default function Billboard() {
                             </p>
                           </div>
 
-                          {canEdit && (
-                            <div className="flex items-center gap-3 pt-6 border-t border-white/[0.08]">
-                              <Button
-                                variant="ghost"
-                                size="default"
-                                className="flex-1 h-12 rounded-xl text-base hover:bg-white/10"
-                                onClick={() => setTaskToEdit(task)}
-                                data-testid={`button-edit-task-${task.id}`}
-                              >
-                                <Pencil className="w-4 h-4 mr-2" />
-                                Modifica
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="default"
-                                className="flex-1 h-12 rounded-xl text-base text-red-400 hover:text-red-400 hover:bg-red-500/10"
-                                onClick={() => setTaskToDelete(task.id)}
-                                data-testid={`button-delete-task-${task.id}`}
-                              >
-                                <Trash2 className="w-4 h-4 mr-2" />
-                                Elimina
-                              </Button>
-                            </div>
-                          )}
+                          <div className="flex flex-col gap-3 pt-6 border-t border-white/[0.08]">
+                            <Button
+                              variant="outline"
+                              size="default"
+                              className="w-full h-12 rounded-xl text-base bg-[#0a84ff]/10 border-[#0a84ff]/30 text-[#0a84ff] hover:bg-[#0a84ff]/20 hover:text-[#0a84ff]"
+                              onClick={() => {
+                                const url = generateTaskGoogleCalendarUrl({
+                                  title: task.title,
+                                  description: task.description || undefined,
+                                  deadline: task.deadline,
+                                  project: task.project.title,
+                                });
+                                window.open(url, '_blank');
+                              }}
+                              data-testid={`button-add-to-calendar-${task.id}`}
+                            >
+                              <CalendarPlus className="w-4 h-4 mr-2" />
+                              Aggiungi a Google Calendar
+                            </Button>
+                            
+                            {canEdit && (
+                              <div className="flex items-center gap-3">
+                                <Button
+                                  variant="ghost"
+                                  size="default"
+                                  className="flex-1 h-12 rounded-xl text-base hover:bg-white/10"
+                                  onClick={() => setTaskToEdit(task)}
+                                  data-testid={`button-edit-task-${task.id}`}
+                                >
+                                  <Pencil className="w-4 h-4 mr-2" />
+                                  Modifica
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="default"
+                                  className="flex-1 h-12 rounded-xl text-base text-red-400 hover:text-red-400 hover:bg-red-500/10"
+                                  onClick={() => setTaskToDelete(task.id)}
+                                  data-testid={`button-delete-task-${task.id}`}
+                                >
+                                  <Trash2 className="w-4 h-4 mr-2" />
+                                  Elimina
+                                </Button>
+                              </div>
+                            )}
+                          </div>
                         </CardContent>
 
                         <div className="absolute inset-0 border-2 border-transparent group-hover:border-[#0a84ff]/30 rounded-3xl pointer-events-none transition-colors duration-300" />
