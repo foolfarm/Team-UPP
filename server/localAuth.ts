@@ -127,11 +127,9 @@ export async function setupLocalAuth(app: Express) {
       },
       async (req, accessCode, password, done) => {
         try {
-          // Get IP address (handles proxy/load balancer scenarios)
-          const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || 
-                           req.ip || 
-                           req.socket.remoteAddress || 
-                           'unknown';
+          // Get IP address - use req.ip which respects 'trust proxy' setting
+          // This prevents header spoofing attacks (x-forwarded-for can be faked by clients)
+          const ipAddress = req.ip || req.socket.remoteAddress || 'unknown';
 
           // Check if this IP is currently locked out
           if (loginLockout.isLockedOut(ipAddress)) {
