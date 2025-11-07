@@ -35,7 +35,8 @@ import { z } from "zod";
 
 const taskFormSchema = insertTaskSchema.extend({
   deadline: z.string().optional(),
-  projectName: z.string().min(1, "Il nome del progetto è obbligatorio"),
+  projectSelection: z.string().min(1, "Il progetto è obbligatorio"),
+  newProjectName: z.string().optional(),
 }).omit({ completed: true, projectId: true });
 
 type TaskFormData = z.infer<typeof taskFormSchema>;
@@ -71,7 +72,8 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
     defaultValues: {
       title: "",
       description: "",
-      projectName: "",
+      projectSelection: "",
+      newProjectName: "",
       assignedToId: "",
       deadline: "",
       status: "pending",
@@ -84,22 +86,18 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
       // Prima trova o crea il progetto
       let targetProjectId = projectId;
       
-      if (!targetProjectId && data.projectName) {
-        // Cerca se esiste già un progetto con questo nome
-        const existingProject = projects?.find(
-          p => p.title.toLowerCase() === data.projectName.toLowerCase()
-        );
-        
-        if (existingProject) {
-          targetProjectId = existingProject.id;
-        } else {
+      if (!targetProjectId) {
+        if (data.projectSelection === "__new__" && data.newProjectName) {
           // Crea un nuovo progetto
           const newProjectResponse = await apiRequest("POST", "/api/projects", {
-            title: data.projectName,
+            title: data.newProjectName,
             description: null,
           });
           const newProject = await newProjectResponse.json();
           targetProjectId = newProject.id;
+        } else {
+          // Usa il progetto selezionato
+          targetProjectId = data.projectSelection;
         }
       }
       
@@ -199,23 +197,56 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
             />
 
             {!projectId && (
-              <FormField
-                control={form.control}
-                name="projectName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Progetto *</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Inserisci il nome del progetto"
-                        {...field}
-                        data-testid="input-project-name"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+              <>
+                <FormField
+                  control={form.control}
+                  name="projectSelection"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Progetto *</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || undefined}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-project">
+                            <SelectValue placeholder="Seleziona un progetto" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="__new__" data-testid="option-new-project">
+                            + Crea nuovo progetto
+                          </SelectItem>
+                          {projects?.map((project) => (
+                            <SelectItem key={project.id} value={project.id}>
+                              {project.title}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                {form.watch("projectSelection") === "__new__" && (
+                  <FormField
+                    control={form.control}
+                    name="newProjectName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nome Nuovo Progetto *</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Inserisci il nome del nuovo progetto"
+                            {...field}
+                            value={field.value || ""}
+                            data-testid="input-new-project-name"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 )}
-              />
+              </>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
