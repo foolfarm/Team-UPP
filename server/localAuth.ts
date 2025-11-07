@@ -7,6 +7,7 @@ import { db } from "./db";
 import { users } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import bcrypt from "bcrypt";
+import { loginLockout } from "./loginLockout";
 
 const PgSession = connectPgSimple(session);
 
@@ -116,7 +117,7 @@ export async function setupLocalAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
 
-  // Passport Local Strategy (simplified with 4-digit access code)
+  // Passport Local Strategy (simplified with 4-digit access code + lockout protection)
   passport.use(
     new LocalStrategy(
       {
@@ -125,6 +126,16 @@ export async function setupLocalAuth(app: Express) {
       },
       async (accessCode, password, done) => {
         try {
+          // Check if this access code is currently locked out
+          if (loginLockout.isLockedOut(accessCode)) {
+            const remainingSeconds = loginLockout.getLockoutTimeRemaining(accessCode);
+            const minutes = Math.ceil(remainingSeconds / 60);
+            
+            return done(null, false, { 
+              message: `Account temporaneamente bloccato. Riprova tra ${minutes} minuti.` 
+            });
+          }
+
           const user = await db.query.users.findFirst({
             where: and(
               eq(users.accessCode, accessCode),
@@ -133,8 +144,29 @@ export async function setupLocalAuth(app: Express) {
           });
 
           if (!user) {
+            // Record failed attempt
+            const isNowLocked = loginLockout.recordFailedAttempt(accessCode);
+            
+            if (isNowLocked) {
+              return done(null, false, { 
+                message: "Troppi tentativi falliti. Account bloccato per 15 minuti." 
+              });
+            }
+            
+            const attempts = loginLockout.getAttemptCount(accessCode);
+            const remaining = 3 - attempts;
+            
+            if (remaining > 0) {
+              return done(null, false, { 
+                message: `Codice non valido. Tentativi rimasti: ${remaining}` 
+              });
+            }
+            
             return done(null, false, { message: "Codice non valido" });
           }
+
+          // Successful login - reset attempts
+          loginLockout.resetAttempts(accessCode);
 
           // Update last login
           await db
