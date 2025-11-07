@@ -33,8 +33,9 @@ export function RecordingsSection({ isAdmin }: RecordingsSectionProps) {
 
   const { data: recordings, isLoading } = useQuery<RecordingWithCreator[]>({
     queryKey: ["/api/recordings"],
-    refetchInterval: (data) => {
+    refetchInterval: (query) => {
       // Poll every 5 seconds if there are any recordings in "processing" state
+      const data = query.state.data;
       const hasProcessing = data?.some(r => r.status === "processing");
       return hasProcessing ? 5000 : false;
     },
