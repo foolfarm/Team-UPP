@@ -283,6 +283,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         username,
         email,
         passwordHash,
+        accessCode: invitation.accessCode,
         firstName: invitation.firstName,
         lastName: invitation.lastName,
         status: "active",
@@ -375,6 +376,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const [newUser] = await db.insert(users).values({
         username,
         passwordHash,
+        accessCode: invitation.accessCode,
         firstName: firstName || null,
         lastName: lastName || null,
         email: invitation.email || null,
