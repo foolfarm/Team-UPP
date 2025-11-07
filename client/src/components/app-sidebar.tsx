@@ -1,4 +1,4 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -43,6 +43,11 @@ const adminMenuItems = [
     title: "Gestione Utenti",
     url: "/users",
     icon: UserCog,
+  },
+  {
+    title: "Task Completati",
+    url: "/admin/completed-tasks",
+    icon: ListChecks,
   },
 ];
 
