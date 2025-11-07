@@ -116,45 +116,42 @@ export async function setupLocalAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
 
-  // Passport Local Strategy
+  // Passport Local Strategy (simplified with 4-digit access code)
   passport.use(
-    new LocalStrategy(async (username, password, done) => {
-      try {
-        const user = await db.query.users.findFirst({
-          where: and(
-            eq(users.username, username),
-            eq(users.status, "active")
-          ),
-        });
+    new LocalStrategy(
+      {
+        usernameField: 'accessCode',
+        passwordField: 'password', // Still required by LocalStrategy but we'll ignore it
+      },
+      async (accessCode, password, done) => {
+        try {
+          const user = await db.query.users.findFirst({
+            where: and(
+              eq(users.accessCode, accessCode),
+              eq(users.status, "active")
+            ),
+          });
 
-        if (!user) {
-          return done(null, false, { message: "Invalid username or password" });
+          if (!user) {
+            return done(null, false, { message: "Codice non valido" });
+          }
+
+          // Update last login
+          await db
+            .update(users)
+            .set({ lastLoginAt: new Date() })
+            .where(eq(users.id, user.id));
+
+          return done(null, {
+            id: user.id,
+            username: user.username || "",
+            isAdmin: user.isAdmin || false,
+          });
+        } catch (error) {
+          return done(error);
         }
-
-        if (!user.passwordHash) {
-          return done(null, false, { message: "Account not properly configured" });
-        }
-
-        const isValidPassword = await bcrypt.compare(password, user.passwordHash);
-        if (!isValidPassword) {
-          return done(null, false, { message: "Invalid username or password" });
-        }
-
-        // Update last login
-        await db
-          .update(users)
-          .set({ lastLoginAt: new Date() })
-          .where(eq(users.id, user.id));
-
-        return done(null, {
-          id: user.id,
-          username: user.username || "",
-          isAdmin: user.isAdmin || false,
-        });
-      } catch (error) {
-        return done(error);
       }
-    })
+    )
   );
 
   // Serialize user to session
