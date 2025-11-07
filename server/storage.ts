@@ -2,12 +2,15 @@ import {
   users,
   projects,
   tasks,
+  recordings,
   type User,
   type UpsertUser,
   type Project,
   type InsertProject,
   type Task,
   type InsertTask,
+  type Recording,
+  type InsertRecording,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or } from "drizzle-orm";
@@ -29,6 +32,12 @@ export interface IStorage {
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: string, task: Partial<InsertTask>): Promise<Task | undefined>;
   deleteTask(id: string): Promise<void>;
+
+  getRecording(id: string): Promise<Recording | undefined>;
+  getAllRecordings(): Promise<Recording[]>;
+  createRecording(recording: InsertRecording): Promise<Recording>;
+  updateRecording(id: string, recording: Partial<InsertRecording>): Promise<Recording | undefined>;
+  deleteRecording(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -120,6 +129,36 @@ export class DatabaseStorage implements IStorage {
 
   async deleteTask(id: string): Promise<void> {
     await db.delete(tasks).where(eq(tasks.id, id));
+  }
+
+  async getRecording(id: string): Promise<Recording | undefined> {
+    const [recording] = await db.select().from(recordings).where(eq(recordings.id, id));
+    return recording;
+  }
+
+  async getAllRecordings(): Promise<Recording[]> {
+    return await db.select().from(recordings).orderBy(recordings.recordedAt);
+  }
+
+  async createRecording(recordingData: InsertRecording): Promise<Recording> {
+    const [recording] = await db
+      .insert(recordings)
+      .values(recordingData)
+      .returning();
+    return recording;
+  }
+
+  async updateRecording(id: string, recordingData: Partial<InsertRecording>): Promise<Recording | undefined> {
+    const [recording] = await db
+      .update(recordings)
+      .set({ ...recordingData, updatedAt: new Date() })
+      .where(eq(recordings.id, id))
+      .returning();
+    return recording;
+  }
+
+  async deleteRecording(id: string): Promise<void> {
+    await db.delete(recordings).where(eq(recordings.id, id));
   }
 }
 
