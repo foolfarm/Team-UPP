@@ -5,10 +5,71 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { db } from "./db";
 import { users } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import bcrypt from "bcrypt";
 
 const PgSession = connectPgSimple(session);
+
+// Bootstrap function to create first admin user if none exists
+async function bootstrapAdminUser() {
+  try {
+    // Check if there's at least one admin user
+    const adminCount = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(users)
+      .where(eq(users.isAdmin, true));
+    
+    const count = adminCount[0]?.count || 0;
+
+    if (count === 0) {
+      console.log("⚠️  No admin users found in database. Creating bootstrap admin...");
+      
+      const passwordHash = await bcrypt.hash("Admin@2025", 12);
+      
+      // Check if acfoolfarm user already exists
+      const existingUser = await db.query.users.findFirst({
+        where: eq(users.username, "acfoolfarm"),
+      });
+
+      if (existingUser) {
+        // User exists but is not admin - promote to admin
+        await db
+          .update(users)
+          .set({ 
+            isAdmin: true, 
+            status: "active",
+            passwordHash, // Also reset password
+          })
+          .where(eq(users.id, existingUser.id));
+        
+        console.log("✅ Existing user 'acfoolfarm' promoted to admin!");
+        console.log("   Username: acfoolfarm");
+        console.log("   Password: Admin@2025");
+        console.log("   IMPORTANT: Change this password immediately after first login!");
+      } else {
+        // Create new admin user
+        await db.insert(users).values({
+          username: "acfoolfarm",
+          email: "ac@foolfarm.com",
+          passwordHash,
+          isAdmin: true,
+          status: "active",
+          firstName: "Admin",
+          lastName: "User",
+        });
+        
+        console.log("✅ Bootstrap admin created successfully!");
+        console.log("   Username: acfoolfarm");
+        console.log("   Password: Admin@2025");
+        console.log("   IMPORTANT: Change this password immediately after first login!");
+      }
+    } else {
+      console.log(`✓ Found ${count} admin user(s) in database.`);
+    }
+  } catch (error) {
+    console.error("❌ Error during admin bootstrap:", error);
+  }
+}
 
 declare global {
   namespace Express {
@@ -28,6 +89,9 @@ export async function setupLocalAuth(app: Express) {
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL environment variable must be set");
   }
+
+  // Bootstrap admin user if database is empty
+  await bootstrapAdminUser();
 
   // Session configuration
   app.use(
