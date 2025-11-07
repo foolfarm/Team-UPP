@@ -241,7 +241,16 @@ export default function ProjectDetail() {
                             data-testid={`checkbox-task-${task.id}`}
                           />
                           <div className="flex-1 min-w-0">
-                            <p className="font-medium mb-1">{task.title}</p>
+                            <div className="flex items-center gap-2 mb-1">
+                              <Badge 
+                                variant="outline" 
+                                className="text-xs px-2 py-0.5 font-mono shrink-0"
+                                data-testid={`task-number-${task.id}`}
+                              >
+                                #{String(task.taskNumber).padStart(3, '0')}
+                              </Badge>
+                              <p className="font-medium">{task.title}</p>
+                            </div>
                             {task.description && (
                               <p className="text-sm text-muted-foreground mb-2">{task.description}</p>
                             )}
@@ -304,7 +313,16 @@ export default function ProjectDetail() {
                             data-testid={`checkbox-task-${task.id}`}
                           />
                           <div className="flex-1 min-w-0">
-                            <p className="font-medium line-through mb-1">{task.title}</p>
+                            <div className="flex items-center gap-2 mb-1">
+                              <Badge 
+                                variant="outline" 
+                                className="text-xs px-2 py-0.5 font-mono shrink-0 line-through"
+                                data-testid={`task-number-${task.id}`}
+                              >
+                                #{String(task.taskNumber).padStart(3, '0')}
+                              </Badge>
+                              <p className="font-medium line-through">{task.title}</p>
+                            </div>
                             {task.description && (
                               <p className="text-sm text-muted-foreground mb-2 line-through">
                                 {task.description}

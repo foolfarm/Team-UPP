@@ -225,7 +225,16 @@ export default function Dashboard() {
                         className="p-3 border border-border rounded-md"
                         data-testid={`task-${task.id}`}
                       >
-                        <p className="font-medium text-sm mb-1">{task.title}</p>
+                        <div className="flex items-center gap-2 mb-1">
+                          <Badge 
+                            variant="outline" 
+                            className="text-xs px-2 py-0.5 font-mono shrink-0"
+                            data-testid={`task-number-${task.id}`}
+                          >
+                            #{String(task.taskNumber).padStart(3, '0')}
+                          </Badge>
+                          <p className="font-medium text-sm">{task.title}</p>
+                        </div>
                         <div className="flex items-center gap-2">
                           <Badge variant="secondary" className="text-xs">
                             {task.project.title}

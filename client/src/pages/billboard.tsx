@@ -42,6 +42,7 @@ import { generateTaskGoogleCalendarUrl } from "@/lib/googleCalendar";
 
 type TaskWithRelations = {
   id: string;
+  taskNumber: number; // Progressive task number
   title: string;
   description: string | null;
   status: string;
@@ -689,9 +690,18 @@ export default function Billboard() {
                           </div>
 
                           <div className="space-y-3">
-                            <h3 className="font-semibold text-xl leading-snug line-clamp-2 text-white/95" data-testid={`task-title-${task.id}`}>
-                              {task.title}
-                            </h3>
+                            <div className="flex items-center gap-3">
+                              <Badge 
+                                variant="outline" 
+                                className="text-xs px-2 py-1 bg-[#0a84ff]/10 border-[#0a84ff]/30 text-[#0a84ff] font-mono"
+                                data-testid={`task-number-${task.id}`}
+                              >
+                                #{String(task.taskNumber).padStart(3, '0')}
+                              </Badge>
+                              <h3 className="font-semibold text-xl leading-snug line-clamp-2 text-white/95 flex-1" data-testid={`task-title-${task.id}`}>
+                                {task.title}
+                              </h3>
+                            </div>
                             <p className="text-base text-white/60 line-clamp-2 leading-relaxed">
                               {task.description || task.project.description || "Nessuna descrizione"}
                             </p>
