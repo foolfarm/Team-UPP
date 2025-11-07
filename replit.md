@@ -35,6 +35,7 @@ Preferred communication style: Simple, everyday language.
   - **Authenticated User Endpoints**: `POST /api/events`, task management (ownership checks).
 - **Authentication & Authorization**: Passport-local with bcrypt (cost 12), `express-session` with `connect-pg-simple` (7-day TTL, httpOnly/secure cookies). `isAuthenticated` and `isAdmin` middleware. Rate limiting on login.
   - **Invitation System**: Simplified 4-digit code onboarding. Admins generate invitation links (256-bit token) and a separate 4-digit `accessCode`. Both are required for registration (`POST /api/auth/onboard`). Tokens expire after 7 days. Rate limiting on onboarding.
+  - **Login Lockout Protection**: IP-based brute-force protection for 4-digit access code authentication. Max 3 failed attempts per IP before 15-minute lockout. Progressive feedback messages ("Tentativi rimasti: 2/1" → "Bloccato per 15 minuti"). In-memory tracking with automatic cleanup. Lockout persists even with correct code. Uses secure `req.ip` (respects `trust proxy` config) to prevent header spoofing bypass.
   - **Permissions**: Admin users can manage all tasks, events, recordings, and users. Normal users can only manage their own tasks and create events.
 - **Data Layer**: Drizzle ORM with `IStorage` abstraction. Schema definitions in `/shared/schema.ts`, Zod schemas for validation.
 
