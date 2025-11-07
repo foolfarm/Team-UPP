@@ -11,7 +11,7 @@ import passport from "passport";
 import bcrypt from "bcrypt";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
-import { processRecording } from "./openai";
+// NOTE: processRecording is imported dynamically in the route handler to prevent crash if OPENAI_API_KEY is not set
 import fs from "fs/promises";
 
 
@@ -887,6 +887,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       (async () => {
         try {
           console.log(`Processing recording ${recording.id}: ${audioFile.path}`);
+          
+          // Dynamic import to prevent crash if OPENAI_API_KEY is not set
+          const { processRecording } = await import("./openai.js");
           
           // Transcribe and generate summary
           const { transcription, summary, duration: calculatedDuration } = await processRecording(
