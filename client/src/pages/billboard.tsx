@@ -34,6 +34,7 @@ import {
 import AdminEventsDialog from "@/components/admin-events-dialog";
 import EventsSection from "@/components/events-section";
 import { CreateTaskDialog } from "@/components/create-task-dialog";
+import { CreateProjectDialog } from "@/components/create-project-dialog";
 import { EditTaskDialog } from "@/components/edit-task-dialog";
 import { RecordingButton } from "@/components/recording-button";
 import { RecordingsSection } from "@/components/recordings-section";
@@ -113,6 +114,7 @@ export default function Billboard() {
   const [inviteFirstName, setInviteFirstName] = useState("");
   const [inviteLastName, setInviteLastName] = useState("");
   const [showCreateTaskDialog, setShowCreateTaskDialog] = useState(false);
+  const [showCreateProjectDialog, setShowCreateProjectDialog] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [taskToEdit, setTaskToEdit] = useState<TaskWithRelations | null>(null);
 
@@ -399,11 +401,23 @@ export default function Billboard() {
                   open={showCreateTaskDialog} 
                   onOpenChange={setShowCreateTaskDialog}
                 />
+                <CreateProjectDialog 
+                  open={showCreateProjectDialog} 
+                  onOpenChange={setShowCreateProjectDialog}
+                />
                 <EditTaskDialog 
                   task={taskToEdit}
                   open={!!taskToEdit} 
                   onOpenChange={(open) => !open && setTaskToEdit(null)}
                 />
+                <Button 
+                  onClick={() => setShowCreateProjectDialog(true)}
+                  data-testid="button-create-project-header"
+                  className="h-12 px-8 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white/90 font-semibold transition-all"
+                >
+                  <Plus className="w-5 h-5 mr-2" />
+                  Crea Progetto
+                </Button>
                 <Button 
                   onClick={() => setShowCreateTaskDialog(true)}
                   data-testid="button-create-task-header"
