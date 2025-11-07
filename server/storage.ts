@@ -13,7 +13,7 @@ import {
   type InsertRecording,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or } from "drizzle-orm";
+import { eq, and, or, desc } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -137,7 +137,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllRecordings(): Promise<Recording[]> {
-    return await db.select().from(recordings).orderBy(recordings.recordedAt);
+    return await db.select().from(recordings).orderBy(desc(recordings.recordedAt));
   }
 
   async createRecording(recordingData: InsertRecording): Promise<Recording> {

@@ -2,14 +2,17 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
-import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks, invitations, events, registrations } from "@shared/schema";
+import { users, projects, tasks, invitations, events, registrations, recordings } from "@shared/schema";
 import { eq, and, gte } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
 import bcrypt from "bcrypt";
 import rateLimit from "express-rate-limit";
+import multer from "multer";
+import { processRecording } from "./openai";
+import fs from "fs/promises";
 
 
 // Rate limiting for login attempts
@@ -19,6 +22,22 @@ const loginLimiter = rateLimit({
   message: "Too many login attempts, please try again later",
   standardHeaders: true,
   legacyHeaders: false,
+});
+
+// Configure multer for audio file uploads
+const upload = multer({
+  dest: "/tmp/uploads/",
+  limits: {
+    fileSize: 100 * 1024 * 1024, // 100MB max file size
+  },
+  fileFilter: (req, file, cb) => {
+    // Accept audio files only
+    if (file.mimetype.startsWith("audio/") || file.mimetype === "video/webm") {
+      cb(null, true);
+    } else {
+      cb(new Error("Only audio files are allowed"));
+    }
+  },
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -770,6 +789,150 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating registration:", error);
       res.status(400).json({ message: "Failed to create registration" });
+    }
+  });
+
+  // Recordings endpoints
+  // GET all recordings (authenticated users)
+  app.get('/api/recordings', isAuthenticated, async (req, res) => {
+    try {
+      const recordingsList = await db.query.recordings.findMany({
+        with: {
+          createdBy: {
+            columns: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              username: true,
+            },
+          },
+        },
+        orderBy: (recordings, { desc }) => [desc(recordings.recordedAt)],
+      });
+      res.json(recordingsList);
+    } catch (error) {
+      console.error("Error fetching recordings:", error);
+      res.status(500).json({ message: "Failed to fetch recordings" });
+    }
+  });
+
+  // GET single recording (authenticated users)
+  app.get('/api/recordings/:id', isAuthenticated, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const recording = await db.query.recordings.findFirst({
+        where: eq(recordings.id, id),
+        with: {
+          createdBy: {
+            columns: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              username: true,
+            },
+          },
+        },
+      });
+      
+      if (!recording) {
+        return res.status(404).json({ message: "Recording not found" });
+      }
+      
+      res.json(recording);
+    } catch (error) {
+      console.error("Error fetching recording:", error);
+      res.status(500).json({ message: "Failed to fetch recording" });
+    }
+  });
+
+  // POST new recording (admin only) - upload and process audio
+  app.post('/api/recordings', isAuthenticated, isAdmin, upload.single('audio'), async (req: any, res) => {
+    const audioFile = req.file;
+    
+    try {
+      if (!audioFile) {
+        return res.status(400).json({ message: "Audio file is required" });
+      }
+
+      const { title, duration } = req.body;
+      const userId = req.user.id;
+
+      if (!title) {
+        // Clean up uploaded file
+        await fs.unlink(audioFile.path).catch(() => {});
+        return res.status(400).json({ message: "Title is required" });
+      }
+
+      // Create recording with "processing" status
+      const [recording] = await db.insert(recordings).values({
+        title,
+        duration: parseInt(duration) || 0,
+        status: "processing",
+        createdById: userId,
+      }).returning();
+
+      res.json(recording);
+
+      // Process audio in background (don't await)
+      (async () => {
+        try {
+          console.log(`Processing recording ${recording.id}: ${audioFile.path}`);
+          
+          // Transcribe and generate summary
+          const { transcription, summary, duration: calculatedDuration } = await processRecording(
+            audioFile.path,
+            title
+          );
+
+          // Update recording with results
+          await db.update(recordings)
+            .set({
+              transcription,
+              summary,
+              duration: calculatedDuration || parseInt(duration) || 0,
+              status: "completed",
+              updatedAt: new Date(),
+            })
+            .where(eq(recordings.id, recording.id));
+
+          console.log(`Recording ${recording.id} processed successfully`);
+        } catch (error) {
+          console.error(`Error processing recording ${recording.id}:`, error);
+          
+          // Update status to failed
+          await db.update(recordings)
+            .set({
+              status: "failed",
+              updatedAt: new Date(),
+            })
+            .where(eq(recordings.id, recording.id));
+        } finally {
+          // Clean up audio file
+          await fs.unlink(audioFile.path).catch(() => {});
+        }
+      })();
+
+    } catch (error) {
+      console.error("Error creating recording:", error);
+      
+      // Clean up uploaded file in case of error
+      if (audioFile) {
+        await fs.unlink(audioFile.path).catch(() => {});
+      }
+      
+      res.status(500).json({ message: "Failed to create recording" });
+    }
+  });
+
+  // DELETE recording (admin only)
+  app.delete('/api/recordings/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await db.delete(recordings).where(eq(recordings.id, id));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting recording:", error);
+      res.status(500).json({ message: "Failed to delete recording" });
     }
   });
 
