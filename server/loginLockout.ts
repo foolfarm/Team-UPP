@@ -1,8 +1,9 @@
 // In-memory login attempt tracking and lockout system
 // Protects 4-digit access code authentication from brute-force attacks
+// Tracks attempts per IP address to prevent trying multiple codes
 
 interface LoginAttempt {
-  accessCode: string;
+  identifier: string; // IP address
   attempts: number;
   lockedUntil: Date | null;
   lastAttempt: Date;
@@ -20,10 +21,10 @@ class LoginLockoutManager {
   }
 
   /**
-   * Check if an access code is currently locked out
+   * Check if an IP address is currently locked out
    */
-  isLockedOut(accessCode: string): boolean {
-    const attempt = this.attempts.get(accessCode);
+  isLockedOut(ipAddress: string): boolean {
+    const attempt = this.attempts.get(ipAddress);
     
     if (!attempt || !attempt.lockedUntil) {
       return false;
@@ -32,7 +33,7 @@ class LoginLockoutManager {
     // Check if lockout period has expired
     if (new Date() > attempt.lockedUntil) {
       // Lockout expired, reset attempts
-      this.attempts.delete(accessCode);
+      this.attempts.delete(ipAddress);
       return false;
     }
 
@@ -42,8 +43,8 @@ class LoginLockoutManager {
   /**
    * Get remaining lockout time in seconds
    */
-  getLockoutTimeRemaining(accessCode: string): number {
-    const attempt = this.attempts.get(accessCode);
+  getLockoutTimeRemaining(ipAddress: string): number {
+    const attempt = this.attempts.get(ipAddress);
     
     if (!attempt || !attempt.lockedUntil) {
       return 0;
@@ -57,17 +58,17 @@ class LoginLockoutManager {
   }
 
   /**
-   * Record a failed login attempt
-   * Returns true if the account is now locked out
+   * Record a failed login attempt from an IP address
+   * Returns true if the IP is now locked out
    */
-  recordFailedAttempt(accessCode: string): boolean {
+  recordFailedAttempt(ipAddress: string): boolean {
     const now = new Date();
-    const existing = this.attempts.get(accessCode);
+    const existing = this.attempts.get(ipAddress);
 
     if (!existing) {
-      // First failed attempt
-      this.attempts.set(accessCode, {
-        accessCode,
+      // First failed attempt from this IP
+      this.attempts.set(ipAddress, {
+        identifier: ipAddress,
         attempts: 1,
         lockedUntil: null,
         lastAttempt: now,
@@ -84,26 +85,26 @@ class LoginLockoutManager {
       existing.lockedUntil = new Date(now.getTime() + this.LOCKOUT_DURATION_MS);
       
       // Log the lockout event
-      console.warn(`🔒 SECURITY ALERT: Access code locked out after ${this.MAX_ATTEMPTS} failed attempts. Lockout until: ${existing.lockedUntil.toISOString()}`);
+      console.warn(`🔒 SECURITY ALERT: IP ${ipAddress} locked out after ${this.MAX_ATTEMPTS} failed login attempts. Lockout until: ${existing.lockedUntil.toISOString()}`);
       
-      return true; // Account is now locked
+      return true; // IP is now locked
     }
 
     return false;
   }
 
   /**
-   * Reset attempts after successful login
+   * Reset attempts after successful login from an IP
    */
-  resetAttempts(accessCode: string): void {
-    this.attempts.delete(accessCode);
+  resetAttempts(ipAddress: string): void {
+    this.attempts.delete(ipAddress);
   }
 
   /**
-   * Get current attempt count for monitoring
+   * Get current attempt count for an IP
    */
-  getAttemptCount(accessCode: string): number {
-    return this.attempts.get(accessCode)?.attempts || 0;
+  getAttemptCount(ipAddress: string): number {
+    return this.attempts.get(ipAddress)?.attempts || 0;
   }
 
   /**

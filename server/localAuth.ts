@@ -117,22 +117,29 @@ export async function setupLocalAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
 
-  // Passport Local Strategy (simplified with 4-digit access code + lockout protection)
+  // Passport Local Strategy (simplified with 4-digit access code + IP-based lockout protection)
   passport.use(
     new LocalStrategy(
       {
         usernameField: 'accessCode',
         passwordField: 'password', // Still required by LocalStrategy but we'll ignore it
+        passReqToCallback: true, // Need access to req to get IP address
       },
-      async (accessCode, password, done) => {
+      async (req, accessCode, password, done) => {
         try {
-          // Check if this access code is currently locked out
-          if (loginLockout.isLockedOut(accessCode)) {
-            const remainingSeconds = loginLockout.getLockoutTimeRemaining(accessCode);
+          // Get IP address (handles proxy/load balancer scenarios)
+          const ipAddress = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || 
+                           req.ip || 
+                           req.socket.remoteAddress || 
+                           'unknown';
+
+          // Check if this IP is currently locked out
+          if (loginLockout.isLockedOut(ipAddress)) {
+            const remainingSeconds = loginLockout.getLockoutTimeRemaining(ipAddress);
             const minutes = Math.ceil(remainingSeconds / 60);
             
             return done(null, false, { 
-              message: `Account temporaneamente bloccato. Riprova tra ${minutes} minuti.` 
+              message: `Troppi tentativi falliti. Riprova tra ${minutes} minuti.` 
             });
           }
 
@@ -144,8 +151,8 @@ export async function setupLocalAuth(app: Express) {
           });
 
           if (!user) {
-            // Record failed attempt
-            const isNowLocked = loginLockout.recordFailedAttempt(accessCode);
+            // Record failed attempt for this IP
+            const isNowLocked = loginLockout.recordFailedAttempt(ipAddress);
             
             if (isNowLocked) {
               return done(null, false, { 
@@ -153,7 +160,7 @@ export async function setupLocalAuth(app: Express) {
               });
             }
             
-            const attempts = loginLockout.getAttemptCount(accessCode);
+            const attempts = loginLockout.getAttemptCount(ipAddress);
             const remaining = 3 - attempts;
             
             if (remaining > 0) {
@@ -165,8 +172,8 @@ export async function setupLocalAuth(app: Express) {
             return done(null, false, { message: "Codice non valido" });
           }
 
-          // Successful login - reset attempts
-          loginLockout.resetAttempts(accessCode);
+          // Successful login - reset attempts for this IP
+          loginLockout.resetAttempts(ipAddress);
 
           // Update last login
           await db
