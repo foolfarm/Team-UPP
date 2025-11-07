@@ -53,17 +53,24 @@ function Router() {
   }
 
   return (
-    <AuthenticatedLayout>
-      <Switch>
-        <Route path="/" component={Billboard} />
-        <Route path="/dashboard" component={Billboard} />
-        <Route path="/my-tasks" component={MyTasks} />
-        <Route path="/projects" component={Projects} />
-        <Route path="/team" component={Team} />
-        <Route path="/users" component={Users} />
-        <Route component={NotFound} />
-      </Switch>
-    </AuthenticatedLayout>
+    <Switch>
+      <Route path="/invite/:token" component={InvitePage} />
+      <Route>
+        {() => (
+          <AuthenticatedLayout>
+            <Switch>
+              <Route path="/" component={Billboard} />
+              <Route path="/dashboard" component={Billboard} />
+              <Route path="/my-tasks" component={MyTasks} />
+              <Route path="/projects" component={Projects} />
+              <Route path="/team" component={Team} />
+              <Route path="/users" component={Users} />
+              <Route component={NotFound} />
+            </Switch>
+          </AuthenticatedLayout>
+        )}
+      </Route>
+    </Switch>
   );
 }
 
