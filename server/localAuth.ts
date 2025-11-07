@@ -39,19 +39,20 @@ async function bootstrapAdminUser() {
             isAdmin: true, 
             status: "active",
             passwordHash, // Also reset password
+            accessCode: "0000", // Set admin access code
           })
           .where(eq(users.id, existingUser.id));
         
         console.log("✅ Existing user 'acfoolfarm' promoted to admin!");
-        console.log("   Username: acfoolfarm");
-        console.log("   Password: Admin@2025");
-        console.log("   IMPORTANT: Change this password immediately after first login!");
+        console.log("   Access Code: 0000");
+        console.log("   IMPORTANT: This is your 4-digit login code!");
       } else {
         // Create new admin user
         await db.insert(users).values({
           username: "acfoolfarm",
           email: "ac@foolfarm.com",
           passwordHash,
+          accessCode: "0000",
           isAdmin: true,
           status: "active",
           firstName: "Admin",
@@ -59,9 +60,8 @@ async function bootstrapAdminUser() {
         });
         
         console.log("✅ Bootstrap admin created successfully!");
-        console.log("   Username: acfoolfarm");
-        console.log("   Password: Admin@2025");
-        console.log("   IMPORTANT: Change this password immediately after first login!");
+        console.log("   Access Code: 0000");
+        console.log("   IMPORTANT: This is your 4-digit login code!");
       }
     } else {
       console.log(`✓ Found ${count} admin user(s) in database.`);

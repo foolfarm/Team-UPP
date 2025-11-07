@@ -12,8 +12,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { Loader2 } from "lucide-react";
 
 const loginSchema = z.object({
-  username: z.string().min(1, "Username is required"),
-  password: z.string().min(1, "Password is required"),
+  accessCode: z.string().length(4, "Il codice deve essere di 4 cifre").regex(/^\d{4}$/, "Il codice deve contenere solo numeri"),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
@@ -27,14 +26,17 @@ export default function Login() {
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      username: "",
-      password: "",
+      accessCode: "",
     },
   });
 
   const loginMutation = useMutation({
     mutationFn: async (data: LoginFormData) => {
-      const response = await apiRequest("POST", "/api/auth/login", data);
+      // LocalStrategy requires both fields, password is ignored by our custom strategy
+      const response = await apiRequest("POST", "/api/auth/login", {
+        accessCode: data.accessCode,
+        password: "ignored",
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -82,47 +84,32 @@ export default function Login() {
 
         {/* Login Card */}
         <div className="bg-[#1a1a1a] rounded-3xl p-8 shadow-[0_8px_24px_rgba(0,0,0,0.5)] border border-white/[0.08]">
-          <h2 className="text-2xl font-semibold text-white mb-8">Sign In</h2>
+          <h2 className="text-2xl font-semibold text-white mb-8">Accedi</h2>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
                 control={form.control}
-                name="username"
+                name="accessCode"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-medium text-white/90">Username</FormLabel>
+                    <FormLabel className="text-sm font-medium text-white/90">Codice Personale</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
-                        data-testid="input-username"
-                        placeholder="Enter your username"
-                        className="h-12 rounded-xl bg-black/40 border-white/10 text-white placeholder:text-white/30 focus-visible:ring-[#0a84ff]/40 focus-visible:ring-2 focus-visible:border-[#0a84ff]"
-                        autoComplete="username"
+                        data-testid="input-accesscode"
+                        placeholder="Inserisci il tuo codice a 4 cifre"
+                        maxLength={4}
+                        className="h-16 rounded-xl bg-black/40 border-white/10 text-white text-center text-3xl font-bold tracking-[0.5em] placeholder:text-white/30 placeholder:text-base placeholder:tracking-normal focus-visible:ring-[#0a84ff]/40 focus-visible:ring-2 focus-visible:border-[#0a84ff]"
+                        autoComplete="off"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                       />
                     </FormControl>
                     <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-white/90">Password</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        data-testid="input-password"
-                        type="password"
-                        placeholder="Enter your password"
-                        className="h-12 rounded-xl bg-black/40 border-white/10 text-white placeholder:text-white/30 focus-visible:ring-[#0a84ff]/40 focus-visible:ring-2 focus-visible:border-[#0a84ff]"
-                        autoComplete="current-password"
-                      />
-                    </FormControl>
-                    <FormMessage />
+                    <p className="text-xs text-white/40 text-center mt-2">
+                      Usa il codice a 4 cifre che hai ricevuto con l'invito
+                    </p>
                   </FormItem>
                 )}
               />
