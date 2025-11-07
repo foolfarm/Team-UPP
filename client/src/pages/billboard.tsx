@@ -233,43 +233,46 @@ export default function Billboard() {
   }, {} as Record<string, Task[]>);
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto max-w-7xl px-8 py-6">
-          <div className="flex items-center justify-between gap-8">
+    <div className="min-h-screen bg-[#080808]">
+      {/* Premium Header */}
+      <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#080808]/95 backdrop-blur-2xl">
+        <div className="mx-auto max-w-[1600px] px-12 py-8">
+          <div className="flex items-center justify-between">
+            {/* Brand */}
             <div className="flex items-center gap-6">
               <img 
                 src={teamUppLogo} 
                 alt="TeamUpp Logo" 
-                className="h-20 w-20"
+                className="h-16 w-16 drop-shadow-[0_0_20px_rgba(10,132,255,0.3)]"
                 data-testid="img-teamupp-logo"
               />
               <div>
-                <h1 className="text-5xl font-bold tracking-tight" data-testid="text-brand-name">TeamUpp</h1>
-                <p className="text-base text-muted-foreground mt-2" data-testid="text-brand-tagline">
+                <h1 className="text-4xl font-bold tracking-tight text-white/95" data-testid="text-brand-name">TeamUpp</h1>
+                <p className="text-sm text-white/50 mt-1 font-medium tracking-wide" data-testid="text-brand-tagline">
                   Sistema di Project Planning FoolFarm
                 </p>
               </div>
             </div>
             
-            <div className="flex items-center gap-4">
+            {/* User Area */}
+            <div className="flex items-center gap-6">
               {user ? (
-                <div className="flex items-center gap-3">
-                  <Avatar className="h-9 w-9">
-                    <AvatarFallback>
+                <div className="flex items-center gap-4 bg-white/[0.05] px-6 py-3 rounded-2xl border border-white/[0.08]">
+                  <Avatar className="h-10 w-10 border-2 border-white/10">
+                    <AvatarFallback className="bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white font-semibold">
                       {user.username.substring(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="text-sm font-medium">
+                  <span className="text-base font-semibold text-white/95">
                     {user.username}
                   </span>
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     onClick={logout}
                     disabled={isLoggingOut}
                     data-testid="button-logout"
-                    className="gap-2"
+                    className="gap-2 hover:bg-white/10 text-white/70 hover:text-white/95"
                   >
                     <LogOut className="h-4 w-4" />
                     {isLoggingOut ? "Uscita..." : "Logout"}
@@ -277,15 +280,69 @@ export default function Billboard() {
                 </div>
               ) : (
                 <Link href="/login">
-                  <Button data-testid="button-entra">
+                  <Button className="h-12 px-8 rounded-xl bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white font-semibold" data-testid="button-entra">
                     Entra
                   </Button>
                 </Link>
               )}
             </div>
           </div>
+        </div>
+      </header>
 
-          <div className="flex items-center gap-4 mt-6">
+      {/* Hero Stats Bar */}
+      {user && allTasks && (
+        <div className="border-b border-white/[0.06] bg-gradient-to-b from-[#0a0a0a] to-[#080808]">
+          <div className="mx-auto max-w-[1600px] px-12 py-8">
+            <div className="grid grid-cols-4 gap-6">
+              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-3xl p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-white/50 uppercase tracking-wider mb-2">Totale Task</p>
+                    <p className="text-5xl font-bold text-white/95">{allTasks.length}</p>
+                  </div>
+                  <CheckCircle2 className="w-10 h-10 text-[#0a84ff]/40" />
+                </div>
+              </div>
+              
+              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-3xl p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-white/50 uppercase tracking-wider mb-2">Completati</p>
+                    <p className="text-5xl font-bold text-[#32d74b]">{allTasks.filter(t => t.completed).length}</p>
+                  </div>
+                  <CheckCircle2 className="w-10 h-10 text-[#32d74b]/40" />
+                </div>
+              </div>
+              
+              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-3xl p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-white/50 uppercase tracking-wider mb-2">In Corso</p>
+                    <p className="text-5xl font-bold text-[#ffd60a]">{allTasks.filter(t => !t.completed).length}</p>
+                  </div>
+                  <Clock className="w-10 h-10 text-[#ffd60a]/40" />
+                </div>
+              </div>
+              
+              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-3xl p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-white/50 uppercase tracking-wider mb-2">Progetti</p>
+                    <p className="text-5xl font-bold text-white/95">{new Set(allTasks.map(t => t.projectId)).size}</p>
+                  </div>
+                  <Calendar className="w-10 h-10 text-[#0a84ff]/40" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Workspace */}
+      <main className="mx-auto max-w-[1600px] px-12 py-12">
+        <div className="flex items-center justify-between mb-12">
+          <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Raggruppa per:</span>
               <Select value={groupBy} onValueChange={(value) => setGroupBy(value as GroupBy)}>
