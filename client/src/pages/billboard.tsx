@@ -339,34 +339,37 @@ export default function Billboard() {
         </div>
       )}
 
-      {/* Main Workspace */}
       <main className="mx-auto max-w-[1600px] px-12 py-12">
-        <div className="flex items-center justify-between mb-12">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Raggruppa per:</span>
+        {/* Toolbar */}
+        <div className="flex items-center justify-between mb-12 bg-gradient-to-r from-[#111111] to-[#0d0d0d] rounded-3xl p-6 border border-white/[0.08] shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-white/70 uppercase tracking-wider">Vista:</span>
               <Select value={groupBy} onValueChange={(value) => setGroupBy(value as GroupBy)}>
-                <SelectTrigger className="w-40" data-testid="select-group-by">
+                <SelectTrigger className="w-48 h-12 bg-white/5 border-white/10 rounded-xl text-white/90 font-medium hover:bg-white/10 transition-colors" data-testid="select-group-by">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="assignee">Assegnatario</SelectItem>
-                  <SelectItem value="status">Stato</SelectItem>
-                  <SelectItem value="deadline">Scadenza</SelectItem>
-                  <SelectItem value="project">Progetto</SelectItem>
+                <SelectContent className="bg-[#1a1a1a] border-white/10">
+                  <SelectItem value="assignee" className="text-white/90">Assegnatario</SelectItem>
+                  <SelectItem value="status" className="text-white/90">Stato</SelectItem>
+                  <SelectItem value="deadline" className="text-white/90">Scadenza</SelectItem>
+                  <SelectItem value="project" className="text-white/90">Progetto</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <Button
-              variant={showCompleted ? "secondary" : "outline"}
-              size="sm"
+              variant={showCompleted ? "default" : "outline"}
+              size="default"
               onClick={() => setShowCompleted(!showCompleted)}
               data-testid="button-toggle-completed"
+              className="h-12 px-6 rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-white/90 font-medium transition-all"
             >
-              {showCompleted ? "Nascondi completati" : "Mostra completati"}
+              {showCompleted ? "✓ Mostra completati" : "Mostra completati"}
             </Button>
+          </div>
 
+          <div className="flex items-center gap-4">
             {user && (
               <>
                 <CreateTaskDialog 
@@ -379,12 +382,11 @@ export default function Billboard() {
                   onOpenChange={(open) => !open && setTaskToEdit(null)}
                 />
                 <Button 
-                  variant="default" 
-                  size="sm" 
                   onClick={() => setShowCreateTaskDialog(true)}
                   data-testid="button-create-task-header"
+                  className="h-12 px-8 rounded-xl bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white font-semibold shadow-[0_4px_12px_rgba(10,132,255,0.4)] transition-all"
                 >
-                  <Plus className="w-4 h-4 mr-2" />
+                  <Plus className="w-5 h-5 mr-2" />
                   Crea Task
                 </Button>
               </>
@@ -395,8 +397,8 @@ export default function Billboard() {
                 <AdminEventsDialog />
                 <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
                   <DialogTrigger asChild>
-                    <Button variant="outline" size="sm" className="ml-auto" data-testid="button-admin-invites">
-                      <Plus className="w-4 h-4 mr-2" />
+                    <Button variant="outline" size="default" className="h-12 px-6 rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-white/90" data-testid="button-admin-invites">
+                      <Plus className="w-5 h-5 mr-2" />
                       Gestisci Inviti
                     </Button>
                   </DialogTrigger>
@@ -507,9 +509,7 @@ export default function Billboard() {
             )}
           </div>
         </div>
-      </header>
 
-      <main className="mx-auto max-w-7xl px-8 py-8">
         <EventsSection />
         
         {isLoading ? (
