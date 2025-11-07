@@ -476,13 +476,13 @@ export default function Billboard() {
           <div className="space-y-12">
             {Object.entries(groupedTasks).map(([groupName, tasks]) => (
               <section key={groupName} data-testid={`group-${groupName}`}>
-                <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
-                  <User className="w-5 h-5 text-primary" />
+                <h2 className="text-2xl font-semibold mb-8 flex items-center gap-3">
+                  <User className="w-6 h-6 text-primary" />
                   {groupName}
-                  <Badge variant="secondary" className="ml-2">{tasks.length}</Badge>
+                  <Badge variant="secondary" className="ml-2 text-sm">{tasks.length}</Badge>
                 </h2>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {tasks.map((task) => {
                     const deadlineStatus = getDeadlineStatus(task.deadline);
                     const assignee = task.assignedTo;
@@ -498,15 +498,15 @@ export default function Billboard() {
                     return (
                       <Card 
                         key={task.id} 
-                        className="group relative overflow-hidden rounded-2xl border-card-border bg-card hover-elevate transition-all duration-200"
+                        className="group relative overflow-hidden rounded-3xl border-white/[0.08] bg-[#1a1a1a] hover-elevate transition-all duration-300 shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
                         data-testid={`task-card-${task.id}`}
                       >
-                        <CardHeader className="space-y-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-center gap-3 flex-1 min-w-0">
-                              <Avatar className="h-10 w-10 border border-border">
+                        <CardHeader className="space-y-6 p-8">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex items-center gap-4 flex-1 min-w-0">
+                              <Avatar className="h-12 w-12 border-2 border-white/10">
                                 <AvatarImage src={assignee?.profileImageUrl || creator.profileImageUrl || undefined} />
-                                <AvatarFallback className="text-xs">
+                                <AvatarFallback className="text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
                                   {assignee 
                                     ? getInitials(assignee.firstName, assignee.lastName, assignee.email)
                                     : getInitials(creator.firstName, creator.lastName, creator.email)
@@ -514,13 +514,13 @@ export default function Billboard() {
                                 </AvatarFallback>
                               </Avatar>
                               <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium truncate">
+                                <p className="text-base font-semibold truncate text-white/95">
                                   {assignee 
                                     ? getUserName(assignee.firstName || null, assignee.lastName || null, assignee.email)
                                     : getUserName(creator.firstName || null, creator.lastName || null, creator.email)
                                   }
                                 </p>
-                                <p className="text-xs text-muted-foreground truncate">
+                                <p className="text-sm text-white/60 truncate mt-0.5">
                                   {assignee ? "Assegnato" : "Autore"}
                                 </p>
                               </div>
@@ -528,93 +528,91 @@ export default function Billboard() {
                             
                             <div className="flex items-center gap-2">
                               {task.completed ? (
-                                <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />
+                                <CheckCircle2 className="w-6 h-6 text-green-500 flex-shrink-0" />
                               ) : (
-                                <Circle className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                                <Circle className="w-6 h-6 text-white/40 flex-shrink-0" />
                               )}
                             </div>
                           </div>
 
-                          <div>
-                            <h3 className="font-semibold text-lg leading-tight line-clamp-2 mb-2" data-testid={`task-title-${task.id}`}>
+                          <div className="space-y-3">
+                            <h3 className="font-semibold text-xl leading-snug line-clamp-2 text-white/95" data-testid={`task-title-${task.id}`}>
                               {task.title}
                             </h3>
-                            <p className="text-sm text-muted-foreground line-clamp-2">
+                            <p className="text-base text-white/60 line-clamp-2 leading-relaxed">
                               {task.description || task.project.description || "Nessuna descrizione"}
                             </p>
                           </div>
                         </CardHeader>
 
-                        <CardContent className="space-y-3">
-                          <div className="flex items-center gap-2">
-                            <Badge variant="outline" className="text-xs">
+                        <CardContent className="space-y-4 p-8 pt-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="outline" className="text-sm px-3 py-1 bg-white/5 border-white/10">
                               {task.project.title}
                             </Badge>
+                            
+                            {task.priority && (
+                              <Badge 
+                                variant={task.priority === "high" ? "destructive" : "secondary"}
+                                className="text-sm px-3 py-1"
+                              >
+                                {task.priority === "high" ? "Alta priorità" : task.priority === "medium" ? "Media priorità" : "Bassa priorità"}
+                              </Badge>
+                            )}
                           </div>
 
                           {task.deadline && (
-                            <div className="flex items-center gap-2 text-xs">
-                              <Calendar className="w-3.5 h-3.5" />
-                              <Badge className={deadlineStatus.color}>
+                            <div className="flex items-center gap-3 text-sm">
+                              <Calendar className="w-4 h-4 text-white/60" />
+                              <Badge className={`${deadlineStatus.color} text-sm px-3 py-1`}>
                                 {deadlineStatus.label}
                               </Badge>
                             </div>
                           )}
 
-                          {task.priority && (
-                            <div className="flex items-center gap-2">
-                              <Badge 
-                                variant={task.priority === "high" ? "destructive" : "secondary"}
-                                className="text-xs"
-                              >
-                                Priorità: {task.priority}
-                              </Badge>
+                          {/* Barra di progresso del progetto */}
+                          <div className="pt-6 border-t border-white/[0.08] space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-medium text-white/60">Completamento progetto</span>
+                              <span className="text-lg font-semibold text-[#0a84ff]">{completionRate}%</span>
                             </div>
-                          )}
+                            <Progress 
+                              value={completionRate} 
+                              className="h-2.5 bg-white/5"
+                              data-testid={`progress-project-${task.projectId}`}
+                            />
+                            <p className="text-sm text-white/60">
+                              {completedTasks} di {totalTasks} task completati
+                            </p>
+                          </div>
 
                           {canEdit && (
-                            <div className="flex items-center gap-2 pt-2 border-t">
+                            <div className="flex items-center gap-3 pt-6 border-t border-white/[0.08]">
                               <Button
                                 variant="ghost"
-                                size="sm"
-                                className="flex-1"
+                                size="default"
+                                className="flex-1 h-12 rounded-xl text-base hover:bg-white/10"
                                 onClick={() => setTaskToEdit(task)}
                                 data-testid={`button-edit-task-${task.id}`}
                               >
-                                <Pencil className="w-3.5 h-3.5 mr-2" />
+                                <Pencil className="w-4 h-4 mr-2" />
                                 Modifica
                               </Button>
                               <Button
                                 variant="ghost"
-                                size="sm"
-                                className="flex-1 text-destructive hover:text-destructive"
+                                size="default"
+                                className="flex-1 h-12 rounded-xl text-base text-red-400 hover:text-red-400 hover:bg-red-500/10"
                                 onClick={() => setTaskToDelete(task.id)}
                                 data-testid={`button-delete-task-${task.id}`}
                               >
-                                <Trash2 className="w-3.5 h-3.5 mr-2" />
+                                <Trash2 className="w-4 h-4 mr-2" />
                                 Elimina
                               </Button>
                             </div>
                           )}
-                          
-                          {/* Barra di progresso del progetto */}
-                          <div className="pt-4 border-t space-y-2">
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="text-muted-foreground">Completamento progetto</span>
-                              <span className="font-medium text-[#0a84ff]">{completionRate}%</span>
-                            </div>
-                            <Progress 
-                              value={completionRate} 
-                              className="h-2"
-                              data-testid={`progress-project-${task.projectId}`}
-                            />
-                            <p className="text-xs text-muted-foreground">
-                              {completedTasks} di {totalTasks} task completati
-                            </p>
-                          </div>
                         </CardContent>
 
-                        <div className="absolute inset-0 border-2 border-transparent group-hover:border-primary/20 rounded-2xl pointer-events-none transition-colors duration-200" />
+                        <div className="absolute inset-0 border-2 border-transparent group-hover:border-[#0a84ff]/30 rounded-3xl pointer-events-none transition-colors duration-300" />
                       </Card>
                     );
                   })}
