@@ -40,7 +40,7 @@ import { RecordingsSection } from "@/components/recordings-section";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
 import { generateTaskGoogleCalendarUrl } from "@/lib/googleCalendar";
 
-type Task = {
+type TaskWithRelations = {
   id: string;
   title: string;
   description: string | null;
@@ -50,6 +50,7 @@ type Task = {
   completed: boolean;
   projectId: string;
   assignedToId: string | null;
+  createdById: string; // Added for compatibility with EditTaskDialog
   project: {
     id: string;
     title: string;
@@ -74,6 +75,9 @@ type Task = {
 type Invitation = {
   id: string;
   token: string;
+  accessCode: string;
+  firstName: string;
+  lastName: string;
   email: string | null;
   usedAt: Date | null;
   expiresAt: Date;
@@ -103,10 +107,13 @@ export default function Billboard() {
   const [showCompleted, setShowCompleted] = useState(true);
   const [showAdminDialog, setShowAdminDialog] = useState(false);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteFirstName, setInviteFirstName] = useState("");
+  const [inviteLastName, setInviteLastName] = useState("");
   const [showCreateTaskDialog, setShowCreateTaskDialog] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
-  const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
+  const [taskToEdit, setTaskToEdit] = useState<TaskWithRelations | null>(null);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -114,7 +121,7 @@ export default function Billboard() {
     }
   }, [isAuthenticated, isLoading, setLocation]);
 
-  const { data: allTasks, isLoading: isLoadingTasks } = useQuery<Task[]>({
+  const { data: allTasks, isLoading: isLoadingTasks } = useQuery<TaskWithRelations[]>({
     queryKey: ["/api/tasks"],
   });
 
@@ -124,21 +131,26 @@ export default function Billboard() {
   });
 
   const createInvitationMutation = useMutation({
-    mutationFn: async (email?: string) => {
-      return apiRequest("POST", "/api/invitations", { email: email || null });
+    mutationFn: async (data: { email?: string; firstName: string; lastName: string }) => {
+      return apiRequest("POST", "/api/invitations", data);
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/invitations"] });
       setInviteEmail("");
+      setInviteFirstName("");
+      setInviteLastName("");
       toast({
         title: "Invito creato",
-        description: "Il link di invito è stato generato con successo",
+        description: `Codice: ${data.accessCode} - Il link è stato copiato negli appunti`,
       });
+      // Copy link to clipboard
+      const link = `${window.location.origin}/invite/${data.token}`;
+      navigator.clipboard.writeText(link);
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
         title: "Errore",
-        description: "Impossibile creare l'invito",
+        description: error.message || "Impossibile creare l'invito",
         variant: "destructive",
       });
     },
@@ -240,7 +252,7 @@ export default function Billboard() {
     }
     acc[key].push(task);
     return acc;
-  }, {} as Record<string, Task[]>);
+  }, {} as Record<string, TaskWithRelations[]>);
 
   return (
     <div className="min-h-screen bg-[#080808]">
@@ -423,6 +435,30 @@ export default function Billboard() {
                   <div className="space-y-4">
                     <div className="space-y-3 p-4 rounded-lg border">
                       <label className="text-sm font-medium">
+                        Nome <span className="text-destructive">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={inviteFirstName}
+                        onChange={(e) => setInviteFirstName(e.target.value)}
+                        placeholder="Mario"
+                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                        data-testid="input-invitation-firstname"
+                      />
+                      
+                      <label className="text-sm font-medium">
+                        Cognome <span className="text-destructive">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={inviteLastName}
+                        onChange={(e) => setInviteLastName(e.target.value)}
+                        placeholder="Rossi"
+                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                        data-testid="input-invitation-lastname"
+                      />
+                      
+                      <label className="text-sm font-medium">
                         Email (Opzionale)
                       </label>
                       <input
@@ -434,11 +470,15 @@ export default function Billboard() {
                         data-testid="input-invitation-email"
                       />
                       <p className="text-xs text-muted-foreground">
-                        Lascia vuoto per creare un invito generico utilizzabile da chiunque
+                        Verrà generato un codice a 4 cifre per l'accesso rapido
                       </p>
                       <Button
-                        onClick={() => createInvitationMutation.mutate(inviteEmail || undefined)}
-                        disabled={createInvitationMutation.isPending}
+                        onClick={() => createInvitationMutation.mutate({ 
+                          firstName: inviteFirstName, 
+                          lastName: inviteLastName, 
+                          email: inviteEmail || undefined 
+                        })}
+                        disabled={createInvitationMutation.isPending || !inviteFirstName || !inviteLastName}
                         className="w-full"
                         data-testid="button-generate-invitation"
                       >
@@ -454,8 +494,14 @@ export default function Billboard() {
                           {invitations.map((inv) => (
                             <Card key={inv.id} className="p-4">
                               <div className="flex items-center justify-between gap-4">
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2 mb-1">
+                                <div className="flex-1 min-w-0 space-y-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-semibold text-sm">{inv.firstName} {inv.lastName}</span>
+                                    <Badge className="bg-primary/20 text-primary font-mono font-bold">
+                                      {inv.accessCode}
+                                    </Badge>
+                                  </div>
+                                  <div className="flex items-center gap-2">
                                     {inv.usedAt ? (
                                       <Badge variant="secondary" className="gap-1">
                                         <Check className="w-3 h-3" />
@@ -483,24 +529,52 @@ export default function Billboard() {
                                   </p>
                                 </div>
                                 {!inv.usedAt && new Date() <= new Date(inv.expiresAt) && (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => copyInviteLink(inv.token)}
-                                    data-testid={`button-copy-invite-${inv.id}`}
-                                  >
-                                    {copiedToken === inv.token ? (
-                                      <>
-                                        <Check className="w-4 h-4 mr-2" />
-                                        Copiato
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Copy className="w-4 h-4 mr-2" />
-                                        Copia Link
-                                      </>
-                                    )}
-                                  </Button>
+                                  <div className="flex gap-2">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        navigator.clipboard.writeText(inv.accessCode);
+                                        setCopiedCode(inv.accessCode);
+                                        setTimeout(() => setCopiedCode(null), 2000);
+                                        toast({
+                                          title: "Codice copiato",
+                                          description: `Codice ${inv.accessCode} copiato`,
+                                        });
+                                      }}
+                                      data-testid={`button-copy-code-${inv.id}`}
+                                    >
+                                      {copiedCode === inv.accessCode ? (
+                                        <>
+                                          <Check className="w-4 h-4 mr-2" />
+                                          Copiato
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="w-4 h-4 mr-2" />
+                                          Codice
+                                        </>
+                                      )}
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => copyInviteLink(inv.token)}
+                                      data-testid={`button-copy-invite-${inv.id}`}
+                                    >
+                                      {copiedToken === inv.token ? (
+                                        <>
+                                          <Check className="w-4 h-4 mr-2" />
+                                          Copiato
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="w-4 h-4 mr-2" />
+                                          Link
+                                        </>
+                                      )}
+                                    </Button>
+                                  </div>
                                 )}
                               </div>
                             </Card>

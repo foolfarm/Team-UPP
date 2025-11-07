@@ -204,6 +204,133 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // New onboarding endpoint with access code
+  // Rate limiting for onboarding attempts
+  const onboardLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 3, // limit each IP to 3 requests per hour
+    message: "Too many onboarding attempts, please try again later",
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+
+  app.post('/api/auth/onboard', onboardLimiter, async (req, res) => {
+    try {
+      const { email, accessCode, inviteToken } = req.body;
+      
+      if (!email || !accessCode || !inviteToken) {
+        return res.status(400).json({ message: "Email, codice e token sono obbligatori" });
+      }
+      
+      // Find and validate invitation by BOTH token AND access code
+      const invitation = await db.query.invitations.findFirst({
+        where: and(
+          eq(invitations.token, inviteToken),
+          eq(invitations.accessCode, accessCode)
+        ),
+      });
+      
+      if (!invitation) {
+        return res.status(404).json({ message: "Codice non valido" });
+      }
+      
+      // Check if expired
+      if (invitation.expiresAt && new Date(invitation.expiresAt) < new Date()) {
+        return res.status(400).json({ message: "Questo codice è scaduto" });
+      }
+      
+      // Check if max uses reached
+      if (invitation.uses >= (invitation.maxUses || 1)) {
+        return res.status(400).json({ message: "Questo codice è già stato utilizzato" });
+      }
+      
+      // SECURITY: If invitation specifies an email, enforce it matches
+      if (invitation.email && invitation.email.toLowerCase() !== email.toLowerCase()) {
+        return res.status(403).json({ 
+          message: "Questo invito è riservato per un'altra email" 
+        });
+      }
+      
+      // Check if email already exists
+      const existingUser = await db.query.users.findFirst({
+        where: eq(users.email, email),
+      });
+      
+      if (existingUser) {
+        return res.status(400).json({ message: "Email già registrata" });
+      }
+      
+      // Generate username from email (part before @)
+      const baseUsername = email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+      let username = baseUsername;
+      let counter = 1;
+      
+      // Ensure username is unique
+      while (true) {
+        const existingUsername = await db.query.users.findFirst({
+          where: eq(users.username, username),
+        });
+        if (!existingUsername) break;
+        username = `${baseUsername}${counter++}`;
+      }
+      
+      // Generate a random password (user won't need it - code-based auth)
+      const randomPassword = randomBytes(32).toString('hex');
+      const passwordHash = await bcrypt.hash(randomPassword, 12);
+      
+      // Create user with invitation data
+      const [newUser] = await db.insert(users).values({
+        username,
+        email,
+        passwordHash,
+        firstName: invitation.firstName,
+        lastName: invitation.lastName,
+        status: "active",
+        isAdmin: false,
+      }).returning();
+      
+      // Update invitation usage
+      await db
+        .update(invitations)
+        .set({
+          uses: (invitation.uses || 0) + 1,
+          usedAt: invitation.uses === 0 ? new Date() : invitation.usedAt,
+          usedById: invitation.uses === 0 ? newUser.id : invitation.usedById,
+        })
+        .where(eq(invitations.id, invitation.id));
+      
+      // Log the user in automatically
+      req.logIn({
+        id: newUser.id,
+        username: newUser.username || "",
+        isAdmin: newUser.isAdmin,
+      }, (err) => {
+        if (err) {
+          console.error("Auto-login error after onboarding:", err);
+          return res.status(201).json({
+            message: "Registrazione completata. Effettua il login.",
+            userId: newUser.id,
+          });
+        }
+        
+        res.status(201).json({
+          message: "Benvenuto nel team!",
+          user: {
+            id: newUser.id,
+            username: newUser.username,
+            email: newUser.email,
+            firstName: newUser.firstName,
+            lastName: newUser.lastName,
+            isAdmin: newUser.isAdmin,
+          },
+        });
+      });
+    } catch (error) {
+      console.error("Error during onboarding:", error);
+      res.status(500).json({ message: "Errore durante la registrazione" });
+    }
+  });
+
   app.post('/api/auth/register', async (req, res) => {
     try {
       const { username, password, firstName, lastName, inviteToken } = req.body;
@@ -559,17 +686,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Helper function to generate unique 4-digit code
+  async function generateUniqueAccessCode(): Promise<string> {
+    const MAX_ATTEMPTS = 100;
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      const code = Math.floor(1000 + Math.random() * 9000).toString();
+      const existing = await db.query.invitations.findFirst({
+        where: eq(invitations.accessCode, code),
+      });
+      if (!existing) {
+        return code;
+      }
+    }
+    throw new Error('Failed to generate unique access code');
+  }
+
   // New Admin Invite Management API
   app.post('/api/admin/invites', isAuthenticated, isAdmin, async (req, res) => {
     try {
       const token = randomBytes(32).toString('hex');
+      const accessCode = await generateUniqueAccessCode();
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 7); // Expires in 7 days
       
-      const { email, maxUses } = req.body;
+      const { email, maxUses, firstName, lastName } = req.body;
+      
+      if (!firstName || !lastName) {
+        return res.status(400).json({ message: "Nome e cognome sono obbligatori" });
+      }
       
       const [invitation] = await db.insert(invitations).values({
         token,
+        accessCode,
+        firstName,
+        lastName,
         email: email || null,
         maxUses: maxUses || 1,
         uses: 0,
@@ -578,7 +728,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }).returning();
       
       // Generate full invite URL
-      const inviteUrl = `${req.protocol}://${req.get('host')}/register?token=${token}`;
+      const inviteUrl = `${req.protocol}://${req.get('host')}/invite/${token}`;
       
       res.json({
         ...invitation,
@@ -653,12 +803,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.id;
       const token = randomBytes(32).toString('hex');
+      const accessCode = await generateUniqueAccessCode();
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 7); // Expires in 7 days
 
+      const { email, firstName, lastName } = req.body;
+      
+      if (!firstName || !lastName) {
+        return res.status(400).json({ message: "Nome e cognome sono obbligatori" });
+      }
+
       const payload = {
         token,
-        email: req.body.email || null,
+        accessCode,
+        firstName,
+        lastName,
+        email: email || null,
         createdById: userId,
         expiresAt,
         usedAt: null,
@@ -710,7 +870,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ valid: false, message: "Invitation expired" });
       }
 
-      res.json({ valid: true, invitation });
+      // SECURITY: Do NOT expose accessCode - it must be shared separately by admin
+      res.json({ 
+        valid: true, 
+        invitation: {
+          id: invitation.id,
+          token: invitation.token,
+          firstName: invitation.firstName,
+          lastName: invitation.lastName,
+          // accessCode intentionally omitted for security
+          expiresAt: invitation.expiresAt,
+          createdAt: invitation.createdAt,
+        }
+      });
     } catch (error) {
       console.error("Error validating invitation:", error);
       res.status(500).json({ message: "Failed to validate invitation" });

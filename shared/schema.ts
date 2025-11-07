@@ -70,6 +70,9 @@ export const tasks = pgTable("tasks", {
 export const invitations = pgTable("invitations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   token: varchar("token", { length: 255 }).unique().notNull(),
+  accessCode: varchar("access_code", { length: 4 }).unique().notNull(), // 4-digit code for quick onboarding
+  firstName: varchar("first_name", { length: 255 }).notNull(), // First name of invited person
+  lastName: varchar("last_name", { length: 255 }).notNull(), // Last name of invited person
   email: varchar("email"),
   maxUses: integer("max_uses").default(1), // Number of times the invite can be used (1 for single-use)
   uses: integer("uses").default(0).notNull(), // Number of times used so far
