@@ -30,6 +30,7 @@ export const users = pgTable("users", {
   username: varchar("username", { length: 100 }).unique(),
   email: varchar("email").unique(),
   passwordHash: varchar("password_hash", { length: 255 }),
+  accessCode: varchar("access_code", { length: 4 }).unique(), // 4-digit personal login code
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
