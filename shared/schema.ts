@@ -232,6 +232,15 @@ export const insertRecordingSchema = createInsertSchema(recordings).omit({
   updatedAt: true,
 });
 
+export const updateUserSchema = z.object({
+  username: z.string().min(3).optional(),
+  email: z.string().email().optional().nullable(),
+  firstName: z.string().optional().nullable(),
+  lastName: z.string().optional().nullable(),
+  status: z.enum(["active", "suspended", "pending"]).optional(),
+  isAdmin: z.boolean().optional(),
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
