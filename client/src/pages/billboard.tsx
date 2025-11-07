@@ -1,6 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useState } from "react";
-import { Link } from "wouter";
+import { useState, useEffect } from "react";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -94,7 +94,8 @@ type Invitation = {
 type GroupBy = "assignee" | "status" | "deadline" | "project";
 
 export default function Billboard() {
-  const { user, logout, isLoggingOut } = useAuth();
+  const { user, isAuthenticated, isLoading, logout, isLoggingOut } = useAuth();
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [groupBy, setGroupBy] = useState<GroupBy>("assignee");
   const [showCompleted, setShowCompleted] = useState(true);
@@ -105,7 +106,13 @@ export default function Billboard() {
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [taskToEdit, setTaskToEdit] = useState<Task | null>(null);
 
-  const { data: allTasks, isLoading } = useQuery<Task[]>({
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      setLocation("/");
+    }
+  }, [isAuthenticated, isLoading, setLocation]);
+
+  const { data: allTasks, isLoading: isLoadingTasks } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
   });
 
@@ -513,7 +520,7 @@ export default function Billboard() {
 
         <EventsSection />
         
-        {isLoading ? (
+        {isLoadingTasks ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <Card key={i} className="animate-pulse">

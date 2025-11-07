@@ -30,7 +30,7 @@ export function useAuth() {
     },
     onSuccess: () => {
       queryClient.setQueryData(["/api/auth/session"], null);
-      setLocation("/login");
+      setLocation("/");
     },
   });
 

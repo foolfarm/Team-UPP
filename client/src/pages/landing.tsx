@@ -1,138 +1,61 @@
+import { useEffect } from "react";
+import { useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { FolderKanban, CheckSquare, Users, BarChart3, Calendar, Zap } from "lucide-react";
+import { Rocket } from "lucide-react";
 
 export default function Landing() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      setLocation("/dashboard");
+    }
+  }, [isAuthenticated, isLoading, setLocation]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-pulse text-muted-foreground">Caricamento...</div>
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    return null;
+  }
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <header className="flex items-center justify-between h-16 border-b border-border">
-          <div className="flex items-center gap-2">
-            <FolderKanban className="w-6 h-6 text-primary" />
-            <h1 className="text-xl font-bold">Foolfarm Planning</h1>
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-8">
+      <div className="max-w-md w-full space-y-8 text-center">
+        <div className="flex justify-center">
+          <div className="w-24 h-24 bg-primary/10 rounded-2xl flex items-center justify-center">
+            <Rocket className="w-12 h-12 text-primary" />
           </div>
-          <Button onClick={() => window.location.href = "/api/login"} data-testid="button-login">
-            Accedi
+        </div>
+
+        <div className="space-y-3">
+          <h1 className="text-4xl font-bold tracking-tight">TeamUpp</h1>
+          <p className="text-lg text-muted-foreground">
+            Task Planning & Team Collaboration
+          </p>
+        </div>
+
+        <div className="pt-8">
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={() => setLocation("/login")}
+            data-testid="button-login-register"
+          >
+            Login / Registrati
           </Button>
-        </header>
+        </div>
 
-        <main className="py-16">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">
-              Sistema di Project Planning Interno
-            </h2>
-            <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-              Gestisci progetti, assegna task ai colleghi e monitora i progressi del team in tempo reale
-            </p>
-            <Button 
-              size="lg" 
-              onClick={() => window.location.href = "/api/login"}
-              data-testid="button-get-started"
-            >
-              Inizia Ora
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 rounded-md bg-primary/10">
-                    <FolderKanban className="w-5 h-5 text-primary" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Gestione Progetti</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Crea e organizza progetti con scadenze chiare e descrizioni dettagliate
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 rounded-md bg-primary/10">
-                    <CheckSquare className="w-5 h-5 text-primary" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Task Assignment</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Assegna task specifici ai membri del team con deadline personalizzate
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 rounded-md bg-primary/10">
-                    <BarChart3 className="w-5 h-5 text-primary" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Progress Tracking</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Monitora il progresso di ogni progetto con indicatori visivi in tempo reale
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 rounded-md bg-primary/10">
-                    <Users className="w-5 h-5 text-primary" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Collaborazione Team</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Invita colleghi e collabora su progetti condivisi
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 rounded-md bg-primary/10">
-                    <Calendar className="w-5 h-5 text-primary" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Timeline Management</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Imposta scadenze e monitora i tempi di completamento
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="p-2 rounded-md bg-primary/10">
-                    <Zap className="w-5 h-5 text-primary" />
-                  </div>
-                  <h3 className="text-lg font-semibold">Aggiornamenti Real-time</h3>
-                </div>
-                <p className="text-muted-foreground">
-                  Vedi immediatamente quando i task vengono completati dal team
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="text-center bg-card border border-card-border rounded-lg p-8">
-            <h3 className="text-2xl font-bold mb-4">Pronto a iniziare?</h3>
-            <p className="text-muted-foreground mb-6">
-              Accedi ora per iniziare a gestire i tuoi progetti
-            </p>
-            <Button 
-              size="lg" 
-              onClick={() => window.location.href = "/api/login"}
-              data-testid="button-cta-login"
-            >
-              Accedi al Sistema
-            </Button>
-          </div>
-        </main>
+        <p className="text-sm text-muted-foreground pt-4">
+          Organizza i progetti del tuo team con stile.
+        </p>
       </div>
     </div>
   );

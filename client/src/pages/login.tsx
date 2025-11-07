@@ -40,10 +40,10 @@ export default function Login() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/session"] });
       toast({
-        title: "Welcome back!",
-        description: "You have successfully logged in.",
+        title: "Bentornato!",
+        description: "Login effettuato con successo.",
       });
-      setLocation("/");
+      setLocation("/dashboard");
     },
     onError: (error: any) => {
       const message = error.message || "Invalid username or password";

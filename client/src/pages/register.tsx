@@ -44,10 +44,10 @@ export default function Register() {
     } else {
       toast({
         variant: "destructive",
-        title: "Invalid invitation",
-        description: "No invitation token provided. Please use the invitation link you received.",
+        title: "Invito richiesto",
+        description: "Non puoi registrarti senza un link di invito valido.",
       });
-      setLocation("/login");
+      setLocation("/");
     }
   }, [search]);
 
