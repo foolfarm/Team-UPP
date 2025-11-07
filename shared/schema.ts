@@ -107,6 +107,20 @@ export const registrations = pgTable("registrations", {
   registeredAt: timestamp("registered_at").defaultNow(),
 });
 
+// Recordings table (AI-powered meeting recordings)
+export const recordings = pgTable("recordings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title", { length: 255 }).notNull(),
+  duration: integer("duration").notNull(), // Duration in seconds
+  transcription: text("transcription"), // Full transcription from OpenAI
+  summary: text("summary"), // AI-generated summary (max 5000 chars)
+  status: varchar("status", { length: 50 }).default("pending").notNull(), // pending, processing, completed, failed
+  createdById: varchar("created_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  recordedAt: timestamp("recorded_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
@@ -115,6 +129,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   createdInvitations: many(invitations, { relationName: "createdInvitations" }),
   usedInvitations: many(invitations, { relationName: "usedInvitations" }),
   createdEvents: many(events),
+  createdRecordings: many(recordings),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -168,6 +183,13 @@ export const registrationsRelations = relations(registrations, ({ one }) => ({
   }),
 }));
 
+export const recordingsRelations = relations(recordings, ({ one }) => ({
+  createdBy: one(users, {
+    fields: [recordings.createdById],
+    references: [users.id],
+  }),
+}));
+
 // Zod schemas for validation
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
@@ -203,6 +225,13 @@ export const insertRegistrationSchema = createInsertSchema(registrations).omit({
   registeredAt: true,
 });
 
+export const insertRecordingSchema = createInsertSchema(recordings).omit({
+  id: true,
+  recordedAt: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -216,3 +245,5 @@ export type InsertEvent = z.infer<typeof insertEventSchema>;
 export type Event = typeof events.$inferSelect;
 export type InsertRegistration = z.infer<typeof insertRegistrationSchema>;
 export type Registration = typeof registrations.$inferSelect;
+export type InsertRecording = z.infer<typeof insertRecordingSchema>;
+export type Recording = typeof recordings.$inferSelect;
