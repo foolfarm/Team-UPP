@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Table,
   TableBody,
@@ -58,9 +59,11 @@ type SortOrder = "asc" | "desc";
 export function AdminCompletedTasks() {
   const [sortBy, setSortBy] = useState<SortBy>("taskNumber");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
+  const { user } = useAuth();
 
   const { data: allTasks, isLoading } = useQuery<TaskWithRelations[]>({
     queryKey: ["/api/tasks"],
+    enabled: !!user?.isAdmin,
   });
 
   const completedTasks = allTasks?.filter(task => task.status === "completed") || [];

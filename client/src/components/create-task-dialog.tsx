@@ -33,19 +33,30 @@ import { insertTaskSchema } from "@shared/schema";
 import type { User } from "@shared/schema";
 import { z } from "zod";
 
-const taskFormSchema = insertTaskSchema.extend({
-  deadline: z.string().optional(),
-  projectSelection: z.string().min(1, "Il progetto è obbligatorio"),
-  newProjectName: z.string().optional(),
-}).omit({ completed: true, projectId: true });
-
-type TaskFormData = z.infer<typeof taskFormSchema>;
-
 interface CreateTaskDialogProps {
   projectId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+const createTaskFormSchema = (hasProjectId: boolean) => insertTaskSchema.extend({
+  deadline: z.string().optional(),
+  projectSelection: hasProjectId ? z.string().optional() : z.string().min(1, "Il progetto è obbligatorio"),
+  newProjectName: z.string().optional(),
+}).omit({ completed: true, projectId: true }).refine(
+  (data) => {
+    if (data.projectSelection === "__new__") {
+      return !!data.newProjectName && data.newProjectName.trim().length > 0;
+    }
+    return true;
+  },
+  {
+    message: "Il nome del nuovo progetto è obbligatorio",
+    path: ["newProjectName"],
+  }
+);
+
+type TaskFormData = z.infer<ReturnType<typeof createTaskFormSchema>>;
 
 type Project = {
   id: string;
@@ -68,11 +79,11 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
   });
 
   const form = useForm<TaskFormData>({
-    resolver: zodResolver(taskFormSchema),
+    resolver: zodResolver(createTaskFormSchema(!!projectId)),
     defaultValues: {
       title: "",
       description: "",
-      projectSelection: "",
+      projectSelection: projectId || "",
       newProjectName: "",
       assignedToId: "",
       deadline: "",
@@ -122,7 +133,16 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
         title: "Successo",
         description: "Task creato con successo",
       });
-      form.reset();
+      form.reset({
+        title: "",
+        description: "",
+        projectSelection: projectId || "",
+        newProjectName: "",
+        assignedToId: "",
+        deadline: "",
+        status: "pending",
+        priority: "medium",
+      });
       onOpenChange(false);
     },
     onError: (error: Error) => {
