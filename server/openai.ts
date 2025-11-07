@@ -3,7 +3,21 @@ import fs from "fs";
 
 // Reference: blueprint:javascript_openai
 // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+// Lazy initialization to avoid crash if API key is not set at startup
+let openaiInstance: OpenAI | null = null;
+
+function getOpenAIClient(): OpenAI {
+  if (!process.env.OPENAI_API_KEY) {
+    throw new Error("OPENAI_API_KEY environment variable is not configured. Please add it to your deployment secrets.");
+  }
+  
+  if (!openaiInstance) {
+    openaiInstance = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  }
+  
+  return openaiInstance;
+}
 
 export interface TranscriptionResult {
   text: string;
@@ -25,7 +39,7 @@ export async function transcribeAudio(audioFilePath: string): Promise<Transcript
   try {
     const audioReadStream = fs.createReadStream(audioFilePath);
 
-    const transcription = await openai.audio.transcriptions.create({
+    const transcription = await getOpenAIClient().audio.transcriptions.create({
       file: audioReadStream,
       model: "whisper-1",
     });
@@ -72,7 +86,7 @@ Rispondi in formato JSON con questa struttura:
   "actionItems": ["Azione 1", "Azione 2", ...]
 }`;
 
-    const response = await openai.chat.completions.create({
+    const response = await getOpenAIClient().chat.completions.create({
       model: "gpt-5",
       messages: [
         {
