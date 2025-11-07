@@ -10,6 +10,8 @@ Foolfarm Project Planning is an internal billboard-style task tracking applicati
 
 **Events Participant Display**: Event cards dynamically show participant lists (with count and names) when registrations exist, replacing the "Registrati" button. After the first registration, the card displays all participants and offers an "Aggiungi Registrazione" button for additional registrations.
 
+**AI-Powered Meeting Recordings**: The system includes an advanced meeting recording feature with automatic transcription and AI-generated summaries. Administrators can record meetings directly in the browser (max 60 minutes), which are then automatically transcribed using OpenAI Whisper and summarized using GPT-4o-mini. All authenticated users can view recordings and their AI-generated summaries, providing valuable meeting documentation and action item tracking.
+
 Built with a premium dark Apple-inspired design aesthetic, the billboard (dashboard) is accessible only to authenticated team members.
 
 **Access Control**: The application uses an invitation-only registration system. Only administrators can generate invitation links to onboard new team members. Users cannot self-register without a valid invitation token, and attempting to access the registration page without a token redirects to the landing page.
@@ -110,10 +112,17 @@ Preferred communication style: Simple, everyday language.
   - Task management for all users (admin can edit/delete any user's tasks)
   - View event registrations with PII
   - User management endpoints
+  - Recording creation (POST /api/recordings with audio upload)
+  - Recording deletion (DELETE /api/recordings/:id)
 - **Task permissions**: 
   - Admin users can create, edit, and delete ALL tasks (regardless of creator)
   - Normal users can create, edit, and delete ONLY their own tasks (createdById check)
   - Authorization enforced at API level with 403 errors for unauthorized access
+- **Recording permissions**:
+  - Admin-only creation: Only users with isAdmin flag can record meetings and upload audio
+  - All authenticated users: Can view recordings list and AI summaries
+  - Admin-only deletion: Only admins can delete recordings
+  - Authorization enforced at API and UI levels (RecordingButton component hidden for non-admins)
 
 **Invitation System Details:**
 - **Bearer Token Model**: Invitations use 256-bit cryptographically secure tokens (64-char hex)
@@ -143,6 +152,7 @@ Preferred communication style: Simple, everyday language.
 - `invitations`: Invitation tokens with id, token (unique), optional email, usedAt, usedById, createdById, expiresAt (7 days default), timestamps
 - **`events`**: Events with id, title, description, eventDate, location, **isRecurring flag**, **recurrencePattern** (daily/weekly/monthly/yearly), **recurrenceEndDate**, createdById, timestamps
 - **`registrations`**: Autonomous event registrations (separate from users table) with id, firstName, lastName, role, email, eventId, registeredAt timestamp
+- **`recordings`**: Meeting recordings with id, title, duration (seconds), transcription (full text from Whisper), summary (AI-generated max 5000 chars), **status** (pending/processing/completed/failed), createdById, recordedAt, updatedAt timestamps
 
 **Relationships:**
 - Projects reference users (created_by_id → users.id) with cascade delete
@@ -153,7 +163,8 @@ Preferred communication style: Simple, everyday language.
 - Invitations reference user who accepted (used_by_id → users.id) with set null
 - **Events reference creator** (created_by_id → users.id) with cascade delete
 - **Registrations reference event** (event_id → events.id) with cascade delete (registrations are NOT linked to users table)
-- Drizzle relations enable nested query loading (projects with tasks, tasks with assignee/project/creator, invitations with creator/usedBy, events with creator and registrations, registrations with event)
+- **Recordings reference creator** (created_by_id → users.id) with cascade delete
+- Drizzle relations enable nested query loading (projects with tasks, tasks with assignee/project/creator, invitations with creator/usedBy, events with creator and registrations, registrations with event, recordings with creator)
 
 **Database Configuration:**
 - PostgreSQL via Neon serverless driver with WebSocket support
