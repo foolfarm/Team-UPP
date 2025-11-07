@@ -6,6 +6,8 @@ Foolfarm Project Planning is an internal billboard-style task tracking applicati
 Key features include:
 - **Landing Page**: Non-authenticated users see a "Login / Registrati" button.
 - **Progressive Task Numbering**: Each task receives a unique, auto-incrementing task number (#001, #002, etc.) displayed prominently on all task cards across the dashboard, my-tasks, and project detail views.
+- **Project & Task Management**: Users can create projects standalone via "Crea Progetto" button or inline during task creation using Select dropdown with "+ Crea nuovo progetto" option.
+- **Admin Completed Tasks Dashboard**: Admin-only page (/admin/completed-tasks) displays all completed tasks with sortable table (by task number or project) and CSV export functionality.
 - **Google Calendar Integration**: One-click "Add to Google Calendar" for tasks and events, pre-filling details without requiring API authentication.
 - **Events Participant Display**: Event cards dynamically show participant lists (count and names) and offer an "Aggiungi Registrazione" button.
 - **AI-Powered Meeting Recordings**: Admins can record meetings (max 60 mins) with automatic transcription (OpenAI Whisper) and AI-generated summaries (GPT-4o-mini). All authenticated users can view recordings and summaries.
