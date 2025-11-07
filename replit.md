@@ -2,13 +2,17 @@
 
 ## Overview
 
-Foolfarm Project Planning is an internal billboard-style task tracking application designed for the Foolfarm team. The system displays all team activities as cards in an immediately visible grid layout, showing who's working on what and upcoming deadlines at a glance. Additionally, the system includes an **events management section** where admins can create and manage events (including recurring events), and anyone can view upcoming events and register autonomously without requiring Replit authentication.
+Foolfarm Project Planning is an internal billboard-style task tracking application designed for the Foolfarm team. The system displays all team activities as cards in an immediately visible grid layout, showing who's working on what and upcoming deadlines at a glance. Additionally, the system includes an **events management section** where admins can create and manage events (including recurring events), and authenticated users can view upcoming events and register autonomously.
+
+**Landing Page**: Non-authenticated users see a clean landing page with the TeamUpp logo and a single "Login / Registrati" button. This landing page serves as the entry point for all external visitors.
 
 **Google Calendar Integration**: Both tasks and events feature one-click "Add to Google Calendar" buttons that open Google Calendar with pre-filled event details, making it easy to sync work activities with personal calendars without requiring API authentication or OAuth.
 
-Built with a premium dark Apple-inspired design aesthetic, the billboard is publicly accessible to all team members (no login required to view tasks or events).
+**Events Participant Display**: Event cards dynamically show participant lists (with count and names) when registrations exist, replacing the "Registrati" button. After the first registration, the card displays all participants and offers an "Aggiungi Registrazione" button for additional registrations.
 
-**Access Control**: The application uses an invitation-only registration system. Only administrators (configured as admin@admin.com) can generate invitation links to onboard new team members. Users cannot self-register without a valid invitation token.
+Built with a premium dark Apple-inspired design aesthetic, the billboard (dashboard) is accessible only to authenticated team members.
+
+**Access Control**: The application uses an invitation-only registration system. Only administrators can generate invitation links to onboard new team members. Users cannot self-register without a valid invitation token, and attempting to access the registration page without a token redirects to the landing page.
 
 The application is a full-stack TypeScript solution with a React frontend and Express backend, utilizing PostgreSQL for data persistence and custom username/password authentication with Passport-local for secure user management.
 
@@ -41,10 +45,14 @@ Preferred communication style: Simple, everyday language.
 
 **Component Architecture:**
 - Atomic design pattern with reusable UI components in `/client/src/components/ui/`
-- Page components in `/client/src/pages/` handle route-level logic
+- Page components in `/client/src/pages/` handle route-level logic:
+  - `/` - Landing page (public, shows logo and "Login / Registrati" button)
+  - `/login` - Login page (public)
+  - `/register` - Registration page (requires invitation token)
+  - `/dashboard` - Billboard/dashboard (protected, requires authentication)
 - Custom hooks in `/client/src/hooks/` for cross-cutting concerns (auth, mobile detection, toast notifications)
 - Utility functions in `/client/src/lib/` including Google Calendar URL generation
-- Billboard as single-page application showing all tasks in card grid layout
+- Billboard displays all tasks in card grid layout with project completion tracking
 
 **Google Calendar Integration:**
 - URL-based integration using Google Calendar's public URL scheme
@@ -76,8 +84,7 @@ Preferred communication style: Simple, everyday language.
 - Relational data loading with Drizzle's query API
 - **Trust Proxy Configuration**: `app.set('trust proxy', 1)` trusts only the first hop (Replit's reverse proxy) to prevent IP spoofing attacks via X-Forwarded-For header manipulation while enabling proper rate limiting
 - **Public endpoints**: 
-  - GET /api/tasks (no authentication required) returns all tasks with full metadata for billboard display
-  - GET /api/events (no authentication required) returns all events without registration data for public viewing
+  - GET /api/events (no authentication required) returns all events with registrations data including participant information
   - POST /api/registrations (no authentication required) allows autonomous event registration
 - **Admin-only endpoints**:
   - PUT/DELETE /api/events (admin only) for event modification/deletion
@@ -94,8 +101,8 @@ Preferred communication style: Simple, everyday language.
 - `isAuthenticated` middleware protects authenticated routes
 - `isAdmin` middleware restricts administrative operations to users with isAdmin flag
 - Rate limiting on login endpoint (5 attempts per 15 minutes per IP)
-- **Protected read access**: Task list and projects require authentication
-- **Public endpoints**: Events list (GET /api/events) and event registration (POST /api/registrations) remain public
+- **Protected dashboard access**: Billboard/dashboard route (/dashboard) requires authentication - unauthenticated users are redirected to landing page
+- **Public endpoints**: Landing page (/), login page (/login), events list (GET /api/events) and event registration (POST /api/registrations) remain public
 - **Invitation-only registration**: New users must have a valid invitation token to register
 - **Admin-only operations**: 
   - Invite generation (only users with `isAdmin = true` can create invitation links)
