@@ -686,6 +686,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const eventsList = await db.query.events.findMany({
         with: {
           createdBy: true,
+          registrations: {
+            orderBy: (registrations, { asc }) => [asc(registrations.firstName)],
+          },
         },
         orderBy: (events, { asc }) => [asc(events.eventDate)],
       });
