@@ -1,5 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -155,9 +156,6 @@ export default function Billboard() {
     },
   });
 
-  const handleLogin = () => {
-    window.location.href = "/api/login";
-  };
 
   const copyInviteLink = (token: string) => {
     const link = `${window.location.origin}/invite/${token}`;
@@ -278,9 +276,11 @@ export default function Billboard() {
                   </Button>
                 </div>
               ) : (
-                <Button onClick={handleLogin} data-testid="button-signin">
-                  Sign In
-                </Button>
+                <Link href="/login">
+                  <Button data-testid="button-entra">
+                    Entra
+                  </Button>
+                </Link>
               )}
             </div>
           </div>
