@@ -67,13 +67,13 @@ export default function Login() {
         {/* Logo & Branding */}
         <div className="text-center mb-12">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-[#0a84ff] to-[#007aff] mb-6">
-            <span className="text-3xl font-bold text-white">FP</span>
+            <span className="text-3xl font-bold text-white">TU</span>
           </div>
           <h1 className="text-4xl font-semibold tracking-tight text-white mb-3">
-            FoolProject
+            TeamUpp
           </h1>
           <p className="text-base text-white/60">
-            Sistema di Project Planning Interno
+            Sistema di Project Planning FoolFarm
           </p>
         </div>
 

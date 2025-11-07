@@ -34,7 +34,7 @@ import AdminEventsDialog from "@/components/admin-events-dialog";
 import EventsSection from "@/components/events-section";
 import { CreateTaskDialog } from "@/components/create-task-dialog";
 import { EditTaskDialog } from "@/components/edit-task-dialog";
-import foolProjectLogo from "@assets/generated_images/FoolProject_logo_icon_monogram_e64d0bd1.png";
+import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
 
 type Task = {
   id: string;
@@ -241,13 +241,13 @@ export default function Billboard() {
           <div className="flex items-center justify-between gap-8">
             <div className="flex items-center gap-6">
               <img 
-                src={foolProjectLogo} 
-                alt="FoolProject Logo" 
+                src={teamUppLogo} 
+                alt="TeamUpp Logo" 
                 className="h-20 w-20"
-                data-testid="img-foolproject-logo"
+                data-testid="img-teamupp-logo"
               />
               <div>
-                <h1 className="text-5xl font-bold tracking-tight" data-testid="text-brand-name">FoolProject</h1>
+                <h1 className="text-5xl font-bold tracking-tight" data-testid="text-brand-name">TeamUpp</h1>
                 <p className="text-base text-muted-foreground mt-2" data-testid="text-brand-tagline">
                   Sistema di Project Planning FoolFarm
                 </p>
