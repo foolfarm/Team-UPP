@@ -64,13 +64,17 @@ Preferred communication style: Simple, everyday language.
 - Middleware for request logging and JSON body parsing
 - CRUD operations for users, projects, tasks, events, and registrations
 - Relational data loading with Drizzle's query API
+- **Trust Proxy Configuration**: `app.set('trust proxy', 1)` trusts only the first hop (Replit's reverse proxy) to prevent IP spoofing attacks via X-Forwarded-For header manipulation while enabling proper rate limiting
 - **Public endpoints**: 
   - GET /api/tasks (no authentication required) returns all tasks with full metadata for billboard display
   - GET /api/events (no authentication required) returns all events without registration data for public viewing
   - POST /api/registrations (no authentication required) allows autonomous event registration
 - **Admin-only endpoints**:
-  - POST/PUT/DELETE /api/events (admin only) for event management
+  - PUT/DELETE /api/events (admin only) for event modification/deletion
   - GET /api/events/:id/registrations (admin only) returns registration data with PII
+- **Authenticated user endpoints**:
+  - POST /api/events (all authenticated users) allows event creation
+  - POST/PATCH/DELETE /api/tasks (creator or admin) task management with ownership checks
 
 **Authentication & Authorization:**
 - Custom username/password authentication using Passport-local strategy
@@ -85,9 +89,14 @@ Preferred communication style: Simple, everyday language.
 - **Invitation-only registration**: New users must have a valid invitation token to register
 - **Admin-only operations**: 
   - Invite generation (only users with `isAdmin = true` can create invitation links)
-  - Event management (create/update/delete events)
+  - Event modification/deletion (update/delete events - all users can create events)
+  - Task management for all users (admin can edit/delete any user's tasks)
   - View event registrations with PII
   - User management endpoints
+- **Task permissions**: 
+  - Admin users can create, edit, and delete ALL tasks (regardless of creator)
+  - Normal users can create, edit, and delete ONLY their own tasks (createdById check)
+  - Authorization enforced at API level with 403 errors for unauthorized access
 
 **Invitation System Details:**
 - **Bearer Token Model**: Invitations use 256-bit cryptographically secure tokens (64-char hex)

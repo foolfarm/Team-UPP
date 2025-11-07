@@ -4,6 +4,11 @@ import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
 
+// Trust proxy headers (required for rate limiting behind Replit proxy)
+// Set to 1 to trust only the first hop (Replit's reverse proxy)
+// This prevents IP spoofing attacks via X-Forwarded-For header manipulation
+app.set('trust proxy', 1);
+
 declare module 'http' {
   interface IncomingMessage {
     rawBody: unknown

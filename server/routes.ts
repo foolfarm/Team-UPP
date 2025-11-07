@@ -696,7 +696,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/events', isAuthenticated, isAdmin, async (req: any, res) => {
+  app.post('/api/events', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const data = insertEventSchema.parse({
