@@ -35,6 +35,8 @@ import AdminEventsDialog from "@/components/admin-events-dialog";
 import EventsSection from "@/components/events-section";
 import { CreateTaskDialog } from "@/components/create-task-dialog";
 import { EditTaskDialog } from "@/components/edit-task-dialog";
+import { RecordingButton } from "@/components/recording-button";
+import { RecordingsSection } from "@/components/recordings-section";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
 import { generateTaskGoogleCalendarUrl } from "@/lib/googleCalendar";
 
@@ -519,6 +521,18 @@ export default function Billboard() {
         </div>
 
         <EventsSection />
+
+        {/* Recordings Section */}
+        <section className="mb-12">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-2xl font-semibold flex items-center gap-3">
+              <Calendar className="w-6 h-6 text-primary" />
+              Registrazioni Riunioni
+            </h2>
+            {user?.isAdmin && <RecordingButton />}
+          </div>
+          <RecordingsSection isAdmin={user?.isAdmin || false} />
+        </section>
         
         {isLoadingTasks ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
