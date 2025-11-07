@@ -850,11 +850,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const audioFile = req.file;
     
     try {
+      // Check if OpenAI is configured
+      if (!process.env.OPENAI_API_KEY) {
+        if (audioFile) {
+          await fs.unlink(audioFile.path).catch(() => {});
+        }
+        return res.status(503).json({ 
+          message: "Recording feature is not available. OpenAI API key is not configured in deployment secrets." 
+        });
+      }
+
       if (!audioFile) {
         return res.status(400).json({ message: "Audio file is required" });
       }
 
-      const { title, duration } = req.body;
+      const { title, duration} = req.body;
       const userId = req.user.id;
 
       if (!title) {
