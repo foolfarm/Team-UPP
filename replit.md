@@ -5,6 +5,7 @@ Foolfarm Project Planning is an internal billboard-style task tracking applicati
 
 Key features include:
 - **Landing Page**: Non-authenticated users see a "Login / Registrati" button.
+- **Progressive Task Numbering**: Each task receives a unique, auto-incrementing task number (#001, #002, etc.) displayed prominently on all task cards across the dashboard, my-tasks, and project detail views.
 - **Google Calendar Integration**: One-click "Add to Google Calendar" for tasks and events, pre-filling details without requiring API authentication.
 - **Events Participant Display**: Event cards dynamically show participant lists (count and names) and offer an "Aggiungi Registrazione" button.
 - **AI-Powered Meeting Recordings**: Admins can record meetings (max 60 mins) with automatic transcription (OpenAI Whisper) and AI-generated summaries (GPT-4o-mini). All authenticated users can view recordings and summaries.
@@ -40,7 +41,7 @@ Preferred communication style: Simple, everyday language.
     - `sessions`: Passport session storage.
     - `users`: User profiles with `id`, `username`, `email`, `passwordHash`, `isAdmin` flag, `status`, `lastLoginAt`.
     - `projects`: `title`, `description`, `deadline`, `creator`.
-    - `tasks`: `title`, `description`, `status`, `priority`, `assignee`, `project`, `creator`, `deadline`.
+    - `tasks`: `taskNumber` (serial, auto-increment, unique), `title`, `description`, `status`, `priority`, `assignee`, `project`, `creator`, `deadline`.
     - `invitations`: `token`, `accessCode` (4-digit unique code), `firstName`, `lastName`, `email` (optional), `uses`, `maxUses`, `usedAt`, `usedById`, `createdById`, `expiresAt`.
     - `events`: `title`, `description`, `eventDate`, `location`, `isRecurring`, `recurrencePattern`, `recurrenceEndDate`, `createdById`.
     - `registrations`: `firstName`, `lastName`, `role`, `email`, `eventId`.
