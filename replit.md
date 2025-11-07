@@ -4,6 +4,8 @@
 
 Foolfarm Project Planning is an internal billboard-style task tracking application designed for the Foolfarm team. The system displays all team activities as cards in an immediately visible grid layout, showing who's working on what and upcoming deadlines at a glance. Additionally, the system includes an **events management section** where admins can create and manage events (including recurring events), and anyone can view upcoming events and register autonomously without requiring Replit authentication.
 
+**Google Calendar Integration**: Both tasks and events feature one-click "Add to Google Calendar" buttons that open Google Calendar with pre-filled event details, making it easy to sync work activities with personal calendars without requiring API authentication or OAuth.
+
 Built with a premium dark Apple-inspired design aesthetic, the billboard is publicly accessible to all team members (no login required to view tasks or events).
 
 **Access Control**: The application uses an invitation-only registration system. Only administrators (configured as admin@admin.com) can generate invitation links to onboard new team members. Users cannot self-register without a valid invitation token.
@@ -41,7 +43,15 @@ Preferred communication style: Simple, everyday language.
 - Atomic design pattern with reusable UI components in `/client/src/components/ui/`
 - Page components in `/client/src/pages/` handle route-level logic
 - Custom hooks in `/client/src/hooks/` for cross-cutting concerns (auth, mobile detection, toast notifications)
+- Utility functions in `/client/src/lib/` including Google Calendar URL generation
 - Billboard as single-page application showing all tasks in card grid layout
+
+**Google Calendar Integration:**
+- URL-based integration using Google Calendar's public URL scheme
+- No API keys or OAuth required - simple link generation
+- Functions: `generateTaskGoogleCalendarUrl()` and `generateEventGoogleCalendarUrl()`
+- Automatically populates title, description, date/time, and location
+- Opens in new tab with pre-filled Google Calendar event creation form
 
 **State Management Strategy:**
 - Server state managed via TanStack Query with query invalidation on mutations

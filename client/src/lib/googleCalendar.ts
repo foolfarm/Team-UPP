@@ -1,5 +1,3 @@
-import { format } from "date-fns";
-
 interface GoogleCalendarEvent {
   title: string;
   description?: string;
@@ -10,7 +8,7 @@ interface GoogleCalendarEvent {
 
 export function formatDateForGoogleCalendar(date: Date | string): string {
   const dateObj = typeof date === 'string' ? new Date(date) : date;
-  return format(dateObj, "yyyyMMdd'T'HHmmss'Z'");
+  return dateObj.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
 }
 
 export function generateGoogleCalendarUrl(event: GoogleCalendarEvent): string {
