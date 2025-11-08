@@ -51,10 +51,7 @@ export function AnnouncementsPanel({ isAdmin }: AnnouncementsPanelProps) {
 
   const createMutation = useMutation({
     mutationFn: async (data: { title: string; content: string; isPinned: boolean }) => {
-      return await apiRequest("/api/announcements", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      return await apiRequest("POST", "/api/announcements", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/announcements"] });
@@ -71,9 +68,7 @@ export function AnnouncementsPanel({ isAdmin }: AnnouncementsPanelProps) {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      return await apiRequest(`/api/announcements/${id}`, {
-        method: "DELETE",
-      });
+      return await apiRequest("DELETE", `/api/announcements/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/announcements"] });
@@ -86,10 +81,7 @@ export function AnnouncementsPanel({ isAdmin }: AnnouncementsPanelProps) {
 
   const togglePinMutation = useMutation({
     mutationFn: async ({ id, isPinned }: { id: string; isPinned: boolean }) => {
-      return await apiRequest(`/api/announcements/${id}`, {
-        method: "PUT",
-        body: JSON.stringify({ isPinned: !isPinned }),
-      });
+      return await apiRequest("PUT", `/api/announcements/${id}`, { isPinned: !isPinned });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/announcements"] });

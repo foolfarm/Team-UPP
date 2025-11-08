@@ -38,6 +38,7 @@ import { CreateProjectDialog } from "@/components/create-project-dialog";
 import { EditTaskDialog } from "@/components/edit-task-dialog";
 import { RecordingButton } from "@/components/recording-button";
 import { RecordingsSection } from "@/components/recordings-section";
+import { AnnouncementsPanel } from "@/components/announcements-panel";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
 import { generateTaskGoogleCalendarUrl } from "@/lib/googleCalendar";
 
@@ -364,9 +365,10 @@ export default function Billboard() {
         </div>
       )}
 
-      <main className="mx-auto max-w-[1600px] px-12 py-12">
-        {/* Toolbar */}
-        <div className="flex items-center justify-between mb-12 bg-gradient-to-r from-[#111111] to-[#0d0d0d] rounded-3xl p-6 border border-white/[0.08] shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
+      <div className="mx-auto max-w-[1800px] px-12 py-12 flex gap-8">
+        <main className="flex-1 min-w-0">
+          {/* Toolbar */}
+          <div className="flex items-center justify-between mb-12 bg-gradient-to-r from-[#111111] to-[#0d0d0d] rounded-3xl p-6 border border-white/[0.08] shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-3">
               <span className="text-sm font-semibold text-white/70 uppercase tracking-wider">Vista:</span>
@@ -829,7 +831,15 @@ export default function Billboard() {
           </div>
           <RecordingsSection isAdmin={user?.isAdmin || false} />
         </section>
-      </main>
+        </main>
+
+        {/* Announcements Panel */}
+        <aside className="w-96 flex-shrink-0">
+          <div className="sticky top-6">
+            <AnnouncementsPanel isAdmin={user?.isAdmin || false} />
+          </div>
+        </aside>
+      </div>
 
       <AlertDialog open={!!taskToDelete} onOpenChange={(open) => !open && setTaskToDelete(null)}>
         <AlertDialogContent>

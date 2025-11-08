@@ -132,6 +132,7 @@ export const announcements = pgTable("announcements", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: varchar("title", { length: 255 }).notNull(),
   content: text("content").notNull(),
+  isPinned: boolean("is_pinned").default(false).notNull(),
   color: varchar("color", { length: 50 }).default("yellow"), // yellow, blue, green, red, purple
   createdById: varchar("created_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at").defaultNow(),
