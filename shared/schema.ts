@@ -263,6 +263,7 @@ export const insertAnnouncementSchema = createInsertSchema(announcements).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  createdById: true,
 });
 
 export const updateUserSchema = z.object({
