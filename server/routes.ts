@@ -2,9 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
-import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks, invitations, events, registrations, recordings } from "@shared/schema";
+import { users, projects, tasks, invitations, events, registrations, recordings, announcements } from "@shared/schema";
 import { eq, and, gte } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
@@ -425,8 +425,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/users', isAuthenticated, isAdmin, async (req, res) => {
     try {
+      // Get all registered users
       const allUsers = await storage.getAllUsers();
-      res.json(allUsers);
+      
+      // Get pending invitations (not used and not expired) to include as "virtual users"
+      const now = new Date();
+      const pendingInvitations = await db.query.invitations.findMany({
+        where: and(
+          eq(invitations.usedAt, null),
+          gte(invitations.expiresAt, now)
+        ),
+      });
+      
+      // Create virtual users from pending invitations
+      const virtualUsers = pendingInvitations.map(inv => ({
+        id: `invitation-${inv.id}`, // Special ID format to identify invitations
+        username: `${inv.firstName} ${inv.lastName} (Invitato)`,
+        email: inv.email || `${inv.firstName.toLowerCase()}.${inv.lastName.toLowerCase()}@pending.local`,
+        firstName: inv.firstName,
+        lastName: inv.lastName,
+        isAdmin: false,
+        status: 'pending' as const,
+        profileImageUrl: null,
+        accessCode: null,
+        passwordHash: null,
+        lastLoginAt: null,
+        createdAt: inv.createdAt,
+        updatedAt: inv.updatedAt,
+      }));
+      
+      // Combine real users and virtual users
+      const combinedUsers = [...allUsers, ...virtualUsers];
+      
+      res.json(combinedUsers);
     } catch (error) {
       console.error("Error fetching users:", error);
       res.status(500).json({ message: "Failed to fetch users" });
@@ -1170,6 +1201,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting recording:", error);
       res.status(500).json({ message: "Failed to delete recording" });
+    }
+  });
+
+  // ANNOUNCEMENTS (POST-IT STYLE NOTES)
+  
+  // GET all announcements (authenticated users)
+  app.get('/api/announcements', isAuthenticated, async (req, res) => {
+    try {
+      const allAnnouncements = await db.query.announcements.findMany({
+        with: {
+          createdBy: {
+            columns: {
+              id: true,
+              username: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+        },
+        orderBy: (announcements, { desc }) => [desc(announcements.createdAt)],
+      });
+      res.json(allAnnouncements);
+    } catch (error) {
+      console.error("Error fetching announcements:", error);
+      res.status(500).json({ message: "Failed to fetch announcements" });
+    }
+  });
+
+  // POST create announcement (admin only)
+  app.post('/api/announcements', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const validated = insertAnnouncementSchema.parse(req.body);
+      const [announcement] = await db.insert(announcements)
+        .values({
+          ...validated,
+          createdById: req.user!.id,
+        })
+        .returning();
+      res.json(announcement);
+    } catch (error) {
+      console.error("Error creating announcement:", error);
+      res.status(400).json({ message: "Failed to create announcement" });
+    }
+  });
+
+  // PUT update announcement (admin only)
+  app.put('/api/announcements/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validated = insertAnnouncementSchema.partial().parse(req.body);
+      const [updated] = await db.update(announcements)
+        .set({ ...validated, updatedAt: new Date() })
+        .where(eq(announcements.id, id))
+        .returning();
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating announcement:", error);
+      res.status(500).json({ message: "Failed to update announcement" });
+    }
+  });
+
+  // DELETE announcement (admin only)
+  app.delete('/api/announcements/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await db.delete(announcements).where(eq(announcements.id, id));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting announcement:", error);
+      res.status(500).json({ message: "Failed to delete announcement" });
     }
   });
 

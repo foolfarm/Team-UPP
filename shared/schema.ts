@@ -127,6 +127,17 @@ export const recordings = pgTable("recordings", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Announcements table (admin post-it style notes)
+export const announcements = pgTable("announcements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title", { length: 255 }).notNull(),
+  content: text("content").notNull(),
+  color: varchar("color", { length: 50 }).default("yellow"), // yellow, blue, green, red, purple
+  createdById: varchar("created_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
@@ -136,6 +147,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   usedInvitations: many(invitations, { relationName: "usedInvitations" }),
   createdEvents: many(events),
   createdRecordings: many(recordings),
+  createdAnnouncements: many(announcements),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -196,6 +208,13 @@ export const recordingsRelations = relations(recordings, ({ one }) => ({
   }),
 }));
 
+export const announcementsRelations = relations(announcements, ({ one }) => ({
+  createdBy: one(users, {
+    fields: [announcements.createdById],
+    references: [users.id],
+  }),
+}));
+
 // Zod schemas for validation
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
@@ -239,6 +258,12 @@ export const insertRecordingSchema = createInsertSchema(recordings).omit({
   updatedAt: true,
 });
 
+export const insertAnnouncementSchema = createInsertSchema(announcements).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const updateUserSchema = z.object({
   username: z.string().min(3).optional(),
   email: z.string().email().optional().nullable(),
@@ -263,3 +288,5 @@ export type InsertRegistration = z.infer<typeof insertRegistrationSchema>;
 export type Registration = typeof registrations.$inferSelect;
 export type InsertRecording = z.infer<typeof insertRecordingSchema>;
 export type Recording = typeof recordings.$inferSelect;
+export type InsertAnnouncement = z.infer<typeof insertAnnouncementSchema>;
+export type Announcement = typeof announcements.$inferSelect;
