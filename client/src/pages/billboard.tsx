@@ -40,6 +40,7 @@ import { RecordingButton } from "@/components/recording-button";
 import { RecordingsSection } from "@/components/recordings-section";
 import { AnnouncementsPanel } from "@/components/announcements-panel";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
+import foolFarmLogo from "@assets/Logo FF Usa_1762589317784.png";
 import { generateTaskGoogleCalendarUrl } from "@/lib/googleCalendar";
 
 type TaskWithRelations = {
@@ -280,8 +281,21 @@ export default function Billboard() {
               </div>
             </div>
             
-            {/* User Area */}
+            {/* FoolFarm Workspace Badge & User Area */}
             <div className="flex items-center gap-6">
+              {/* FoolFarm Logo Badge */}
+              <div className="flex items-center gap-3 bg-white/[0.05] px-5 py-3 rounded-2xl border border-white/[0.08]">
+                <img 
+                  src={foolFarmLogo} 
+                  alt="FoolFarm Logo" 
+                  className="h-8 w-auto opacity-90"
+                  data-testid="img-foolfarm-logo"
+                />
+                <div className="border-l border-white/10 pl-3">
+                  <p className="text-xs text-white/40 uppercase tracking-wider font-semibold">Area di Lavoro</p>
+                </div>
+              </div>
+
               {user ? (
                 <div className="flex items-center gap-4 bg-white/[0.05] px-6 py-3 rounded-2xl border border-white/[0.08]">
                   <Avatar className="h-10 w-10 border-2 border-white/10">
