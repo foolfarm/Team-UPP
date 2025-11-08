@@ -48,7 +48,7 @@ type TaskDeadlineAlertProps = {
   userId: string | null;
 };
 
-const ALERT_STORAGE_KEY = "taskDeadlineAlert_lastShown";
+const ALERT_STORAGE_KEY_PREFIX = "taskDeadlineAlert_lastShown";
 const ALERT_INTERVAL_HOURS = 24;
 
 export function TaskDeadlineAlert({ userId }: TaskDeadlineAlertProps) {
@@ -84,15 +84,16 @@ export function TaskDeadlineAlert({ userId }: TaskDeadlineAlertProps) {
 
     if (userTasks.length === 0) return;
 
-    // Controlla se sono passate 24 ore dall'ultimo alert
-    const lastShown = localStorage.getItem(ALERT_STORAGE_KEY);
+    // Controlla se sono passate 24 ore dall'ultimo alert (scoped per utente)
+    const storageKey = `${ALERT_STORAGE_KEY_PREFIX}_${userId}`;
+    const lastShown = localStorage.getItem(storageKey);
     const shouldShow = !lastShown || 
       (Date.now() - parseInt(lastShown, 10)) > (ALERT_INTERVAL_HOURS * 60 * 60 * 1000);
 
     if (shouldShow) {
       setDeadlineTasks(userTasks);
       setShowAlert(true);
-      localStorage.setItem(ALERT_STORAGE_KEY, Date.now().toString());
+      localStorage.setItem(storageKey, Date.now().toString());
     }
   }, [userId, tasks]);
 
@@ -135,7 +136,7 @@ export function TaskDeadlineAlert({ userId }: TaskDeadlineAlertProps) {
             </div>
             <div>
               <DialogTitle className="text-2xl">
-                ⏰ Task in Scadenza
+                Task in Scadenza
               </DialogTitle>
               <DialogDescription className="mt-1">
                 Hai {deadlineTasks.length} task in scadenza nelle prossime 48 ore
