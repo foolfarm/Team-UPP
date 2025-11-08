@@ -39,6 +39,7 @@ import { EditTaskDialog } from "@/components/edit-task-dialog";
 import { RecordingButton } from "@/components/recording-button";
 import { RecordingsSection } from "@/components/recordings-section";
 import { AnnouncementsPanel } from "@/components/announcements-panel";
+import { TaskDeadlineAlert } from "@/components/task-deadline-alert";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
 import foolFarmLogo from "@assets/Logo FF Usa_1762589317784.png";
 import { generateTaskGoogleCalendarUrl } from "@/lib/googleCalendar";
@@ -854,6 +855,9 @@ export default function Billboard() {
           </div>
         </aside>
       </div>
+
+      {/* Task Deadline Alert - Shows every 24 hours */}
+      <TaskDeadlineAlert userId={user?.id || null} />
 
       <AlertDialog open={!!taskToDelete} onOpenChange={(open) => !open && setTaskToDelete(null)}>
         <AlertDialogContent>
