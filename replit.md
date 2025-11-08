@@ -10,7 +10,10 @@ Key features include:
 - **Admin Completed Tasks Dashboard**: Admin-only page (/admin/completed-tasks) displays all completed tasks with sortable table (by task number or project) and CSV export functionality.
 - **Google Calendar Integration**: One-click "Add to Google Calendar" for tasks and events, pre-filling details without requiring API authentication.
 - **Events Participant Display**: Event cards dynamically show participant lists (count and names) and offer an "Aggiungi Registrazione" button.
-- **AI-Powered Meeting Recordings**: Admins can record meetings (max 60 mins) with automatic transcription (OpenAI Whisper) and AI-generated summaries (GPT-4o-mini). All authenticated users can view recordings and summaries.
+- **AI-Powered Meeting Recordings**: Admins can record meetings (max 60 mins) with automatic transcription (OpenAI Whisper) and AI-generated summaries (GPT-4o-mini). All authenticated users can view recordings and summaries. Recordings section positioned below tasks area.
+- **Admin Announcements Panel**: Post-it style announcements panel on the right side of billboard. Admins can create, pin, and delete announcements. Pinned announcements appear first. Color-coded post-it notes design.
+- **Invited Users as Assignees**: Users invited but not yet registered appear in the assignee dropdown as "virtual users" with "(Invitato)" label. Tasks can be pre-assigned to invited users before they complete registration.
+- **Billboard Layout**: Two-column layout with main content (tasks + recordings) on left and announcements panel (sticky) on right side.
 - **Access Control**: Invitation-only registration system. Admins generate invitation links, and users cannot self-register without a valid token.
 - **Design**: Premium dark Apple-inspired design for the authenticated billboard/dashboard.
 
@@ -49,7 +52,8 @@ Preferred communication style: Simple, everyday language.
     - `events`: `title`, `description`, `eventDate`, `location`, `isRecurring`, `recurrencePattern`, `recurrenceEndDate`, `createdById`.
     - `registrations`: `firstName`, `lastName`, `role`, `email`, `eventId`.
     - `recordings`: `title`, `duration`, `transcription`, `summary`, `status`, `createdById`.
-- **Relationships**: Cascade deletes for projects, tasks, events, and recordings related to creators. Registrations linked to events. Invitations linked to creators and users.
+    - `announcements`: `title`, `content`, `isPinned`, `color`, `createdById`.
+- **Relationships**: Cascade deletes for projects, tasks, events, recordings, and announcements related to creators. Registrations linked to events. Invitations linked to creators and users.
 - **Configuration**: PostgreSQL via Neon serverless driver, Drizzle Kit for migrations.
 
 ## External Dependencies
