@@ -20,7 +20,7 @@ type TaskWithRelations = {
   description: string | null;
   status: string;
   priority: string | null;
-  deadline: Date | null;
+  deadline: Date | string | null;
   completed: boolean;
   projectId: string;
   assignedToId: string | null;
@@ -68,12 +68,18 @@ export function TaskDeadlineAlert({ userId }: TaskDeadlineAlertProps) {
     const in48Hours = addHours(now, 48);
 
     const userTasks = tasks.filter(
-      (task) =>
-        !task.completed &&
-        task.assignedToId === userId &&
-        task.deadline &&
-        !isPast(task.deadline) &&
-        isWithinInterval(task.deadline, { start: now, end: in48Hours })
+      (task) => {
+        if (!task.deadline || task.completed || task.assignedToId !== userId) {
+          return false;
+        }
+
+        // Converti la deadline in oggetto Date se è una stringa
+        const deadlineDate = typeof task.deadline === 'string' 
+          ? new Date(task.deadline) 
+          : task.deadline;
+
+        return !isPast(deadlineDate) && isWithinInterval(deadlineDate, { start: now, end: in48Hours });
+      }
     );
 
     if (userTasks.length === 0) return;
@@ -94,9 +100,10 @@ export function TaskDeadlineAlert({ userId }: TaskDeadlineAlertProps) {
     setShowAlert(false);
   };
 
-  const getDeadlineLabel = (deadline: Date) => {
+  const getDeadlineLabel = (deadline: Date | string) => {
+    const deadlineDate = typeof deadline === 'string' ? new Date(deadline) : deadline;
     const now = new Date();
-    const hoursUntil = Math.floor((deadline.getTime() - now.getTime()) / (1000 * 60 * 60));
+    const hoursUntil = Math.floor((deadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60));
     
     if (hoursUntil < 24) {
       return `Scade tra ${hoursUntil} ore`;
@@ -106,9 +113,10 @@ export function TaskDeadlineAlert({ userId }: TaskDeadlineAlertProps) {
     }
   };
 
-  const getUrgencyColor = (deadline: Date) => {
+  const getUrgencyColor = (deadline: Date | string) => {
+    const deadlineDate = typeof deadline === 'string' ? new Date(deadline) : deadline;
     const now = new Date();
-    const hoursUntil = Math.floor((deadline.getTime() - now.getTime()) / (1000 * 60 * 60));
+    const hoursUntil = Math.floor((deadlineDate.getTime() - now.getTime()) / (1000 * 60 * 60));
     
     if (hoursUntil < 12) return "text-red-500";
     if (hoursUntil < 24) return "text-orange-500";
@@ -173,7 +181,7 @@ export function TaskDeadlineAlert({ userId }: TaskDeadlineAlertProps) {
                           {getDeadlineLabel(task.deadline)}
                         </span>
                         <span className="text-xs text-muted-foreground font-normal">
-                          ({format(task.deadline, "dd MMM yyyy, HH:mm", { locale: it })})
+                          ({format(typeof task.deadline === 'string' ? new Date(task.deadline) : task.deadline, "dd MMM yyyy, HH:mm", { locale: it })})
                         </span>
                       </div>
                     )}

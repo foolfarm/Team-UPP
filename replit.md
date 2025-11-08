@@ -13,6 +13,7 @@ Key features include:
 - **AI-Powered Meeting Recordings**: Admins can record meetings (max 60 mins) with automatic transcription (OpenAI Whisper) and AI-generated summaries (GPT-4o-mini). All authenticated users can view recordings and summaries. Recordings section positioned below tasks area.
 - **Admin Announcements Panel**: Post-it style announcements panel on the right side of billboard. Admins can create, pin, and delete announcements. Pinned announcements appear first. Color-coded post-it notes design.
 - **Invited Users as Assignees**: Users invited but not yet registered appear in the assignee dropdown as "virtual users" with "(Invitato)" label. Tasks can be pre-assigned to invited users before they complete registration.
+- **Task Deadline Alerts**: Automated pop-up alerts that notify users every 24 hours about tasks expiring within 48 hours. Uses localStorage to track alert frequency. Shows task details with color-coded urgency indicators.
 - **Billboard Layout**: Two-column layout with main content (tasks + recordings) on left and announcements panel (sticky) on right side.
 - **Access Control**: Invitation-only registration system. Admins generate invitation links, and users cannot self-register without a valid token.
 - **Design**: Premium dark Apple-inspired design for the authenticated billboard/dashboard.
