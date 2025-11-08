@@ -38,7 +38,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import { insertTaskSchema } from "@shared/schema";
 import type { User } from "@shared/schema";
 import { z } from "zod";
-import { format } from "date-fns";
+import { format, parse } from "date-fns";
 import { it } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -127,7 +127,9 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
         description: data.description,
         projectId: targetProjectId,
         assignedToId: data.assignedToId || null,
-        deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
+        // Append T00:00:00Z to ensure date is stored at midnight UTC
+        // This prevents timezone-related date shifts (e.g., selecting Nov 15 shows Nov 14 in UTC-5)
+        deadline: data.deadline ? `${data.deadline}T00:00:00Z` : null,
         status: data.status,
         priority: data.priority,
       };
@@ -344,7 +346,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
                             data-testid="button-task-deadline"
                           >
                             {field.value ? (
-                              format(new Date(field.value), "PPP", { locale: it })
+                              format(parse(field.value, "yyyy-MM-dd", new Date()), "PPP", { locale: it })
                             ) : (
                               <span>Seleziona una data</span>
                             )}
@@ -355,7 +357,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
                       <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
-                          selected={field.value ? new Date(field.value) : undefined}
+                          selected={field.value ? parse(field.value, "yyyy-MM-dd", new Date()) : undefined}
                           onSelect={(date) => {
                             field.onChange(date ? format(date, "yyyy-MM-dd") : "");
                           }}
