@@ -2,16 +2,23 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import {
   Form,
   FormControl,
@@ -23,8 +30,20 @@ import {
 } from "@/components/ui/form";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { insertProjectSchema, type User } from "@shared/schema";
+import { insertProjectSchema, type User, type ProjectRequest } from "@shared/schema";
 import { z } from "zod";
+import { CheckCircle, FolderPlus, User as UserIcon, Calendar, X } from "lucide-react";
+import { format } from "date-fns";
+import { it } from "date-fns/locale";
+
+// Type for project request with relations
+type ProjectRequestWithRelations = ProjectRequest & {
+  requestedBy?: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+  };
+};
 
 const projectFormSchema = insertProjectSchema.extend({
   deadline: z.string().optional(),
@@ -40,6 +59,9 @@ interface CreateProjectDialogProps {
 
 export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const isAdmin = user?.isAdmin || false;
+  const [selectedRequest, setSelectedRequest] = useState<ProjectRequestWithRelations | null>(null);
 
   const form = useForm<ProjectFormData>({
     resolver: zodResolver(projectFormSchema),
@@ -56,9 +78,45 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
     queryKey: ["/api/users"],
   });
 
+  // Fetch pending project requests (admin only)
+  const { data: pendingRequests = [], isLoading: isLoadingRequests } = useQuery<ProjectRequestWithRelations[]>({
+    queryKey: ["/api/project-requests"],
+    enabled: isAdmin && open,
+  });
+
+  // Pre-fill form when request is selected
+  useEffect(() => {
+    if (selectedRequest) {
+      form.reset({
+        title: selectedRequest.projectName,
+        description: selectedRequest.description || "",
+        deadline: "",
+        memberIds: [],
+      });
+    } else {
+      form.reset({
+        title: "",
+        description: "",
+        deadline: "",
+        memberIds: [],
+      });
+    }
+  }, [selectedRequest, form]);
+
   const createMutation = useMutation({
     mutationFn: async (data: ProjectFormData) => {
-      // Create project
+      // If approving a request, use approve endpoint
+      if (selectedRequest) {
+        const approveResponse = await apiRequest("PATCH", `/api/project-requests/${selectedRequest.id}/approve`, {
+          projectTitle: data.title,
+          projectDescription: data.description,
+          projectDeadline: data.deadline ? new Date(data.deadline).toISOString() : null,
+          memberIds: data.memberIds || [],
+        });
+        return approveResponse.json();
+      }
+      
+      // Otherwise, create project normally
       const projectPayload = {
         title: data.title,
         description: data.description,
@@ -78,11 +136,13 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/project-requests"] });
       toast({
         title: "Successo",
-        description: "Progetto creato con successo",
+        description: selectedRequest ? "Richiesta approvata e progetto creato" : "Progetto creato con successo",
       });
       form.reset();
+      setSelectedRequest(null);
       onOpenChange(false);
     },
     onError: (error: Error) => {
@@ -99,7 +159,7 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
       }
       toast({
         title: "Errore",
-        description: "Impossibile creare il progetto",
+        description: selectedRequest ? "Impossibile approvare la richiesta" : "Impossibile creare il progetto",
         variant: "destructive",
       });
     },
@@ -111,10 +171,104 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Nuovo Progetto</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <FolderPlus className="w-5 h-5" />
+            {selectedRequest ? "Approva Richiesta Progetto" : "Nuovo Progetto"}
+          </DialogTitle>
+          {selectedRequest && (
+            <DialogDescription>
+              Richiesta di{" "}
+              {selectedRequest.requestedBy
+                ? `${selectedRequest.requestedBy.firstName} ${selectedRequest.requestedBy.lastName}`
+                : "Utente"}
+            </DialogDescription>
+          )}
         </DialogHeader>
+
+        {/* Pending Requests Section (Admin Only) */}
+        {isAdmin && !selectedRequest && pendingRequests && pendingRequests.length > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium text-muted-foreground">
+                Richieste Pendenti ({pendingRequests.length})
+              </h3>
+            </div>
+            <ScrollArea className="h-[200px] border rounded-md p-3">
+              <div className="space-y-2">
+                {pendingRequests.map((request) => (
+                  <Card
+                    key={request.id}
+                    className="p-3 cursor-pointer hover-elevate transition-all"
+                    onClick={() => setSelectedRequest(request)}
+                    data-testid={`card-request-${request.id}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-medium text-sm">{request.projectName}</h4>
+                          <Badge variant="secondary" className="text-xs">
+                            Pending
+                          </Badge>
+                        </div>
+                        {request.description && (
+                          <p className="text-xs text-muted-foreground line-clamp-1">
+                            {request.description}
+                          </p>
+                        )}
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <UserIcon className="w-3 h-3" />
+                            {request.requestedBy
+                              ? `${request.requestedBy.firstName} ${request.requestedBy.lastName}`
+                              : "Utente"}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-3 h-3" />
+                            {request.createdAt && format(new Date(request.createdAt), "dd MMM yyyy", { locale: it })}
+                          </span>
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedRequest(request);
+                        }}
+                        data-testid={`button-select-request-${request.id}`}
+                      >
+                        <CheckCircle className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </ScrollArea>
+            <Separator />
+          </div>
+        )}
+
+        {/* Selected Request Badge */}
+        {selectedRequest && (
+          <div className="flex items-center justify-between p-3 bg-primary/10 rounded-md border border-primary/20">
+            <div className="flex items-center gap-2">
+              <CheckCircle className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium">
+                Approvazione richiesta: {selectedRequest.projectName}
+              </span>
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setSelectedRequest(null)}
+              data-testid="button-deselect-request"
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+        )}
         
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -239,9 +393,11 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
               <Button
                 type="submit"
                 disabled={createMutation.isPending}
-                data-testid="button-create-project"
+                data-testid={selectedRequest ? "button-approve-request" : "button-create-project"}
               >
-                {createMutation.isPending ? "Creazione..." : "Crea Progetto"}
+                {createMutation.isPending 
+                  ? (selectedRequest ? "Approvazione..." : "Creazione...") 
+                  : (selectedRequest ? "Approva Richiesta" : "Crea Progetto")}
               </Button>
             </div>
           </form>
