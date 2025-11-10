@@ -5,7 +5,11 @@ Foolfarm Project Planning is an internal billboard-style task tracking applicati
 
 Key features include:
 - **Landing Page**: Non-authenticated users see a "Login / Registrati" button.
-- **Progressive Task Numbering**: Each task receives a unique, auto-incrementing task number (#001, #002, etc.) displayed prominently on all task cards across the dashboard, my-tasks, and project detail views.
+- **Hierarchical Task Numbering**: Each task has a two-tier identifier system:
+  - **Primary**: Project-based numbering displayed as "{ProjectName}-task {N}" (e.g., "Fasteer-task 1", "Slowcart-task 2"). Resets per project. Tasks without project show "NO PROJECT-task {N}".
+  - **Secondary**: Global progressive numbering "#001, #002, #003..." displayed as muted badge. Never resets.
+  - Backend uses transactional retry logic (max 3 attempts) to auto-calculate projectTaskNumber with unique composite index (projectId, projectTaskNumber).
+  - All views (billboard, my-tasks, project-detail) display dual-badge pattern with responsive flex-wrap layout.
 - **Project & Task Management**: Users can create projects standalone via "Crea Progetto" button or inline during task creation using Select dropdown with "+ Crea nuovo progetto" option.
 - **Multi-User Project Assignment**: Projects support multiple team members via checkbox selection during creation. Project cards display member avatars (showing first 3 + overflow count). Backend uses junction table `project_members` with composite unique constraint and transactional, idempotent member insertion.
 - **Admin Completed Tasks Dashboard**: Admin-only page (/admin/completed-tasks) displays all completed tasks with sortable table (by task number or project) and CSV export functionality.
@@ -52,7 +56,7 @@ Preferred communication style: Simple, everyday language.
     - `users`: User profiles with `id`, `username`, `email`, `passwordHash`, `accessCode` (4-digit personal login code), `isAdmin` flag, `status`, `lastLoginAt`.
     - `projects`: `title`, `description`, `deadline`, `creator`.
     - `projectMembers`: Junction table for multi-user project assignment with `projectId`, `userId`, composite unique constraint on (projectId, userId), cascade delete.
-    - `tasks`: `taskNumber` (serial, auto-increment, unique), `title`, `description`, `status`, `priority`, `assignee`, `project`, `creator`, `deadline`.
+    - `tasks`: `taskNumber` (serial, auto-increment, unique global progressive), `projectTaskNumber` (integer, per-project sequential numbering), `title`, `description`, `status`, `priority`, `assignee`, `project`, `creator`, `deadline`. Unique composite index on (projectId, projectTaskNumber) prevents duplicates within same project.
     - `invitations`: `token`, `accessCode` (4-digit unique code), `firstName`, `lastName`, `email` (optional), `uses`, `maxUses`, `usedAt`, `usedById`, `createdById`, `expiresAt`.
     - `events`: `title`, `description`, `eventDate`, `location`, `isRecurring`, `recurrencePattern`, `recurrenceEndDate`, `createdById`.
     - `registrations`: `firstName`, `lastName`, `role`, `email`, `eventId`.
