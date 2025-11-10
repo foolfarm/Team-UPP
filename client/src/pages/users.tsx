@@ -61,6 +61,7 @@ export default function Users() {
     lastName: "",
     status: "",
     isAdmin: false,
+    dailyRate: "0",
   });
 
   const { data: users, isLoading } = useQuery<User[]>({
@@ -120,6 +121,7 @@ export default function Users() {
       lastName: user.lastName || "",
       status: user.status,
       isAdmin: user.isAdmin,
+      dailyRate: user.dailyRate || "0",
     });
   };
 
@@ -397,6 +399,24 @@ export default function Users() {
                   <SelectItem value="suspended">Suspended</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-dailyRate">Costo Giornaliero (€/giorno)</Label>
+              <Input
+                id="edit-dailyRate"
+                type="number"
+                step="0.01"
+                min="0"
+                value={editForm.dailyRate}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, dailyRate: e.target.value })
+                }
+                placeholder="0.00"
+                data-testid="input-edit-dailyRate"
+              />
+              <p className="text-xs text-muted-foreground">
+                Tariffa giornaliera utilizzata per il calcolo dei costi nei progetti
+              </p>
             </div>
             <div className="flex items-center justify-between rounded-lg border p-4">
               <div className="space-y-0.5">
