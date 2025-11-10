@@ -11,6 +11,7 @@ Key capabilities include:
 - **Admin Completed Tasks Dashboard**: An admin-only page to view and export completed tasks.
 - **Google Calendar Integration**: One-click "Add to Google Calendar" for tasks and events.
 - **AI-Powered Meeting Recordings**: All authenticated users can record meetings with automatic transcription and AI-generated summaries. RecordingButton is visible to all users on the billboard page.
+- **AI-Powered Text Rewriting**: All authenticated users can improve task and project titles/descriptions using GPT-4o-mini. Available in all create/edit dialogs (tasks and projects) with rate limiting (10 requests per minute per user), input validation (3-2000 characters), and bilingual support (Italian/English). Provides instant feedback via toast notifications.
 - **Admin Announcements Panel**: Post-it style announcements for admins to create, pin, and delete.
 - **Invited Users as Assignees**: Tasks can be pre-assigned to invited users before registration.
 - **Task Deadline Alerts**: Automated pop-up alerts for upcoming task deadlines.
@@ -33,10 +34,11 @@ Preferred communication style: Simple, everyday language.
 - **State Management**: TanStack Query for server state, `useAuth` hook for authentication, and React hooks for local UI state.
 
 ### Backend Architecture
-- **Technology Stack**: Node.js with Express.js, TypeScript, Drizzle ORM for PostgreSQL, Neon serverless driver, Passport-local for authentication.
-- **API Design**: RESTful API under `/api/*` with session-based authentication. CRUD operations for core entities. Middleware for logging and JSON parsing. Public endpoints for event viewing and registration, authenticated endpoints for user-specific actions (including event management and meeting recording creation/viewing), and admin-only endpoints for management tasks (e.g., analytics, user management, project request approval, announcements).
-- **Authentication & Authorization**: Passport-local with bcrypt (cost 12), `express-session` with `connect-pg-simple`. Implements `isAuthenticated` and `isAdmin` middleware. Features an invitation system with 4-digit access codes for onboarding and IP-based login lockout protection. A democratic permission model allows all authenticated users to create, edit, and delete any task, project, or event, and to record/view meeting recordings. Admin-exclusive features include user management, invitation generation, analytics, announcements, and project creation approval.
+- **Technology Stack**: Node.js with Express.js, TypeScript, Drizzle ORM for PostgreSQL, Neon serverless driver, Passport-local for authentication, OpenAI SDK for AI features.
+- **API Design**: RESTful API under `/api/*` with session-based authentication. CRUD operations for core entities. Middleware for logging and JSON parsing. Public endpoints for event viewing and registration, authenticated endpoints for user-specific actions (including event management, meeting recording creation/viewing, and AI text rewriting), and admin-only endpoints for management tasks (e.g., analytics, user management, project request approval, announcements).
+- **Authentication & Authorization**: Passport-local with bcrypt (cost 12), `express-session` with `connect-pg-simple`. Implements `isAuthenticated` and `isAdmin` middleware. Features an invitation system with 4-digit access codes for onboarding and IP-based login lockout protection. A democratic permission model allows all authenticated users to create, edit, and delete any task, project, or event, and to record/view meeting recordings and use AI text rewriting. Admin-exclusive features include user management, invitation generation, analytics, announcements, and project creation approval.
 - **Data Layer**: Drizzle ORM with `IStorage` abstraction. Schema definitions and Zod schemas for validation.
+- **AI Integration**: OpenAI integration with GPT-5 for meeting summaries and GPT-4o-mini for text rewriting. Features dynamic import to prevent startup crashes, per-user rate limiting, and comprehensive cost monitoring logs.
 
 ### Database Schema
 - **Core Tables**: `sessions`, `users` (with `accessCode` and `dailyRate`), `projects` (with `completed`, `completedAt`, `confirmedCompletedAt`), `projectMembers`, `tasks` (with `taskNumber`, `projectTaskNumber`, `completed`, `completedAt`, `confirmedCompletedAt`), `invitations`, `events`, `registrations`, `recordings`, `announcements`, `projectRequests`, and `absences`.
@@ -60,6 +62,12 @@ Preferred communication style: Simple, everyday language.
 - Express Session (`express-session`)
 - Connect PG Simple (`connect-pg-simple`)
 
+### AI Services
+- OpenAI SDK (`openai`)
+  - GPT-5 for meeting summaries
+  - GPT-4o-mini for text rewriting
+  - Whisper-1 for audio transcription
+
 ### Utilities
 - date-fns
 - date-holidays
@@ -69,3 +77,4 @@ Preferred communication style: Simple, everyday language.
 - Zod
 - React Hook Form
 - node-cron
+- express-rate-limit
