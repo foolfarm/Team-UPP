@@ -1,4 +1,4 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, ThumbsUp } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -111,41 +111,6 @@ export function AppSidebar() {
     refetchInterval: 60000, // Refetch every minute
   });
 
-  // Fetch completed tasks
-  const { data: completedTasks = [] } = useQuery<Task[]>({
-    queryKey: ['/api/tasks/completed'],
-    enabled: !!user,
-    refetchInterval: 60000, // Refetch every minute
-  });
-
-  // Fetch completed projects
-  const { data: completedProjects = [] } = useQuery<Project[]>({
-    queryKey: ['/api/projects/completed'],
-    enabled: !!user,
-    refetchInterval: 60000, // Refetch every minute
-  });
-
-  // Mutation to confirm task completion (admin only)
-  const confirmTaskCompletionMutation = useMutation({
-    mutationFn: async (taskId: string) => {
-      const response = await apiRequest("PATCH", `/api/tasks/${taskId}/confirm-completion`);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tasks/completed'] });
-    },
-  });
-
-  // Mutation to confirm project completion (admin only)
-  const confirmProjectCompletionMutation = useMutation({
-    mutationFn: async (projectId: string) => {
-      const response = await apiRequest("PATCH", `/api/projects/${projectId}/confirm-completion`);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/projects/completed'] });
-    },
-  });
 
   const getUserInitials = () => {
     if (user?.firstName && user?.lastName) {
@@ -321,123 +286,6 @@ export function AppSidebar() {
                           )}
                         </div>
                       </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </ScrollArea>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        {/* Task Completati Section */}
-        <SidebarGroup>
-          <SidebarGroupLabel className="flex items-center gap-2">
-            <CheckSquare className="w-4 h-4" />
-            Task Completati
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <ScrollArea className="h-[150px]">
-              {completedTasks.length === 0 ? (
-                <div className="px-3 py-2 text-xs text-muted-foreground" data-testid="text-no-completed-tasks">
-                  Nessun task completato
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  {completedTasks.map((task) => {
-                    const projectName = task.project?.title || "NO PROJECT";
-                    const taskId = `${projectName}-task ${task.projectTaskNumber}`;
-                    const projectId = task.project?.id;
-
-                    return (
-                      <div
-                        key={task.id}
-                        className="px-3 py-2 rounded-md hover-elevate text-xs"
-                        data-testid={`completed-task-${task.id}`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <Link
-                            href={projectId ? `/projects/${projectId}?taskId=${task.id}` : "#"}
-                            className="flex-1 min-w-0"
-                          >
-                            <span className="font-medium text-sidebar-foreground line-clamp-2 block">
-                              {task.title}
-                            </span>
-                            <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
-                              <span className="truncate">{taskId}</span>
-                            </div>
-                          </Link>
-                          {user?.isAdmin && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="shrink-0 h-6 w-6"
-                              onClick={() => confirmTaskCompletionMutation.mutate(task.id)}
-                              disabled={confirmTaskCompletionMutation.isPending}
-                              data-testid={`button-confirm-task-${task.id}`}
-                            >
-                              <ThumbsUp className="w-3.5 h-3.5" />
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </ScrollArea>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        {/* Progetti Completati Section */}
-        <SidebarGroup>
-          <SidebarGroupLabel className="flex items-center gap-2">
-            <FolderKanban className="w-4 h-4" />
-            Progetti Completati
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <ScrollArea className="h-[150px]">
-              {completedProjects.length === 0 ? (
-                <div className="px-3 py-2 text-xs text-muted-foreground" data-testid="text-no-completed-projects">
-                  Nessun progetto completato
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  {completedProjects.map((project) => {
-                    const completedTasksCount = project.tasks.filter(t => t.completed).length;
-                    const totalTasks = project.tasks.length;
-
-                    return (
-                      <div
-                        key={project.id}
-                        className="px-3 py-2 rounded-md hover-elevate text-xs"
-                        data-testid={`completed-project-${project.id}`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <Link
-                            href={`/projects/${project.id}`}
-                            className="flex-1 min-w-0"
-                          >
-                            <span className="font-medium text-sidebar-foreground line-clamp-2 block">
-                              {project.title}
-                            </span>
-                            <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
-                              <span className="truncate">{totalTasks} task ({completedTasksCount} completati)</span>
-                            </div>
-                          </Link>
-                          {user?.isAdmin && (
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="shrink-0 h-6 w-6"
-                              onClick={() => confirmProjectCompletionMutation.mutate(project.id)}
-                              disabled={confirmProjectCompletionMutation.isPending}
-                              data-testid={`button-confirm-project-${project.id}`}
-                            >
-                              <ThumbsUp className="w-3.5 h-3.5" />
-                            </Button>
-                          )}
-                        </div>
-                      </div>
                     );
                   })}
                 </div>
