@@ -1857,19 +1857,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Text is required" });
       }
 
-      if (text.trim().length < 3) {
+      const trimmedText = text.trim();
+
+      if (trimmedText.length < 3) {
         return res.status(400).json({ message: "Text is too short to rewrite" });
       }
 
-      if (text.length > 2000) {
+      if (trimmedText.length > 2000) {
         return res.status(400).json({ message: "Text is too long. Maximum 2000 characters." });
       }
 
       // Import rewriteText dynamically to prevent crash if OPENAI_API_KEY is not set
       const { rewriteText } = await import('./openai');
       
+      // Log for cost monitoring
+      console.log(`[AI Rewrite] User ${req.user.id} - Text length: ${trimmedText.length} chars`);
+      
       // Call OpenAI to rewrite the text
-      const improvedText = await rewriteText(text);
+      const improvedText = await rewriteText(trimmedText);
+      
+      console.log(`[AI Rewrite] User ${req.user.id} - Success, response length: ${improvedText.length} chars`);
       
       res.json({ improvedText });
     } catch (error) {
