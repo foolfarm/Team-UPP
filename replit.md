@@ -7,6 +7,7 @@ Key features include:
 - **Landing Page**: Non-authenticated users see a "Login / Registrati" button.
 - **Progressive Task Numbering**: Each task receives a unique, auto-incrementing task number (#001, #002, etc.) displayed prominently on all task cards across the dashboard, my-tasks, and project detail views.
 - **Project & Task Management**: Users can create projects standalone via "Crea Progetto" button or inline during task creation using Select dropdown with "+ Crea nuovo progetto" option.
+- **Multi-User Project Assignment**: Projects support multiple team members via checkbox selection during creation. Project cards display member avatars (showing first 3 + overflow count). Backend uses junction table `project_members` with composite unique constraint and transactional, idempotent member insertion.
 - **Admin Completed Tasks Dashboard**: Admin-only page (/admin/completed-tasks) displays all completed tasks with sortable table (by task number or project) and CSV export functionality.
 - **Google Calendar Integration**: One-click "Add to Google Calendar" for tasks and events, pre-filling details without requiring API authentication.
 - **Events Participant Display**: Event cards dynamically show participant lists (count and names) and offer an "Aggiungi Registrazione" button.
@@ -50,13 +51,14 @@ Preferred communication style: Simple, everyday language.
     - `sessions`: Passport session storage.
     - `users`: User profiles with `id`, `username`, `email`, `passwordHash`, `accessCode` (4-digit personal login code), `isAdmin` flag, `status`, `lastLoginAt`.
     - `projects`: `title`, `description`, `deadline`, `creator`.
+    - `projectMembers`: Junction table for multi-user project assignment with `projectId`, `userId`, composite unique constraint on (projectId, userId), cascade delete.
     - `tasks`: `taskNumber` (serial, auto-increment, unique), `title`, `description`, `status`, `priority`, `assignee`, `project`, `creator`, `deadline`.
     - `invitations`: `token`, `accessCode` (4-digit unique code), `firstName`, `lastName`, `email` (optional), `uses`, `maxUses`, `usedAt`, `usedById`, `createdById`, `expiresAt`.
     - `events`: `title`, `description`, `eventDate`, `location`, `isRecurring`, `recurrencePattern`, `recurrenceEndDate`, `createdById`.
     - `registrations`: `firstName`, `lastName`, `role`, `email`, `eventId`.
     - `recordings`: `title`, `duration`, `transcription`, `summary`, `status`, `createdById`.
     - `announcements`: `title`, `content`, `isPinned`, `color`, `createdById`.
-- **Relationships**: Cascade deletes for projects, tasks, events, recordings, and announcements related to creators. Registrations linked to events. Invitations linked to creators and users.
+- **Relationships**: Cascade deletes for projects, tasks, events, recordings, announcements, and projectMembers related to creators/references. Registrations linked to events. Invitations linked to creators and users.
 - **Configuration**: PostgreSQL via Neon serverless driver, Drizzle Kit for migrations.
 
 ## External Dependencies
