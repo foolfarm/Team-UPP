@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Download, TrendingUp, Users, Calendar, CheckCircle2 } from "lucide-react";
+import { Download, TrendingUp, Users, Calendar, CheckCircle2, Euro } from "lucide-react";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import {
@@ -39,12 +39,15 @@ type UserBreakdown = {
     email: string;
   };
   totalDays: number;
+  totalCost: number;
+  dailyRate: number;
   tasks: Array<{
     id: string;
     title: string;
     taskNumber: number;
     projectTaskNumber: number;
     days: number;
+    cost: number;
     createdAt: Date;
     deadline: Date;
   }>;
@@ -57,6 +60,7 @@ type ProjectAnalytics = {
   startDate: Date | null;
   endDate: Date | null;
   totalWorkingDays: number;
+  totalCost: number;
   createdBy: {
     id: string;
     firstName: string;
@@ -154,6 +158,16 @@ export default function Analytics() {
   const totalWorkingDays = analytics?.reduce((sum, p) => sum + p.totalWorkingDays, 0) || 0;
   const totalTasks = analytics?.reduce((sum, p) => sum + p.tasksCount, 0) || 0;
   const totalCompletedTasks = analytics?.reduce((sum, p) => sum + p.completedTasksCount, 0) || 0;
+  const totalCost = analytics?.reduce((sum, p) => sum + p.totalCost, 0) || 0;
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('it-IT', {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  };
 
   return (
     <div className="flex-1 overflow-auto">
@@ -195,13 +209,13 @@ export default function Analytics() {
 
         {/* KPI Cards */}
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            {[...Array(4)].map((_, i) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
+            {[...Array(5)].map((_, i) => (
               <Skeleton key={i} className="h-32" />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -226,6 +240,22 @@ export default function Analytics() {
                 <div className="flex items-center gap-2">
                   <Calendar className="w-5 h-5 text-primary" />
                   <span className="text-2xl font-bold">{totalWorkingDays.toFixed(1)}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  Costo Totale
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-2">
+                  <Euro className="w-5 h-5 text-primary" />
+                  <span className="text-2xl font-bold" data-testid="text-total-cost">
+                    {formatCurrency(totalCost)}
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -311,6 +341,9 @@ export default function Analytics() {
                                   <Badge variant="outline">
                                     {project.totalWorkingDays.toFixed(1)} giorni lavorativi
                                   </Badge>
+                                  <Badge variant="outline" className="font-semibold">
+                                    {formatCurrency(project.totalCost)} costo
+                                  </Badge>
                                   <Badge variant="outline">
                                     {project.tasksCount} task ({project.completedTasksCount} completati)
                                   </Badge>
@@ -344,7 +377,9 @@ export default function Analytics() {
                                 <TableHeader>
                                   <TableRow>
                                     <TableHead>Utente</TableHead>
+                                    <TableHead className="text-right">Tariffa (€/g)</TableHead>
                                     <TableHead className="text-right">Giorni Lavorativi</TableHead>
+                                    <TableHead className="text-right">Costo Totale</TableHead>
                                     <TableHead className="text-right">N. Task</TableHead>
                                   </TableRow>
                                 </TableHeader>
@@ -361,8 +396,14 @@ export default function Analytics() {
                                           </p>
                                         </div>
                                       </TableCell>
+                                      <TableCell className="text-right text-muted-foreground">
+                                        {formatCurrency(breakdown.dailyRate)}
+                                      </TableCell>
                                       <TableCell className="text-right font-medium">
                                         {breakdown.totalDays.toFixed(1)}
+                                      </TableCell>
+                                      <TableCell className="text-right font-semibold">
+                                        {formatCurrency(breakdown.totalCost)}
                                       </TableCell>
                                       <TableCell className="text-right">
                                         {breakdown.tasks.length}
