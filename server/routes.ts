@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
 import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks, invitations, events, registrations, recordings, announcements } from "@shared/schema";
+import { users, projects, tasks, invitations, events, registrations, recordings, announcements, projectMembers } from "@shared/schema";
 import { eq, and, gte } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
@@ -540,6 +540,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         with: {
           tasks: true,
           createdBy: true,
+          members: {
+            with: {
+              user: true,
+            },
+          },
         },
       });
       res.json(projectsList);
@@ -561,6 +566,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             },
           },
           createdBy: true,
+          members: {
+            with: {
+              user: true,
+            },
+          },
         },
       });
 
@@ -621,6 +631,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting project:", error);
       res.status(500).json({ message: "Failed to delete project" });
+    }
+  });
+
+  // Project Members routes
+  app.post('/api/projects/:id/members', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id: projectId } = req.params;
+      const { userIds } = req.body;
+
+      if (!Array.isArray(userIds) || userIds.length === 0) {
+        return res.status(400).json({ message: "userIds must be a non-empty array" });
+      }
+
+      // Verify project exists
+      const project = await db.query.projects.findFirst({
+        where: eq(projects.id, projectId),
+      });
+
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      // Use transaction for atomic insertion
+      const addedMembers = await db.transaction(async (tx) => {
+        const results = [];
+        
+        for (const userId of userIds) {
+          // Verify user exists
+          const user = await tx.query.users.findFirst({
+            where: eq(users.id, userId),
+          });
+
+          if (!user) {
+            throw new Error(`User ${userId} not found`);
+          }
+
+          // Insert with onConflictDoNothing to handle duplicates gracefully
+          const inserted = await tx.insert(projectMembers)
+            .values({ projectId, userId })
+            .onConflictDoNothing()
+            .returning();
+
+          if (inserted.length > 0) {
+            results.push(inserted[0]);
+          }
+        }
+
+        return results;
+      });
+
+      res.json({ success: true, addedCount: addedMembers.length, members: addedMembers });
+    } catch (error: any) {
+      console.error("Error adding project members:", error);
+      if (error.message?.includes("not found")) {
+        return res.status(404).json({ message: error.message });
+      }
+      res.status(500).json({ message: "Failed to add project members" });
+    }
+  });
+
+  app.delete('/api/projects/:id/members/:userId', isAuthenticated, async (req, res) => {
+    try {
+      const { id: projectId, userId } = req.params;
+
+      await db.delete(projectMembers)
+        .where(and(
+          eq(projectMembers.projectId, projectId),
+          eq(projectMembers.userId, userId)
+        ));
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error removing project member:", error);
+      res.status(500).json({ message: "Failed to remove project member" });
     }
   });
 
