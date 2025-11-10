@@ -1,4 +1,4 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -48,6 +48,11 @@ const adminMenuItems = [
     title: "Task Completati",
     url: "/admin/completed-tasks",
     icon: ListChecks,
+  },
+  {
+    title: "Analytics",
+    url: "/analytics",
+    icon: BarChart3,
   },
 ];
 

@@ -20,6 +20,7 @@ import Projects from "@/pages/projects";
 import Team from "@/pages/team";
 import Users from "@/pages/users";
 import AdminCompletedTasksPage from "@/pages/admin-completed-tasks";
+import Analytics from "@/pages/analytics";
 import NotFound from "@/pages/not-found";
 
 function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
@@ -80,6 +81,7 @@ function Router() {
               <Route path="/team" component={Team} />
               <Route path="/users" component={Users} />
               <Route path="/admin/completed-tasks" component={AdminCompletedTasksPage} />
+              <Route path="/analytics" component={Analytics} />
               <Route component={NotFound} />
             </Switch>
           </AuthenticatedLayout>
