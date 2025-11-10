@@ -43,8 +43,19 @@ type Task = {
   priority: string | null;
   deadline: Date | null;
   projectId: string;
-  assignedToId: string | null; // Legacy field for backward compatibility
+  ownerId: string;
+  approverId: string | null;
   createdById: string;
+  owner?: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+  };
+  approver?: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+  } | null;
   assignees?: Array<{
     id: string;
     taskId: string;
@@ -62,7 +73,9 @@ const taskFormSchema = insertTaskSchema.extend({
   priority: z.enum(["low", "medium", "high"]),
   deadline: z.string().optional(),
   assigneeIds: z.array(z.string()).optional(),
-}).omit({ assignedToId: true });
+  ownerId: z.string().min(1, "Il proprietario è obbligatorio"),
+  approverId: z.string().optional(),
+});
 
 type TaskFormData = z.infer<typeof taskFormSchema>;
 
@@ -92,6 +105,8 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       title: task.title,
       description: task.description || "",
       projectId: task.projectId,
+      ownerId: task.ownerId,
+      approverId: task.approverId || "",
       assigneeIds: task.assignees?.map(a => a.userId) || [],
       deadline: task.deadline ? new Date(task.deadline).toISOString().split('T')[0] : "",
       status: task.status as "pending" | "in_progress" | "completed",
@@ -100,6 +115,8 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       title: "",
       description: "",
       projectId: "",
+      ownerId: user?.id || "",
+      approverId: "",
       assigneeIds: [],
       deadline: "",
       status: "pending",
@@ -112,6 +129,8 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       if (!task) return;
       const payload = {
         ...data,
+        ownerId: data.ownerId,
+        approverId: data.approverId || null,
         assigneeIds: data.assigneeIds || [],
         deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
       };
@@ -299,6 +318,62 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
                         data-testid="input-edit-task-deadline"
                       />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="ownerId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Owner *</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || undefined}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-edit-owner">
+                          <SelectValue placeholder="Seleziona owner" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {users?.map((user) => (
+                          <SelectItem key={user.id} value={user.id}>
+                            {user.firstName} {user.lastName}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="approverId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Approvatore</FormLabel>
+                    <Select 
+                      onValueChange={(value) => field.onChange(value === "none" ? "" : value)} 
+                      value={field.value || "none"}
+                    >
+                      <FormControl>
+                        <SelectTrigger data-testid="select-edit-approver">
+                          <SelectValue placeholder="Seleziona approvatore" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">Nessuno</SelectItem>
+                        {users?.map((user) => (
+                          <SelectItem key={user.id} value={user.id}>
+                            {user.firstName} {user.lastName}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
