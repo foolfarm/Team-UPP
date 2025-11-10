@@ -21,6 +21,13 @@ Key features include:
 - **Task Deadline Alerts**: Automated pop-up alerts that notify users every 24 hours about tasks expiring within 48 hours. Uses localStorage to track alert frequency. Shows task details with color-coded urgency indicators.
 - **Admin User Management with Access Codes**: Admin area displays assigned 4-digit access codes for each user in both the user table and edit dialog. Codes are shown as read-only badges in monospace font for easy readability.
 - **Billboard Layout**: Two-column layout with main content (tasks + recordings) on left and announcements panel (sticky) on right side on desktop. Vertical single-column layout on mobile devices.
+- **Admin Analytics Dashboard**: Admin-only analytics page (/analytics) displaying project metrics with year-based filtering (2021-2025). Features include:
+  - Working days calculation excluding weekends and Italian statutory holidays (using date-holidays library with CET/CEST timezone support)
+  - KPI summary cards: Total Projects, Working Days, Total Tasks, Completed Tasks
+  - Per-project analytics: start/end dates, total working days, task counts, user breakdown
+  - Expandable project cards showing detailed user participation and task distribution
+  - Excel export functionality with server-side generation (exceljs) downloading progetti_YYYY.xlsx
+  - Per-user working days distribution: task days divided equally among all assignees
 - **Access Control**: Invitation-only registration system. Admins generate invitation links, and users cannot self-register without a valid token.
 - **Design**: Premium dark Apple-inspired design for the authenticated billboard/dashboard.
 - **Mobile Responsive Design**: Fully responsive mobile-first design with adaptive layouts for all pages (Dashboard, My Tasks, Projects, Team). Mobile header with SidebarTrigger for navigation. Reduced padding and optimized button sizes for mobile viewports (<768px). Layout switches from two-column to vertical on mobile.
@@ -42,7 +49,7 @@ Preferred communication style: Simple, everyday language.
 - **Technology Stack**: Node.js with Express.js, TypeScript, Drizzle ORM for PostgreSQL, Neon serverless driver, Passport-local for authentication.
 - **API Design**: RESTful API under `/api/*` with session-based authentication. CRUD operations for users, projects, tasks, events, and registrations. Middleware for logging and JSON parsing. `app.set('trust proxy', 1)` for IP handling.
   - **Public Endpoints**: `GET /api/events` (events with registrations), `POST /api/registrations` (event registration).
-  - **Admin-only Endpoints**: `GET /api/events/:id/registrations`, recording management, announcements management, user management, invitation management.
+  - **Admin-only Endpoints**: `GET /api/events/:id/registrations`, recording management, announcements management, user management, invitation management, `GET /api/analytics/projects?year=YYYY` (project analytics with working days calculation), `GET /api/analytics/projects/export?year=YYYY` (Excel export).
   - **Authenticated User Endpoints**: Task, project, and event management with ownership checks (users can create/edit/delete their own resources and assign tasks to any team member).
 - **Authentication & Authorization**: Passport-local with bcrypt (cost 12), `express-session` with `connect-pg-simple` (7-day TTL, httpOnly/secure cookies). `isAuthenticated` and `isAdmin` middleware. Rate limiting on login.
   - **Invitation System**: Simplified 4-digit code onboarding. Admins generate invitation links (256-bit token) and a separate 4-digit `accessCode`. Both are required for registration (`POST /api/auth/onboard`). Tokens expire after 7 days. Rate limiting on onboarding.
@@ -84,6 +91,8 @@ Preferred communication style: Simple, everyday language.
 
 ### Utilities
 - date-fns (with Italian locale)
+- date-holidays (Italian statutory holidays calendar)
+- exceljs (server-side Excel generation)
 - class-variance-authority
 - clsx and tailwind-merge
 - Zod
