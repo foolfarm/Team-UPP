@@ -1817,6 +1817,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         { header: 'Data Inizio', key: 'startDate', width: 15 },
         { header: 'Data Fine', key: 'endDate', width: 15 },
         { header: 'Giorni Lavorativi Totali', key: 'totalDays', width: 20 },
+        { header: 'Costo Totale (€)', key: 'totalCost', width: 18 },
         { header: 'Creato Da', key: 'creator', width: 25 },
         { header: 'N. Task', key: 'tasksCount', width: 10 },
         { header: 'Task Completati', key: 'completedTasks', width: 15 },
@@ -1845,6 +1846,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
         let totalProjectWorkingDays = 0;
+        let totalProjectCost = 0;
         const userDaysMap: Record<string, { name: string; days: number }> = {};
 
         for (const task of project.tasks) {
@@ -1872,6 +1874,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
               userDaysMap[userId] = { name: userName, days: 0 };
             }
             userDaysMap[userId].days += daysPerUser;
+            
+            // Calculate cost for this user's contribution to this task
+            const userDailyRate = Number(user.dailyRate) || 0;
+            const taskCostForUser = daysPerUser * userDailyRate;
+            totalProjectCost += taskCostForUser;
           });
         }
 
@@ -1884,6 +1891,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           startDate: projectStartDate ? projectStartDate.toLocaleDateString('it-IT') : 'N/A',
           endDate: projectEndDate ? projectEndDate.toLocaleDateString('it-IT') : 'N/A',
           totalDays: Math.round(totalProjectWorkingDays * 10) / 10,
+          totalCost: `€ ${totalProjectCost.toFixed(2)}`,
           creator: `${project.createdBy.firstName} ${project.createdBy.lastName}`,
           tasksCount: project.tasks.length,
           completedTasks: project.tasks.filter(t => t.completed).length,
