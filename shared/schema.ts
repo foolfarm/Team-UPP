@@ -151,6 +151,17 @@ export const projectMembers = pgTable("project_members", {
   uniqueIndex("project_members_unique_idx").on(table.projectId, table.userId),
 ]);
 
+// Task Assignees table (multiple users assigned to a task)
+export const taskAssignees = pgTable("task_assignees", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  taskId: varchar("task_id").notNull().references(() => tasks.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  addedAt: timestamp("added_at").defaultNow(),
+}, (table) => [
+  index("task_assignees_task_idx").on(table.taskId),
+  uniqueIndex("task_assignees_unique_idx").on(table.taskId, table.userId),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
@@ -162,6 +173,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   createdRecordings: many(recordings),
   createdAnnouncements: many(announcements),
   projectMemberships: many(projectMembers),
+  taskAssignments: many(taskAssignees),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -184,7 +196,7 @@ export const projectMembersRelations = relations(projectMembers, ({ one }) => ({
   }),
 }));
 
-export const tasksRelations = relations(tasks, ({ one }) => ({
+export const tasksRelations = relations(tasks, ({ one, many }) => ({
   project: one(projects, {
     fields: [tasks.projectId],
     references: [projects.id],
@@ -197,6 +209,7 @@ export const tasksRelations = relations(tasks, ({ one }) => ({
     fields: [tasks.createdById],
     references: [users.id],
   }),
+  assignees: many(taskAssignees),
 }));
 
 export const invitationsRelations = relations(invitations, ({ one }) => ({
@@ -237,6 +250,17 @@ export const recordingsRelations = relations(recordings, ({ one }) => ({
 export const announcementsRelations = relations(announcements, ({ one }) => ({
   createdBy: one(users, {
     fields: [announcements.createdById],
+    references: [users.id],
+  }),
+}));
+
+export const taskAssigneesRelations = relations(taskAssignees, ({ one }) => ({
+  task: one(tasks, {
+    fields: [taskAssignees.taskId],
+    references: [tasks.id],
+  }),
+  user: one(users, {
+    fields: [taskAssignees.userId],
     references: [users.id],
   }),
 }));
@@ -296,6 +320,11 @@ export const insertProjectMemberSchema = createInsertSchema(projectMembers).omit
   addedAt: true,
 });
 
+export const insertTaskAssigneeSchema = createInsertSchema(taskAssignees).omit({
+  id: true,
+  addedAt: true,
+});
+
 export const updateUserSchema = z.object({
   username: z.string().min(3).optional(),
   email: z.string().email().optional().nullable(),
@@ -324,3 +353,5 @@ export type InsertAnnouncement = z.infer<typeof insertAnnouncementSchema>;
 export type Announcement = typeof announcements.$inferSelect;
 export type InsertProjectMember = z.infer<typeof insertProjectMemberSchema>;
 export type ProjectMember = typeof projectMembers.$inferSelect;
+export type InsertTaskAssignee = z.infer<typeof insertTaskAssigneeSchema>;
+export type TaskAssignee = typeof taskAssignees.$inferSelect;
