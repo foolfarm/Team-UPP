@@ -24,6 +24,21 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Rate limiting for AI text rewriting (per user)
+const aiRewriteLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 10, // max 10 requests per minute per user
+  keyGenerator: (req: any) => req.user?.id ?? req.ip, // Use user ID, fallback to IP
+  handler: (req: any, res) => {
+    console.warn(`[AI Rate Limit] User ${req.user?.id || 'unknown'} exceeded AI rewrite limit at ${new Date().toISOString()}`);
+    res.status(429).json({ 
+      message: "Troppe richieste. Attendere un momento prima di riprovare." 
+    });
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Configure multer for audio file uploads
 const upload = multer({
   dest: "/tmp/uploads/",
@@ -1821,6 +1836,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting recording:", error);
       res.status(500).json({ message: "Failed to delete recording" });
+    }
+  });
+
+  // AI TEXT REWRITING
+  // POST rewrite text using AI (authenticated users, rate limited)
+  app.post('/api/ai/rewrite-text', isAuthenticated, aiRewriteLimiter, async (req: any, res) => {
+    try {
+      // Check if OpenAI is configured
+      if (!process.env.OPENAI_API_KEY) {
+        return res.status(503).json({ 
+          message: "AI feature is not available. OpenAI API key is not configured in deployment secrets." 
+        });
+      }
+
+      const { text } = req.body;
+
+      // Validate input
+      if (!text || typeof text !== 'string') {
+        return res.status(400).json({ message: "Text is required" });
+      }
+
+      if (text.trim().length < 3) {
+        return res.status(400).json({ message: "Text is too short to rewrite" });
+      }
+
+      if (text.length > 2000) {
+        return res.status(400).json({ message: "Text is too long. Maximum 2000 characters." });
+      }
+
+      // Import rewriteText dynamically to prevent crash if OPENAI_API_KEY is not set
+      const { rewriteText } = await import('./openai');
+      
+      // Call OpenAI to rewrite the text
+      const improvedText = await rewriteText(text);
+      
+      res.json({ improvedText });
+    } catch (error) {
+      console.error("Error rewriting text:", error);
+      const err = error as Error;
+      res.status(500).json({ 
+        message: err.message.includes('API key') 
+          ? "OpenAI API configuration error" 
+          : "Failed to rewrite text. Please try again." 
+      });
     }
   });
 
