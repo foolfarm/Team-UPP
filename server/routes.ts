@@ -910,7 +910,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
-      const userId = req.user.id;
       
       const existingTask = await db.query.tasks.findFirst({
         where: eq(tasks.id, id),
@@ -918,14 +917,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!existingTask) {
         return res.status(404).json({ message: "Task not found" });
-      }
-      
-      const currentUser = await db.query.users.findFirst({
-        where: eq(users.id, userId),
-      });
-      
-      if (!currentUser?.isAdmin && existingTask.createdById !== userId) {
-        return res.status(403).json({ message: "You can only edit your own tasks" });
       }
       
       const payload = {
@@ -1022,7 +1013,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
-      const userId = req.user.id;
       
       const existingTask = await db.query.tasks.findFirst({
         where: eq(tasks.id, id),
@@ -1030,14 +1020,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!existingTask) {
         return res.status(404).json({ message: "Task not found" });
-      }
-      
-      const currentUser = await db.query.users.findFirst({
-        where: eq(users.id, userId),
-      });
-      
-      if (!currentUser?.isAdmin && existingTask.createdById !== userId) {
-        return res.status(403).json({ message: "You can only delete your own tasks" });
       }
       
       await storage.deleteTask(id);
@@ -1321,7 +1303,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put('/api/events/:id', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
-      const userId = req.user.id;
       
       // Check if event exists and get current event
       const existingEvent = await db.query.events.findFirst({
@@ -1330,15 +1311,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!existingEvent) {
         return res.status(404).json({ message: "Event not found" });
-      }
-      
-      // Check if user is admin or event creator
-      const currentUser = await db.query.users.findFirst({
-        where: eq(users.id, userId),
-      });
-      
-      if (!currentUser?.isAdmin && existingEvent.createdById !== userId) {
-        return res.status(403).json({ message: "You can only edit your own events" });
       }
       
       const data = insertEventSchema.partial().parse(req.body);
@@ -1358,7 +1330,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/events/:id', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
-      const userId = req.user.id;
       
       // Check if event exists and get current event
       const existingEvent = await db.query.events.findFirst({
@@ -1367,15 +1338,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!existingEvent) {
         return res.status(404).json({ message: "Event not found" });
-      }
-      
-      // Check if user is admin or event creator
-      const currentUser = await db.query.users.findFirst({
-        where: eq(users.id, userId),
-      });
-      
-      if (!currentUser?.isAdmin && existingEvent.createdById !== userId) {
-        return res.status(403).json({ message: "You can only delete your own events" });
       }
       
       await db.delete(events).where(eq(events.id, id));
