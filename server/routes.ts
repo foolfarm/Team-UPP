@@ -5,7 +5,7 @@ import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
 import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
 import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests } from "@shared/schema";
-import { eq, and, gte, lte } from "drizzle-orm";
+import { eq, and, gte, lte, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
 import bcrypt from "bcrypt";
@@ -584,6 +584,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/projects/completed', isAuthenticated, async (req, res) => {
+    try {
+      const completedProjects = await db.query.projects.findMany({
+        where: and(
+          eq(projects.completed, true),
+          sql`${projects.completedAt} IS NOT NULL`,
+          sql`${projects.confirmedCompletedAt} IS NULL`
+        ),
+        with: {
+          tasks: true,
+          createdBy: true,
+          members: {
+            with: {
+              user: true,
+            },
+          },
+        },
+        orderBy: (projects, { asc }) => [asc(projects.completedAt)],
+      });
+
+      res.json(completedProjects);
+    } catch (error) {
+      console.error("Error fetching completed projects:", error);
+      res.status(500).json({ message: "Failed to fetch completed projects" });
+    }
+  });
+
+  app.patch('/api/projects/:id/confirm-completion', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const project = await db.query.projects.findFirst({
+        where: eq(projects.id, id),
+      });
+
+      if (!project) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
+      const updatedProject = await db.update(projects)
+        .set({ confirmedCompletedAt: new Date(), updatedAt: new Date() })
+        .where(eq(projects.id, id))
+        .returning();
+
+      res.json(updatedProject[0]);
+    } catch (error) {
+      console.error("Error confirming project completion:", error);
+      res.status(500).json({ message: "Failed to confirm project completion" });
+    }
+  });
+
   app.get('/api/projects/:id', isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;
@@ -635,16 +686,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/projects/:id', isAuthenticated, async (req, res) => {
     try {
       const { id } = req.params;
+      
+      // Get existing project to check completion status
+      const existingProject = await db.query.projects.findFirst({
+        where: eq(projects.id, id),
+      });
+
+      if (!existingProject) {
+        return res.status(404).json({ message: "Project not found" });
+      }
+
       const payload = {
         ...req.body,
         deadline: req.body.deadline ? new Date(req.body.deadline) : undefined,
       };
-      const data = insertProjectSchema.partial().parse(payload);
-      const project = await storage.updateProject(id, data);
-      
-      if (!project) {
-        return res.status(404).json({ message: "Project not found" });
+      let data = insertProjectSchema.partial().parse(payload);
+
+      // Set completedAt when project is marked as completed
+      if (data.completed === true && !existingProject.completed) {
+        data.completedAt = new Date();
+      } else if (data.completed === false && existingProject.completed) {
+        // Clear completedAt and confirmedCompletedAt if project is uncompleted
+        data.completedAt = null;
+        data.confirmedCompletedAt = null;
       }
+
+      const project = await storage.updateProject(id, data);
 
       res.json(project);
     } catch (error) {
@@ -960,6 +1027,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/tasks/completed', isAuthenticated, async (req, res) => {
+    try {
+      const completedTasks = await db.query.tasks.findMany({
+        where: and(
+          eq(tasks.completed, true),
+          sql`${tasks.completedAt} IS NOT NULL`,
+          sql`${tasks.confirmedCompletedAt} IS NULL`
+        ),
+        with: {
+          project: true,
+          assignedTo: true,
+          createdBy: true,
+          assignees: {
+            with: {
+              user: true,
+            },
+          },
+        },
+        orderBy: (tasks, { asc }) => [asc(tasks.completedAt)],
+      });
+
+      res.json(completedTasks);
+    } catch (error) {
+      console.error("Error fetching completed tasks:", error);
+      res.status(500).json({ message: "Failed to fetch completed tasks" });
+    }
+  });
+
+  app.patch('/api/tasks/:id/confirm-completion', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      const task = await db.query.tasks.findFirst({
+        where: eq(tasks.id, id),
+      });
+
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      const updatedTask = await db.update(tasks)
+        .set({ confirmedCompletedAt: new Date(), updatedAt: new Date() })
+        .where(eq(tasks.id, id))
+        .returning();
+
+      res.json(updatedTask[0]);
+    } catch (error) {
+      console.error("Error confirming task completion:", error);
+      res.status(500).json({ message: "Failed to confirm task completion" });
+    }
+  });
+
   app.post('/api/tasks', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
@@ -1102,6 +1221,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             ...taskData,
             assignedToId: assigneeIds.length > 0 ? assigneeIds[0] : null,
           };
+        }
+
+        // Set completedAt when task is marked as completed
+        if (finalTaskData.completed === true && !existingTask.completed) {
+          finalTaskData.completedAt = new Date();
+        } else if (finalTaskData.completed === false && existingTask.completed) {
+          // Clear completedAt if task is uncompleted
+          finalTaskData.completedAt = null;
         }
 
         // Update task directly in transaction (not via storage)

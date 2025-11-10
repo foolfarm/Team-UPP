@@ -34,6 +34,7 @@ import { format } from "date-fns";
 const projectFormSchema = insertProjectSchema.extend({
   deadline: z.string().optional(),
   memberIds: z.array(z.string()).optional(),
+  completed: z.boolean().optional(),
 }).omit({ createdById: true });
 
 type ProjectFormData = z.infer<typeof projectFormSchema>;
@@ -56,6 +57,7 @@ export function EditProjectDialog({ open, onOpenChange, project }: EditProjectDi
       description: project.description || "",
       deadline: project.deadline ? format(new Date(project.deadline), "yyyy-MM-dd") : "",
       memberIds: project.members?.map(m => m.user.id) || [],
+      completed: project.completed || false,
     },
   });
 
@@ -71,6 +73,7 @@ export function EditProjectDialog({ open, onOpenChange, project }: EditProjectDi
       description: project.description || "",
       deadline: project.deadline ? format(new Date(project.deadline), "yyyy-MM-dd") : "",
       memberIds: project.members?.map(m => m.user.id) || [],
+      completed: project.completed || false,
     });
   }, [project, form]);
 
@@ -81,6 +84,7 @@ export function EditProjectDialog({ open, onOpenChange, project }: EditProjectDi
         title: data.title,
         description: data.description,
         deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
+        completed: data.completed,
       };
       await apiRequest("PATCH", `/api/projects/${project.id}`, projectPayload);
       
@@ -200,6 +204,30 @@ export function EditProjectDialog({ open, onOpenChange, project }: EditProjectDi
                     />
                   </FormControl>
                   <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="completed"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border border-border p-4">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      data-testid="checkbox-project-completed"
+                    />
+                  </FormControl>
+                  <div className="space-y-1 leading-none">
+                    <FormLabel className="cursor-pointer">
+                      Progetto Completato
+                    </FormLabel>
+                    <FormDescription>
+                      Marca questo progetto come completato. Un admin dovrà confermare il completamento.
+                    </FormDescription>
+                  </div>
                 </FormItem>
               )}
             />

@@ -7,6 +7,7 @@ Key capabilities include:
 - **Hierarchical Task Numbering**: Tasks have a project-based identifier (e.g., "Fasteer-task 1") and a global progressive number (e.g., "#001").
 - **Project & Task Management**: Admins can create, edit, and delete projects, while regular users submit project opening requests for admin approval. Projects support multi-user assignment. All authenticated users can democratically edit project tasks.
 - **Democratic Events Management**: Dedicated events page where all authenticated users can create, edit, and delete events. Features event registration, Google Calendar integration, and participant tracking. Events display with recurrence support and visual indicators for past events.
+- **Completion Confirmation System**: Democratic completion workflow where any authenticated user can mark tasks and projects as completed, followed by admin-only confirmation via sidebar thumbs-up buttons. Sidebar sections "Task Completati" and "Progetti Completati" display completed items awaiting admin confirmation. Timestamps track both completion (`completedAt`) and admin confirmation (`confirmedCompletedAt`).
 - **Admin Completed Tasks Dashboard**: An admin-only page to view and export completed tasks.
 - **Google Calendar Integration**: One-click "Add to Google Calendar" for tasks and events.
 - **AI-Powered Meeting Recordings**: All authenticated users can record meetings with automatic transcription and AI-generated summaries. RecordingButton is visible to all users on the billboard page.
@@ -38,7 +39,7 @@ Preferred communication style: Simple, everyday language.
 - **Data Layer**: Drizzle ORM with `IStorage` abstraction. Schema definitions and Zod schemas for validation.
 
 ### Database Schema
-- **Core Tables**: `sessions`, `users` (with `accessCode` and `dailyRate`), `projects`, `projectMembers`, `tasks` (with `taskNumber` and `projectTaskNumber`), `invitations`, `events`, `registrations`, `recordings`, `announcements`, `projectRequests`, and `absences`.
+- **Core Tables**: `sessions`, `users` (with `accessCode` and `dailyRate`), `projects` (with `completed`, `completedAt`, `confirmedCompletedAt`), `projectMembers`, `tasks` (with `taskNumber`, `projectTaskNumber`, `completed`, `completedAt`, `confirmedCompletedAt`), `invitations`, `events`, `registrations`, `recordings`, `announcements`, `projectRequests`, and `absences`.
 - **Relationships**: Extensive use of foreign keys with cascade deletes for maintaining data integrity.
 - **Configuration**: PostgreSQL via Neon serverless driver, Drizzle Kit for migrations.
 
