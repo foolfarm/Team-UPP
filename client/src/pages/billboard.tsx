@@ -380,15 +380,15 @@ export default function Billboard() {
         </div>
       )}
 
-      <div className="mx-auto max-w-[1800px] px-12 py-12 flex gap-8">
-        <main className="flex-1 min-w-0">
+      <div className="mx-auto max-w-[1800px] px-4 py-6 md:px-8 md:py-8 lg:px-12 lg:py-12 flex flex-col lg:flex-row gap-6 lg:gap-8">
+        <main className="flex-1 min-w-0 w-full lg:w-auto">
           {/* Toolbar */}
-          <div className="flex items-center justify-between mb-12 bg-gradient-to-r from-[#111111] to-[#0d0d0d] rounded-3xl p-6 border border-white/[0.08] shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
-          <div className="flex items-center gap-6">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 md:gap-6 mb-8 md:mb-12 bg-gradient-to-r from-[#111111] to-[#0d0d0d] rounded-2xl md:rounded-3xl p-4 md:p-6 border border-white/[0.08] shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
             <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold text-white/70 uppercase tracking-wider">Vista:</span>
+              <span className="text-xs md:text-sm font-semibold text-white/70 uppercase tracking-wider whitespace-nowrap">Vista:</span>
               <Select value={groupBy} onValueChange={(value) => setGroupBy(value as GroupBy)}>
-                <SelectTrigger className="w-48 h-12 bg-white/5 border-white/10 rounded-xl text-white/90 font-medium hover:bg-white/10 transition-colors" data-testid="select-group-by">
+                <SelectTrigger className="w-full sm:w-48 h-10 md:h-12 bg-white/5 border-white/10 rounded-lg md:rounded-xl text-white/90 font-medium hover:bg-white/10 transition-colors" data-testid="select-group-by">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-[#1a1a1a] border-white/10">
@@ -405,13 +405,13 @@ export default function Billboard() {
               size="default"
               onClick={() => setShowCompleted(!showCompleted)}
               data-testid="button-toggle-completed"
-              className="h-12 px-6 rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-white/90 font-medium transition-all"
+              className="h-10 md:h-12 px-4 md:px-6 rounded-lg md:rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-white/90 font-medium transition-all text-sm md:text-base"
             >
               {showCompleted ? "✓ Mostra completati" : "Mostra completati"}
             </Button>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-4">
             {user && (
               <>
                 <CreateTaskDialog 
@@ -430,18 +430,18 @@ export default function Billboard() {
                 <Button 
                   onClick={() => setShowCreateProjectDialog(true)}
                   data-testid="button-create-project-header"
-                  className="h-12 px-8 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white/90 font-semibold transition-all"
+                  className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white/90 font-semibold transition-all text-sm md:text-base"
                 >
-                  <Plus className="w-5 h-5 mr-2" />
-                  Crea Progetto
+                  <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
+                  <span className="hidden sm:inline">Crea</span> Progetto
                 </Button>
                 <Button 
                   onClick={() => setShowCreateTaskDialog(true)}
                   data-testid="button-create-task-header"
-                  className="h-12 px-8 rounded-xl bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white font-semibold shadow-[0_4px_12px_rgba(10,132,255,0.4)] transition-all"
+                  className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white font-semibold shadow-[0_4px_12px_rgba(10,132,255,0.4)] transition-all text-sm md:text-base"
                 >
-                  <Plus className="w-5 h-5 mr-2" />
-                  Crea Task
+                  <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
+                  <span className="hidden sm:inline">Crea</span> Task
                 </Button>
               </>
             )}
@@ -451,9 +451,9 @@ export default function Billboard() {
                 <AdminEventsDialog />
                 <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
                   <DialogTrigger asChild>
-                    <Button variant="outline" size="default" className="h-12 px-6 rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-white/90" data-testid="button-admin-invites">
-                      <Plus className="w-5 h-5 mr-2" />
-                      Gestisci Inviti
+                    <Button variant="outline" size="default" className="h-10 md:h-12 px-4 md:px-6 rounded-lg md:rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-white/90 text-sm md:text-base" data-testid="button-admin-invites">
+                      <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
+                      <span className="hidden sm:inline">Gestisci </span>Inviti
                     </Button>
                   </DialogTrigger>
                 <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
@@ -849,8 +849,8 @@ export default function Billboard() {
         </main>
 
         {/* Announcements Panel */}
-        <aside className="w-96 flex-shrink-0">
-          <div className="sticky top-6">
+        <aside className="w-full lg:w-96 flex-shrink-0">
+          <div className="lg:sticky lg:top-6">
             <AnnouncementsPanel isAdmin={user?.isAdmin || false} />
           </div>
         </aside>
