@@ -29,9 +29,10 @@ export function useAuth() {
     mutationFn: async () => {
       await apiRequest("POST", "/api/auth/logout", undefined);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.setQueryData(["/api/auth/session"], null);
-      setLocation("/");
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/session"] });
+      setLocation("/login");
     },
   });
 
