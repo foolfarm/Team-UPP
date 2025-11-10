@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -12,6 +12,7 @@ import { Plus, FolderKanban, Calendar, Users } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
+import { CreateProjectDialog } from "@/components/create-project-dialog";
 import type { Project, Task, User, ProjectMember } from "@shared/schema";
 
 type ProjectWithDetails = Project & {
@@ -23,6 +24,7 @@ type ProjectWithDetails = Project & {
 export default function Projects() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -55,12 +57,10 @@ export default function Projects() {
             <h1 className="text-2xl md:text-3xl font-bold">Tutti i Progetti</h1>
             <p className="text-muted-foreground mt-1">Gestisci tutti i progetti del team</p>
           </div>
-          <Link href="/projects/new">
-            <Button data-testid="button-new-project">
-              <Plus className="w-4 h-4 mr-2" />
-              Nuovo Progetto
-            </Button>
-          </Link>
+          <Button onClick={() => setIsCreateDialogOpen(true)} data-testid="button-new-project">
+            <Plus className="w-4 h-4 mr-2" />
+            Nuovo Progetto
+          </Button>
         </div>
 
         {isLoading ? (
@@ -165,17 +165,20 @@ export default function Projects() {
                 <p className="text-muted-foreground mb-6">
                   Inizia creando il tuo primo progetto
                 </p>
-                <Link href="/projects/new">
-                  <Button data-testid="button-create-first-project">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Crea Progetto
-                  </Button>
-                </Link>
+                <Button onClick={() => setIsCreateDialogOpen(true)} data-testid="button-create-first-project">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Crea Progetto
+                </Button>
               </div>
             </CardContent>
           </Card>
         )}
       </div>
+
+      <CreateProjectDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+      />
     </div>
   );
 }
