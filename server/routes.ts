@@ -761,6 +761,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // GET upcoming tasks (tasks with deadlines in the future, not completed, ordered by deadline)
+  app.get('/api/tasks/upcoming', isAuthenticated, async (req, res) => {
+    try {
+      const now = new Date();
+      const thirtyDaysFromNow = new Date();
+      thirtyDaysFromNow.setDate(now.getDate() + 30);
+
+      const upcomingTasks = await db.query.tasks.findMany({
+        where: and(
+          eq(tasks.completed, false),
+          gte(tasks.deadline, now),
+          lte(tasks.deadline, thirtyDaysFromNow)
+        ),
+        with: {
+          project: true,
+          assignedTo: true,
+          createdBy: true,
+          assignees: {
+            with: {
+              user: true,
+            },
+          },
+        },
+        orderBy: (tasks, { asc }) => [asc(tasks.deadline)],
+      });
+
+      res.json(upcomingTasks);
+    } catch (error) {
+      console.error("Error fetching upcoming tasks:", error);
+      res.status(500).json({ message: "Failed to fetch upcoming tasks" });
+    }
+  });
+
   app.post('/api/tasks', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
