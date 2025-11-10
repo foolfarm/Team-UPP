@@ -904,7 +904,7 @@ export default function Billboard() {
               <Calendar className="w-6 h-6 text-primary" />
               Registrazioni Riunioni
             </h2>
-            {user?.isAdmin && <RecordingButton />}
+            <RecordingButton />
           </div>
           <RecordingsSection isAdmin={user?.isAdmin || false} />
         </section>

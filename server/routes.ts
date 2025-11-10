@@ -1563,8 +1563,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // POST new recording (admin only) - upload and process audio
-  app.post('/api/recordings', isAuthenticated, isAdmin, upload.single('audio'), async (req: any, res) => {
+  // POST new recording (authenticated users) - upload and process audio
+  app.post('/api/recordings', isAuthenticated, upload.single('audio'), async (req: any, res) => {
     const audioFile = req.file;
     
     try {

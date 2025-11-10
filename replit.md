@@ -8,7 +8,7 @@ Key capabilities include:
 - **Project & Task Management**: Admins can create projects, while regular users submit project opening requests for admin approval. Projects support multi-user assignment.
 - **Admin Completed Tasks Dashboard**: An admin-only page to view and export completed tasks.
 - **Google Calendar Integration**: One-click "Add to Google Calendar" for tasks and events.
-- **AI-Powered Meeting Recordings**: Admins can record meetings with automatic transcription and AI-generated summaries, viewable by all authenticated users.
+- **AI-Powered Meeting Recordings**: All authenticated users can record meetings with automatic transcription and AI-generated summaries. RecordingButton is visible to all users on the billboard page.
 - **Admin Announcements Panel**: Post-it style announcements for admins to create, pin, and delete.
 - **Invited Users as Assignees**: Tasks can be pre-assigned to invited users before registration.
 - **Task Deadline Alerts**: Automated pop-up alerts for upcoming task deadlines.
@@ -32,8 +32,8 @@ Preferred communication style: Simple, everyday language.
 
 ### Backend Architecture
 - **Technology Stack**: Node.js with Express.js, TypeScript, Drizzle ORM for PostgreSQL, Neon serverless driver, Passport-local for authentication.
-- **API Design**: RESTful API under `/api/*` with session-based authentication. CRUD operations for core entities. Middleware for logging and JSON parsing. Public endpoints for events, authenticated endpoints for user-specific actions, and admin-only endpoints for management tasks (e.g., analytics, user management, project request approval, recording management, announcements).
-- **Authentication & Authorization**: Passport-local with bcrypt (cost 12), `express-session` with `connect-pg-simple`. Implements `isAuthenticated` and `isAdmin` middleware. Features an invitation system with 4-digit access codes for onboarding and IP-based login lockout protection. A democratic permission model allows all authenticated users to create, edit, and delete any task, project, or event, while admin-exclusive features include user management, invitation generation, analytics, announcements, and meeting recordings creation.
+- **API Design**: RESTful API under `/api/*` with session-based authentication. CRUD operations for core entities. Middleware for logging and JSON parsing. Public endpoints for events, authenticated endpoints for user-specific actions (including meeting recording creation/viewing), and admin-only endpoints for management tasks (e.g., analytics, user management, project request approval, announcements).
+- **Authentication & Authorization**: Passport-local with bcrypt (cost 12), `express-session` with `connect-pg-simple`. Implements `isAuthenticated` and `isAdmin` middleware. Features an invitation system with 4-digit access codes for onboarding and IP-based login lockout protection. A democratic permission model allows all authenticated users to create, edit, and delete any task, project, or event, and to record/view meeting recordings. Admin-exclusive features include user management, invitation generation, analytics, and announcements.
 - **Data Layer**: Drizzle ORM with `IStorage` abstraction. Schema definitions and Zod schemas for validation.
 
 ### Database Schema
