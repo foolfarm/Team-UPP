@@ -2,9 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
-import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees } from "@shared/schema";
+import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests } from "@shared/schema";
 import { eq, and, gte, lte } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
@@ -705,6 +705,142 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error removing project member:", error);
       res.status(500).json({ message: "Failed to remove project member" });
+    }
+  });
+
+  // Project Requests routes
+  app.get('/api/project-requests', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const isAdmin = req.user.isAdmin;
+
+      // Admins see all pending requests, users see only their own
+      const requests = await db.query.projectRequests.findMany({
+        where: isAdmin ? eq(projectRequests.status, 'pending') : eq(projectRequests.requestedById, userId),
+        with: {
+          requestedBy: true,
+          approvedBy: true,
+          project: true,
+        },
+        orderBy: (projectRequests, { desc }) => [desc(projectRequests.createdAt)],
+      });
+
+      res.json(requests);
+    } catch (error) {
+      console.error("Error fetching project requests:", error);
+      res.status(500).json({ message: "Failed to fetch project requests" });
+    }
+  });
+
+  app.post('/api/project-requests', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const parsedData = insertProjectRequestSchema.parse(req.body);
+
+      const request = await db.insert(projectRequests).values({
+        ...parsedData,
+        requestedById: userId,
+      }).returning();
+      res.json(request[0]);
+    } catch (error) {
+      console.error("Error creating project request:", error);
+      res.status(400).json({ message: "Failed to create project request" });
+    }
+  });
+
+  app.patch('/api/project-requests/:id/approve', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.id;
+      const { projectTitle, projectDescription, projectDeadline, memberIds } = req.body;
+
+      // Get the request
+      const request = await db.query.projectRequests.findFirst({
+        where: eq(projectRequests.id, id),
+      });
+
+      if (!request) {
+        return res.status(404).json({ message: "Project request not found" });
+      }
+
+      if (request.status !== 'pending') {
+        return res.status(400).json({ message: "Request has already been processed" });
+      }
+
+      // Create the project in a transaction
+      const result = await db.transaction(async (tx) => {
+        // Create the project
+        const projectData = insertProjectSchema.parse({
+          title: projectTitle || request.projectName,
+          description: projectDescription || request.description,
+          deadline: projectDeadline ? new Date(projectDeadline) : null,
+          createdById: userId,
+        });
+
+        const [project] = await tx.insert(projects).values(projectData).returning();
+
+        // Add members if any were selected
+        if (memberIds && memberIds.length > 0) {
+          for (const memberId of memberIds) {
+            await tx.insert(projectMembers)
+              .values({ projectId: project.id, userId: memberId })
+              .onConflictDoNothing();
+          }
+        }
+
+        // Update the request status
+        const [updatedRequest] = await tx.update(projectRequests)
+          .set({
+            status: 'approved',
+            approvedById: userId,
+            approvedAt: new Date(),
+            projectId: project.id,
+          })
+          .where(eq(projectRequests.id, id))
+          .returning();
+
+        return { project, request: updatedRequest };
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error approving project request:", error);
+      res.status(500).json({ message: "Failed to approve project request" });
+    }
+  });
+
+  app.patch('/api/project-requests/:id/reject', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user.id;
+      const { notes } = req.body;
+
+      const request = await db.query.projectRequests.findFirst({
+        where: eq(projectRequests.id, id),
+      });
+
+      if (!request) {
+        return res.status(404).json({ message: "Project request not found" });
+      }
+
+      if (request.status !== 'pending') {
+        return res.status(400).json({ message: "Request has already been processed" });
+      }
+
+      const [updatedRequest] = await db.update(projectRequests)
+        .set({
+          status: 'rejected',
+          approvedById: userId,
+          approvedAt: new Date(),
+          notes: notes || null,
+        })
+        .where(eq(projectRequests.id, id))
+        .returning();
+
+      res.json(updatedRequest);
+    } catch (error) {
+      console.error("Error rejecting project request:", error);
+      res.status(500).json({ message: "Failed to reject project request" });
     }
   });
 
