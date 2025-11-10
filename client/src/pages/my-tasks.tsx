@@ -230,9 +230,9 @@ export default function MyTasks() {
           </div>
         ) : (
           <Card>
-            <CardContent className="p-12">
+            <CardContent className="p-6 md:p-12">
               <div className="text-center">
-                <CheckCircle2 className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
+                <CheckCircle2 className="w-12 h-12 md:w-16 md:h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
                 <h3 className="text-lg font-semibold mb-2">Nessun task assegnato</h3>
                 <p className="text-muted-foreground">
                   Non hai task assegnati al momento
