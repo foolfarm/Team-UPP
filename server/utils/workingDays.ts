@@ -1,5 +1,5 @@
 import Holidays from 'date-holidays';
-import { eachDayOfInterval, isWeekend, parseISO, startOfDay, endOfDay } from 'date-fns';
+import { eachDayOfInterval, isWeekend, parseISO, startOfDay, endOfDay, format } from 'date-fns';
 
 // Initialize Italian holidays calendar
 const hd = new Holidays('IT');
@@ -22,7 +22,8 @@ function getItalianHolidays(year: number): Set<string> {
   for (const holiday of holidays) {
     if (holiday.type === 'public') {
       const date = holiday.start;
-      const dateStr = date.toISOString().split('T')[0];
+      // Use local date format to match Italian timezone (avoid UTC conversion)
+      const dateStr = format(date, 'yyyy-MM-dd');
       holidayDates.add(dateStr);
     }
   }
@@ -43,7 +44,8 @@ function isWorkingDay(date: Date): boolean {
   // Check if Italian holiday
   const year = date.getFullYear();
   const holidays = getItalianHolidays(year);
-  const dateStr = date.toISOString().split('T')[0];
+  // Use local date format to match Italian timezone (avoid UTC conversion)
+  const dateStr = format(date, 'yyyy-MM-dd');
 
   return !holidays.has(dateStr);
 }
