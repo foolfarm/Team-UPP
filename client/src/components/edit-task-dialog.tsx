@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -41,15 +42,26 @@ type Task = {
   priority: string | null;
   deadline: Date | null;
   projectId: string;
-  assignedToId: string | null;
+  assignedToId: string | null; // Legacy field for backward compatibility
   createdById: string;
+  assignees?: Array<{
+    id: string;
+    taskId: string;
+    userId: string;
+    user: {
+      id: string;
+      firstName: string | null;
+      lastName: string | null;
+    };
+  }>;
 };
 
 const taskFormSchema = insertTaskSchema.extend({
   status: z.enum(["pending", "in_progress", "completed"]),
   priority: z.enum(["low", "medium", "high"]),
   deadline: z.string().optional(),
-});
+  assigneeIds: z.array(z.string()).optional(),
+}).omit({ assignedToId: true });
 
 type TaskFormData = z.infer<typeof taskFormSchema>;
 
@@ -79,7 +91,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       title: task.title,
       description: task.description || "",
       projectId: task.projectId,
-      assignedToId: task.assignedToId || "",
+      assigneeIds: task.assignees?.map(a => a.userId) || [],
       deadline: task.deadline ? new Date(task.deadline).toISOString().split('T')[0] : "",
       status: task.status as "pending" | "in_progress" | "completed",
       priority: (task.priority as "low" | "medium" | "high") || "medium",
@@ -87,7 +99,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       title: "",
       description: "",
       projectId: "",
-      assignedToId: "",
+      assigneeIds: [],
       deadline: "",
       status: "pending",
       priority: "medium",
@@ -99,7 +111,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       if (!task) return;
       const payload = {
         ...data,
-        assignedToId: data.assignedToId || null,
+        assigneeIds: data.assigneeIds || [],
         deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
       };
       return await apiRequest("PATCH", `/api/tasks/${task.id}`, payload);
@@ -280,27 +292,45 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
 
             <FormField
               control={form.control}
-              name="assignedToId"
-              render={({ field }) => (
+              name="assigneeIds"
+              render={() => (
                 <FormItem>
                   <FormLabel>Assegna a (opzionale)</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value || undefined}
-                  >
-                    <FormControl>
-                      <SelectTrigger data-testid="select-edit-assignee">
-                        <SelectValue placeholder="Seleziona un membro del team" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {users?.map((user) => (
-                        <SelectItem key={user.id} value={user.id}>
-                          {user.firstName} {user.lastName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="space-y-3 border rounded-md p-4 max-h-60 overflow-y-auto">
+                    {users?.map((user) => (
+                      <FormField
+                        key={user.id}
+                        control={form.control}
+                        name="assigneeIds"
+                        render={({ field }) => {
+                          return (
+                            <FormItem
+                              key={user.id}
+                              className="flex flex-row items-center space-x-3 space-y-0"
+                            >
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value?.includes(user.id)}
+                                  onCheckedChange={(checked) => {
+                                    const currentValue = field.value || [];
+                                    if (checked) {
+                                      field.onChange([...currentValue, user.id]);
+                                    } else {
+                                      field.onChange(currentValue.filter((id) => id !== user.id));
+                                    }
+                                  }}
+                                  data-testid={`checkbox-edit-assignee-${user.id}`}
+                                />
+                              </FormControl>
+                              <FormLabel className="text-sm font-normal cursor-pointer">
+                                {user.firstName} {user.lastName}
+                              </FormLabel>
+                            </FormItem>
+                          );
+                        }}
+                      />
+                    ))}
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -53,7 +54,8 @@ const createTaskFormSchema = (hasProjectId: boolean) => insertTaskSchema.extend(
   deadline: z.string().optional(),
   projectSelection: hasProjectId ? z.string().optional() : z.string().min(1, "Il progetto è obbligatorio"),
   newProjectName: z.string().optional(),
-}).omit({ completed: true, projectId: true }).refine(
+  assigneeIds: z.array(z.string()).optional(),
+}).omit({ completed: true, projectId: true, assignedToId: true }).refine(
   (data) => {
     if (data.projectSelection === "__new__") {
       return !!data.newProjectName && data.newProjectName.trim().length > 0;
@@ -95,7 +97,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
       description: "",
       projectSelection: projectId || "",
       newProjectName: "",
-      assignedToId: "",
+      assigneeIds: [],
       deadline: "",
       status: "pending",
       priority: "medium",
@@ -126,7 +128,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
         title: data.title,
         description: data.description,
         projectId: targetProjectId,
-        assignedToId: data.assignedToId || null,
+        assigneeIds: data.assigneeIds || [],
         // Append T00:00:00Z to ensure date is stored at midnight UTC
         // This prevents timezone-related date shifts (e.g., selecting Nov 15 shows Nov 14 in UTC-5)
         deadline: data.deadline ? `${data.deadline}T00:00:00Z` : null,
@@ -150,7 +152,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
         description: "",
         projectSelection: projectId || "",
         newProjectName: "",
-        assignedToId: "",
+        assigneeIds: [],
         deadline: "",
         status: "pending",
         priority: "medium",
@@ -375,27 +377,45 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
 
             <FormField
               control={form.control}
-              name="assignedToId"
-              render={({ field }) => (
+              name="assigneeIds"
+              render={() => (
                 <FormItem>
                   <FormLabel>Assegna a (opzionale)</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value || undefined}
-                  >
-                    <FormControl>
-                      <SelectTrigger data-testid="select-assignee">
-                        <SelectValue placeholder="Seleziona un membro del team" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {users?.map((user) => (
-                        <SelectItem key={user.id} value={user.id}>
-                          {user.firstName} {user.lastName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="space-y-3 border rounded-md p-4 max-h-60 overflow-y-auto">
+                    {users?.map((user) => (
+                      <FormField
+                        key={user.id}
+                        control={form.control}
+                        name="assigneeIds"
+                        render={({ field }) => {
+                          return (
+                            <FormItem
+                              key={user.id}
+                              className="flex flex-row items-center space-x-3 space-y-0"
+                            >
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value?.includes(user.id)}
+                                  onCheckedChange={(checked) => {
+                                    const currentValue = field.value || [];
+                                    if (checked) {
+                                      field.onChange([...currentValue, user.id]);
+                                    } else {
+                                      field.onChange(currentValue.filter((id) => id !== user.id));
+                                    }
+                                  }}
+                                  data-testid={`checkbox-assignee-${user.id}`}
+                                />
+                              </FormControl>
+                              <FormLabel className="text-sm font-normal cursor-pointer">
+                                {user.firstName} {user.lastName}
+                              </FormLabel>
+                            </FormItem>
+                          );
+                        }}
+                      />
+                    ))}
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

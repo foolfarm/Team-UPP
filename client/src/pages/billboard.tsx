@@ -75,6 +75,18 @@ type TaskWithRelations = {
     lastName: string | null;
     profileImageUrl: string | null;
   };
+  assignees?: Array<{
+    id: string;
+    taskId: string;
+    userId: string;
+    user: {
+      id: string;
+      email: string;
+      firstName: string | null;
+      lastName: string | null;
+      profileImageUrl: string | null;
+    };
+  }>;
 };
 
 type Invitation = {
@@ -661,7 +673,7 @@ export default function Billboard() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {tasks.map((task) => {
                     const deadlineStatus = getDeadlineStatus(task.deadline);
-                    const assignee = task.assignedTo;
+                    const assignees = task.assignees || [];
                     const creator = task.createdBy;
                     const canEdit = user?.isAdmin || user?.id === task.createdBy.id;
                     
@@ -680,24 +692,46 @@ export default function Billboard() {
                         <CardHeader className="space-y-4 md:space-y-6 p-4 md:p-8">
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex items-center gap-4 flex-1 min-w-0">
-                              <Avatar className="h-12 w-12 border-2 border-white/10">
-                                <AvatarImage src={assignee?.profileImageUrl || creator.profileImageUrl || undefined} />
-                                <AvatarFallback className="text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
-                                  {assignee 
-                                    ? getInitials(assignee.firstName, assignee.lastName, assignee.email)
-                                    : getInitials(creator.firstName, creator.lastName, creator.email)
-                                  }
-                                </AvatarFallback>
-                              </Avatar>
+                              {/* Mostra avatar multipli degli assignees */}
+                              {assignees.length > 0 ? (
+                                <div className="flex items-center -space-x-2">
+                                  {assignees.slice(0, 3).map((assignee, index) => (
+                                    <Avatar
+                                      key={assignee.id}
+                                      className="h-12 w-12 border-2 border-[#1a1a1a]"
+                                      style={{ zIndex: 10 - index }}
+                                    >
+                                      <AvatarImage src={assignee.user.profileImageUrl || undefined} />
+                                      <AvatarFallback className="text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
+                                        {getInitials(assignee.user.firstName, assignee.user.lastName, assignee.user.email)}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                  ))}
+                                  {assignees.length > 3 && (
+                                    <div className="h-12 w-12 rounded-full bg-white/10 border-2 border-[#1a1a1a] flex items-center justify-center text-xs font-semibold text-white/70">
+                                      +{assignees.length - 3}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <Avatar className="h-12 w-12 border-2 border-white/10">
+                                  <AvatarImage src={creator.profileImageUrl || undefined} />
+                                  <AvatarFallback className="text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
+                                    {getInitials(creator.firstName, creator.lastName, creator.email)}
+                                  </AvatarFallback>
+                                </Avatar>
+                              )}
                               <div className="flex-1 min-w-0">
                                 <p className="text-base font-semibold truncate text-white/95">
-                                  {assignee 
-                                    ? getUserName(assignee.firstName || null, assignee.lastName || null, assignee.email)
-                                    : getUserName(creator.firstName || null, creator.lastName || null, creator.email)
+                                  {assignees.length > 0
+                                    ? assignees.length === 1
+                                      ? getUserName(assignees[0].user.firstName, assignees[0].user.lastName, assignees[0].user.email)
+                                      : `${assignees.length} membri assegnati`
+                                    : getUserName(creator.firstName, creator.lastName, creator.email)
                                   }
                                 </p>
                                 <p className="text-sm text-white/60 truncate mt-0.5">
-                                  {assignee ? "Assegnato" : "Autore"}
+                                  {assignees.length > 0 ? "Assegnato" : "Autore"}
                                 </p>
                               </div>
                             </div>

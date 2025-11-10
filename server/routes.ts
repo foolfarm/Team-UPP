@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
 import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks, invitations, events, registrations, recordings, announcements, projectMembers } from "@shared/schema";
+import { users, projects, tasks, invitations, events, registrations, recordings, announcements, projectMembers, taskAssignees } from "@shared/schema";
 import { eq, and, gte } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
@@ -715,6 +715,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           project: true,
           assignedTo: true,
           createdBy: true,
+          assignees: {
+            with: {
+              user: true,
+            },
+          },
         },
         orderBy: (tasks, { desc }) => [desc(tasks.createdAt)],
       });
@@ -728,13 +733,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/tasks/my', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const myTasks = await db.query.tasks.findMany({
-        where: eq(tasks.assignedToId, userId),
+      
+      // Get all tasks where user is in assignees
+      const myTaskAssignments = await db.query.taskAssignees.findMany({
+        where: eq(taskAssignees.userId, userId),
         with: {
-          project: true,
-          assignedTo: true,
+          task: {
+            with: {
+              project: true,
+              assignedTo: true,
+              createdBy: true,
+              assignees: {
+                with: {
+                  user: true,
+                },
+              },
+            },
+          },
         },
       });
+      
+      const myTasks = myTaskAssignments.map(assignment => assignment.task);
       res.json(myTasks);
     } catch (error) {
       console.error("Error fetching my tasks:", error);
@@ -747,14 +766,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.id;
       const payload = {
         ...req.body,
+        assigneeIds: req.body.assigneeIds || [],
         createdById: userId,
         deadline: req.body.deadline ? new Date(req.body.deadline) : null,
       };
-      const data = insertTaskSchema.parse(payload);
-      const task = await storage.createTask(data);
+      const validatedData = insertTaskSchema.parse(payload);
+      const { assigneeIds, ...taskData } = validatedData;
+      
+      // Set assignedToId to first assignee for backward compatibility
+      const finalTaskData: any = {
+        ...taskData,
+        assignedToId: assigneeIds.length > 0 ? assigneeIds[0] : null,
+      };
+
+      // Use transaction to create task and assignees atomically
+      const task = await db.transaction(async (tx) => {
+        // Create task directly in transaction (not via storage)
+        const [createdTask] = await tx.insert(tasks)
+          .values(finalTaskData)
+          .returning();
+        
+        // Add assignees
+        if (assigneeIds.length > 0) {
+          for (const assigneeId of assigneeIds) {
+            // Verify user exists
+            const user = await tx.query.users.findFirst({
+              where: eq(users.id, assigneeId),
+            });
+            
+            if (!user) {
+              throw new Error(`User ${assigneeId} not found`);
+            }
+            
+            // Insert assignee with onConflictDoNothing to handle duplicates gracefully
+            await tx.insert(taskAssignees)
+              .values({ taskId: createdTask.id, userId: assigneeId })
+              .onConflictDoNothing();
+          }
+        }
+        
+        // Return task with assignees populated
+        const taskWithAssignees = await tx.query.tasks.findFirst({
+          where: eq(tasks.id, createdTask.id),
+          with: {
+            project: true,
+            assignedTo: true,
+            createdBy: true,
+            assignees: {
+              with: {
+                user: true,
+              },
+            },
+          },
+        });
+        
+        return taskWithAssignees;
+      });
+
       res.json(task);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error creating task:", error);
+      if (error.message?.includes("not found")) {
+        return res.status(404).json({ message: error.message });
+      }
       res.status(400).json({ message: "Failed to create task" });
     }
   });
@@ -782,14 +856,91 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const payload = {
         ...req.body,
+        assigneeIds: req.body.assigneeIds,
         deadline: req.body.deadline ? new Date(req.body.deadline) : undefined,
       };
-      const data = insertTaskSchema.partial().parse(payload);
-      const task = await storage.updateTask(id, data);
+      const validatedData = insertTaskSchema.partial().parse(payload);
+      const { assigneeIds, ...taskData } = validatedData;
+
+      // Use transaction to update task and assignees atomically
+      const task = await db.transaction(async (tx) => {
+        // Update assignedToId for backward compatibility if assigneeIds is provided
+        let finalTaskData = taskData;
+        if (assigneeIds !== undefined) {
+          finalTaskData = {
+            ...taskData,
+            assignedToId: assigneeIds.length > 0 ? assigneeIds[0] : null,
+          };
+        }
+
+        // Update task directly in transaction (not via storage)
+        await tx.update(tasks)
+          .set(finalTaskData)
+          .where(eq(tasks.id, id));
+        
+        // Update assignees if provided
+        if (assigneeIds !== undefined) {
+          // Get existing assignees
+          const existingAssignees = await tx.query.taskAssignees.findMany({
+            where: eq(taskAssignees.taskId, id),
+          });
+          
+          const existingUserIds = existingAssignees.map(a => a.userId);
+          const newUserIds = assigneeIds;
+          
+          // Remove assignees not in new list
+          const toRemove = existingUserIds.filter(uid => !newUserIds.includes(uid));
+          for (const userIdToRemove of toRemove) {
+            await tx.delete(taskAssignees)
+              .where(and(
+                eq(taskAssignees.taskId, id),
+                eq(taskAssignees.userId, userIdToRemove)
+              ));
+          }
+          
+          // Add new assignees
+          const toAdd = newUserIds.filter(uid => !existingUserIds.includes(uid));
+          for (const userIdToAdd of toAdd) {
+            // Verify user exists
+            const user = await tx.query.users.findFirst({
+              where: eq(users.id, userIdToAdd),
+            });
+            
+            if (!user) {
+              throw new Error(`User ${userIdToAdd} not found`);
+            }
+            
+            // Insert assignee with onConflictDoNothing to handle duplicates gracefully
+            await tx.insert(taskAssignees)
+              .values({ taskId: id, userId: userIdToAdd })
+              .onConflictDoNothing();
+          }
+        }
+        
+        // Return task with assignees populated
+        const taskWithAssignees = await tx.query.tasks.findFirst({
+          where: eq(tasks.id, id),
+          with: {
+            project: true,
+            assignedTo: true,
+            createdBy: true,
+            assignees: {
+              with: {
+                user: true,
+              },
+            },
+          },
+        });
+        
+        return taskWithAssignees;
+      });
 
       res.json(task);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error updating task:", error);
+      if (error.message?.includes("not found")) {
+        return res.status(404).json({ message: error.message });
+      }
       res.status(400).json({ message: "Failed to update task" });
     }
   });
