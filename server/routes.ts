@@ -1606,6 +1606,309 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ==========================
+  // ANALYTICS ENDPOINTS (Admin only)
+  // ==========================
+
+  // GET analytics projects by year
+  app.get('/api/analytics/projects', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const year = req.query.year ? parseInt(req.query.year as string) : new Date().getFullYear();
+      
+      // Calculate year boundaries
+      const yearStart = new Date(year, 0, 1); // January 1st
+      const yearEnd = new Date(year, 11, 31, 23, 59, 59); // December 31st
+      
+      // Fetch all projects created in the specified year with their tasks and assignees
+      const projectsData = await db.query.projects.findMany({
+        where: and(
+          gte(projects.createdAt, yearStart),
+          lte(projects.createdAt, yearEnd)
+        ),
+        with: {
+          createdBy: true,
+          tasks: {
+            with: {
+              assignees: {
+                with: {
+                  user: true,
+                },
+              },
+              assignedTo: true,
+            },
+          },
+          members: {
+            with: {
+              user: true,
+            },
+          },
+        },
+        orderBy: (projects, { desc }) => [desc(projects.createdAt)],
+      });
+
+      // Import working days calculator
+      const { calculateWorkingDays } = await import('./utils/workingDays.js');
+
+      // Calculate analytics for each project
+      const analytics = projectsData.map(project => {
+        // Calculate project start and end dates from tasks
+        const taskDates = project.tasks.map(t => ({
+          createdAt: t.createdAt,
+          deadline: t.deadline,
+        })).filter(t => t.createdAt && t.deadline);
+
+        const projectStartDate = project.createdAt || 
+          (taskDates.length > 0 ? new Date(Math.min(...taskDates.map(t => t.createdAt!.getTime()))) : null);
+        
+        const projectEndDate = project.deadline || 
+          (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
+
+        // Calculate working days per task and aggregate by user
+        const userWorkingDays: Record<string, { user: any; days: number; tasks: any[] }> = {};
+        let totalProjectWorkingDays = 0;
+
+        for (const task of project.tasks) {
+          if (!task.createdAt || !task.deadline) continue;
+
+          const taskWorkingDays = calculateWorkingDays(task.createdAt, task.deadline);
+          totalProjectWorkingDays += taskWorkingDays;
+
+          // Get all assignees for this task (including legacy assignedTo)
+          const assigneeIds = new Set<string>();
+          
+          // Add from taskAssignees junction table
+          task.assignees.forEach(ta => assigneeIds.add(ta.userId));
+          
+          // Add legacy assignedTo if present
+          if (task.assignedToId && task.assignedTo) {
+            assigneeIds.add(task.assignedToId);
+          }
+
+          // Distribute working days across all assignees
+          const daysPerUser = assigneeIds.size > 0 ? taskWorkingDays / assigneeIds.size : 0;
+
+          assigneeIds.forEach(userId => {
+            const user = task.assignees.find(ta => ta.userId === userId)?.user || 
+                        (task.assignedToId === userId ? task.assignedTo : null);
+            
+            if (!user) return;
+
+            if (!userWorkingDays[userId]) {
+              userWorkingDays[userId] = {
+                user: {
+                  id: user.id,
+                  firstName: user.firstName,
+                  lastName: user.lastName,
+                  email: user.email,
+                },
+                days: 0,
+                tasks: [],
+              };
+            }
+
+            userWorkingDays[userId].days += daysPerUser;
+            userWorkingDays[userId].tasks.push({
+              id: task.id,
+              title: task.title,
+              taskNumber: task.taskNumber,
+              projectTaskNumber: task.projectTaskNumber,
+              days: daysPerUser,
+              createdAt: task.createdAt,
+              deadline: task.deadline,
+            });
+          });
+        }
+
+        return {
+          id: project.id,
+          title: project.title,
+          description: project.description,
+          startDate: projectStartDate,
+          endDate: projectEndDate,
+          totalWorkingDays: Math.round(totalProjectWorkingDays * 10) / 10, // Round to 1 decimal
+          createdBy: {
+            id: project.createdBy.id,
+            firstName: project.createdBy.firstName,
+            lastName: project.createdBy.lastName,
+            email: project.createdBy.email,
+          },
+          members: project.members.map(m => ({
+            id: m.user.id,
+            firstName: m.user.firstName,
+            lastName: m.user.lastName,
+            email: m.user.email,
+          })),
+          userBreakdown: Object.values(userWorkingDays).map(uwd => ({
+            user: uwd.user,
+            totalDays: Math.round(uwd.days * 10) / 10,
+            tasks: uwd.tasks,
+          })),
+          tasksCount: project.tasks.length,
+          completedTasksCount: project.tasks.filter(t => t.completed).length,
+        };
+      });
+
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+      res.status(500).json({ message: "Failed to fetch analytics data" });
+    }
+  });
+
+  // GET analytics export to Excel
+  app.get('/api/analytics/projects/export', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const year = req.query.year ? parseInt(req.query.year as string) : new Date().getFullYear();
+      
+      // Reuse analytics logic (fetch data same way as above)
+      const yearStart = new Date(year, 0, 1);
+      const yearEnd = new Date(year, 11, 31, 23, 59, 59);
+      
+      const projectsData = await db.query.projects.findMany({
+        where: and(
+          gte(projects.createdAt, yearStart),
+          lte(projects.createdAt, yearEnd)
+        ),
+        with: {
+          createdBy: true,
+          tasks: {
+            with: {
+              assignees: {
+                with: {
+                  user: true,
+                },
+              },
+              assignedTo: true,
+            },
+          },
+          members: {
+            with: {
+              user: true,
+            },
+          },
+        },
+        orderBy: (projects, { desc }) => [desc(projects.createdAt)],
+      });
+
+      const { calculateWorkingDays } = await import('./utils/workingDays.js');
+      const ExcelJS = await import('exceljs');
+
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet(`Progetti ${year}`);
+
+      // Define columns
+      worksheet.columns = [
+        { header: 'Progetto', key: 'title', width: 30 },
+        { header: 'Data Inizio', key: 'startDate', width: 15 },
+        { header: 'Data Fine', key: 'endDate', width: 15 },
+        { header: 'Giorni Lavorativi Totali', key: 'totalDays', width: 20 },
+        { header: 'Creato Da', key: 'creator', width: 25 },
+        { header: 'N. Task', key: 'tasksCount', width: 10 },
+        { header: 'Task Completati', key: 'completedTasks', width: 15 },
+        { header: 'Utenti Coinvolti', key: 'users', width: 40 },
+      ];
+
+      // Style header row
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFE0E0E0' },
+      };
+
+      // Add data rows
+      for (const project of projectsData) {
+        const taskDates = project.tasks.map(t => ({
+          createdAt: t.createdAt,
+          deadline: t.deadline,
+        })).filter(t => t.createdAt && t.deadline);
+
+        const projectStartDate = project.createdAt || 
+          (taskDates.length > 0 ? new Date(Math.min(...taskDates.map(t => t.createdAt!.getTime()))) : null);
+        
+        const projectEndDate = project.deadline || 
+          (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
+
+        let totalProjectWorkingDays = 0;
+        const userDaysMap: Record<string, { name: string; days: number }> = {};
+
+        for (const task of project.tasks) {
+          if (!task.createdAt || !task.deadline) continue;
+
+          const taskWorkingDays = calculateWorkingDays(task.createdAt, task.deadline);
+          totalProjectWorkingDays += taskWorkingDays;
+
+          const assigneeIds = new Set<string>();
+          task.assignees.forEach(ta => assigneeIds.add(ta.userId));
+          if (task.assignedToId && task.assignedTo) {
+            assigneeIds.add(task.assignedToId);
+          }
+
+          const daysPerUser = assigneeIds.size > 0 ? taskWorkingDays / assigneeIds.size : 0;
+
+          assigneeIds.forEach(userId => {
+            const user = task.assignees.find(ta => ta.userId === userId)?.user || 
+                        (task.assignedToId === userId ? task.assignedTo : null);
+            
+            if (!user) return;
+
+            const userName = `${user.firstName} ${user.lastName}`;
+            if (!userDaysMap[userId]) {
+              userDaysMap[userId] = { name: userName, days: 0 };
+            }
+            userDaysMap[userId].days += daysPerUser;
+          });
+        }
+
+        const usersText = Object.values(userDaysMap)
+          .map(u => `${u.name} (${Math.round(u.days * 10) / 10}gg)`)
+          .join(', ');
+
+        worksheet.addRow({
+          title: project.title,
+          startDate: projectStartDate ? projectStartDate.toLocaleDateString('it-IT') : 'N/A',
+          endDate: projectEndDate ? projectEndDate.toLocaleDateString('it-IT') : 'N/A',
+          totalDays: Math.round(totalProjectWorkingDays * 10) / 10,
+          creator: `${project.createdBy.firstName} ${project.createdBy.lastName}`,
+          tasksCount: project.tasks.length,
+          completedTasks: project.tasks.filter(t => t.completed).length,
+          users: usersText || 'Nessun utente assegnato',
+        });
+      }
+
+      // Auto-fit columns (approximate)
+      worksheet.columns.forEach(column => {
+        if (column.eachCell) {
+          let maxLength = 10;
+          column.eachCell!({ includeEmpty: false }, (cell) => {
+            const columnLength = cell.value ? cell.value.toString().length : 10;
+            if (columnLength > maxLength) {
+              maxLength = columnLength;
+            }
+          });
+          column.width = Math.min(maxLength + 2, 50);
+        }
+      });
+
+      // Set response headers for file download
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename=progetti_${year}.xlsx`
+      );
+
+      // Write to response
+      await workbook.xlsx.write(res);
+      res.end();
+    } catch (error) {
+      console.error("Error exporting analytics:", error);
+      res.status(500).json({ message: "Failed to export analytics data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
