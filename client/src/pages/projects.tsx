@@ -7,15 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, FolderKanban, Calendar } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Plus, FolderKanban, Calendar, Users } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
-import type { Project, Task, User } from "@shared/schema";
+import type { Project, Task, User, ProjectMember } from "@shared/schema";
 
 type ProjectWithDetails = Project & {
   tasks: Task[];
   createdBy: User;
+  members?: (ProjectMember & { user: User })[];
 };
 
 export default function Projects() {
@@ -104,6 +106,29 @@ export default function Projects() {
                           )}
                         </div>
 
+                        {project.members && project.members.length > 0 && (
+                          <div className="flex items-center gap-2">
+                            <Users className="w-4 h-4 text-muted-foreground" />
+                            <div className="flex items-center gap-1">
+                              <div className="flex -space-x-2">
+                                {project.members.slice(0, 3).map((member) => (
+                                  <Avatar key={member.id} className="w-6 h-6 border-2 border-background">
+                                    <AvatarImage src={member.user.profileImageUrl || undefined} />
+                                    <AvatarFallback className="text-xs">
+                                      {member.user.firstName?.[0] || member.user.username?.[0] || "?"}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                ))}
+                              </div>
+                              {project.members.length > 3 && (
+                                <span className="text-xs text-muted-foreground ml-1">
+                                  +{project.members.length - 3}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
                         <div className="space-y-2">
                           <div className="flex items-center justify-between text-sm">
                             <span className="text-muted-foreground">
@@ -118,6 +143,11 @@ export default function Projects() {
                           <Badge variant="secondary">
                             {project.tasks.length} task
                           </Badge>
+                          {project.members && project.members.length > 0 && (
+                            <span className="text-xs text-muted-foreground">
+                              {project.members.length} {project.members.length === 1 ? "membro" : "membri"}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </CardContent>

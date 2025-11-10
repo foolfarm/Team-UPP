@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
   FormControl,
@@ -18,14 +19,16 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from "@/components/ui/form";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { insertProjectSchema } from "@shared/schema";
+import { insertProjectSchema, type User } from "@shared/schema";
 import { z } from "zod";
 
 const projectFormSchema = insertProjectSchema.extend({
   deadline: z.string().optional(),
+  memberIds: z.array(z.string()).optional(),
 }).omit({ createdById: true });
 
 type ProjectFormData = z.infer<typeof projectFormSchema>;
@@ -44,17 +47,34 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
       title: "",
       description: "",
       deadline: "",
+      memberIds: [],
     },
+  });
+
+  // Fetch users for member selection
+  const { data: users = [] } = useQuery<User[]>({
+    queryKey: ["/api/users"],
   });
 
   const createMutation = useMutation({
     mutationFn: async (data: ProjectFormData) => {
-      const payload = {
+      // Create project
+      const projectPayload = {
         title: data.title,
         description: data.description,
         deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
       };
-      return await apiRequest("POST", "/api/projects", payload);
+      const projectResponse = await apiRequest("POST", "/api/projects", projectPayload);
+      const project = await projectResponse.json();
+      
+      // Add members if any were selected
+      if (data.memberIds && data.memberIds.length > 0) {
+        await apiRequest("POST", `/api/projects/${project.id}/members`, {
+          userIds: data.memberIds,
+        });
+      }
+      
+      return project;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
@@ -150,6 +170,58 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
                       data-testid="input-project-deadline"
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="memberIds"
+              render={() => (
+                <FormItem>
+                  <FormLabel>Membri del Team</FormLabel>
+                  <FormDescription>
+                    Seleziona i membri che lavoreranno a questo progetto
+                  </FormDescription>
+                  <div className="space-y-2 max-h-64 overflow-y-auto border rounded-md p-4">
+                    {users.map((user) => (
+                      <FormField
+                        key={user.id}
+                        control={form.control}
+                        name="memberIds"
+                        render={({ field }) => {
+                          return (
+                            <FormItem
+                              key={user.id}
+                              className="flex flex-row items-center space-x-3 space-y-0"
+                            >
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value?.includes(user.id)}
+                                  onCheckedChange={(checked) => {
+                                    return checked
+                                      ? field.onChange([...(field.value || []), user.id])
+                                      : field.onChange(
+                                          field.value?.filter(
+                                            (value) => value !== user.id
+                                          )
+                                        );
+                                  }}
+                                  data-testid={`checkbox-member-${user.id}`}
+                                />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer">
+                                {user.firstName && user.lastName
+                                  ? `${user.firstName} ${user.lastName}`
+                                  : user.username}
+                              </FormLabel>
+                            </FormItem>
+                          );
+                        }}
+                      />
+                    ))}
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
