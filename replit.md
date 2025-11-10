@@ -5,7 +5,7 @@ Foolfarm Project Planning is an internal billboard-style task tracking applicati
 
 Key capabilities include:
 - **Hierarchical Task Numbering**: Tasks have a project-based identifier (e.g., "Fasteer-task 1") and a global progressive number (e.g., "#001").
-- **Project & Task Management**: Admins can create projects, while regular users submit project opening requests for admin approval. Projects support multi-user assignment.
+- **Project & Task Management**: Admins can create, edit, and delete projects, while regular users submit project opening requests for admin approval. Projects support multi-user assignment. All authenticated users can democratically edit project tasks.
 - **Admin Completed Tasks Dashboard**: An admin-only page to view and export completed tasks.
 - **Google Calendar Integration**: One-click "Add to Google Calendar" for tasks and events.
 - **AI-Powered Meeting Recordings**: All authenticated users can record meetings with automatic transcription and AI-generated summaries. RecordingButton is visible to all users on the billboard page.
