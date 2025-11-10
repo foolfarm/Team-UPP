@@ -1,5 +1,8 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3 } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { differenceInDays, format } from "date-fns";
+import { it } from "date-fns/locale";
 import {
   Sidebar,
   SidebarContent,
@@ -11,6 +14,8 @@ import {
   SidebarMenuItem,
   SidebarFooter,
 } from "@/components/ui/sidebar";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -56,9 +61,29 @@ const adminMenuItems = [
   },
 ];
 
+type Task = {
+  id: string;
+  title: string;
+  deadline: string | null;
+  taskNumber: number;
+  projectTaskNumber: number;
+  completed: boolean;
+  project: {
+    id: string;
+    title: string;
+  } | null;
+};
+
 export function AppSidebar() {
   const [location] = useLocation();
   const { user, logout, isLoggingOut } = useAuth();
+
+  // Fetch upcoming tasks
+  const { data: upcomingTasks = [] } = useQuery<Task[]>({
+    queryKey: ['/api/tasks/upcoming'],
+    enabled: !!user,
+    refetchInterval: 60000, // Refetch every minute
+  });
 
   const getUserInitials = () => {
     if (user?.firstName && user?.lastName) {
@@ -75,6 +100,19 @@ export function AppSidebar() {
       return `${user.firstName} ${user.lastName}`;
     }
     return user?.email || "Utente";
+  };
+
+  const getDaysUntilDeadline = (deadline: string | null): number => {
+    if (!deadline) return 0;
+    const now = new Date();
+    const deadlineDate = new Date(deadline);
+    return differenceInDays(deadlineDate, now);
+  };
+
+  const getUrgencyColor = (days: number): string => {
+    if (days <= 2) return "destructive";
+    if (days <= 7) return "default";
+    return "secondary";
   };
 
   return (
@@ -99,6 +137,61 @@ export function AppSidebar() {
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* Scadenze Section */}
+        <SidebarGroup>
+          <SidebarGroupLabel className="flex items-center gap-2">
+            <Calendar className="w-4 h-4" />
+            Scadenze
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <ScrollArea className="h-[200px]">
+              {upcomingTasks.length === 0 ? (
+                <div className="px-3 py-2 text-xs text-muted-foreground" data-testid="text-no-deadlines">
+                  Nessuna scadenza imminente
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {upcomingTasks.map((task) => {
+                    const daysLeft = getDaysUntilDeadline(task.deadline);
+                    const urgencyColor = getUrgencyColor(daysLeft);
+                    const projectName = task.project?.title || "NO PROJECT";
+                    const taskId = `${projectName}-task ${task.projectTaskNumber}`;
+
+                    return (
+                      <div
+                        key={task.id}
+                        className="px-3 py-2 rounded-md hover-elevate cursor-pointer text-xs"
+                        data-testid={`deadline-task-${task.id}`}
+                      >
+                        <div className="flex items-start justify-between gap-2 mb-1">
+                          <span className="font-medium text-sidebar-foreground line-clamp-2">
+                            {task.title}
+                          </span>
+                          <Badge 
+                            variant={urgencyColor as "destructive" | "default" | "secondary"}
+                            className="shrink-0 text-[10px] px-1.5 py-0"
+                          >
+                            {daysLeft === 0 ? "Oggi" : daysLeft === 1 ? "1g" : `${daysLeft}g`}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                          <span className="truncate">{taskId}</span>
+                        </div>
+                        {task.deadline && (
+                          <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
+                            <Clock className="w-3 h-3" />
+                            <span>{format(new Date(task.deadline), "d MMM", { locale: it })}</span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </ScrollArea>
           </SidebarGroupContent>
         </SidebarGroup>
 
