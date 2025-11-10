@@ -1,4 +1,4 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { differenceInDays, format } from "date-fns";
@@ -40,6 +40,11 @@ const menuItems = [
     title: "Team",
     url: "/team",
     icon: Users,
+  },
+  {
+    title: "Assenze",
+    url: "/absences",
+    icon: CalendarOff,
   },
 ];
 

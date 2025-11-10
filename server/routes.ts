@@ -2,9 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
-import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks, invitations, events, registrations, recordings, announcements, projectMembers, taskAssignees } from "@shared/schema";
+import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees } from "@shared/schema";
 import { eq, and, gte, lte } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
@@ -1602,6 +1602,113 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ==========================
+  // ABSENCES ENDPOINTS
+  // ==========================
+
+  // GET all absences (users see only their own, admins see all)
+  app.get('/api/absences', isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as Express.User;
+      
+      // Admins can see all absences, regular users only their own
+      const allAbsences = await db.query.absences.findMany({
+        where: user.isAdmin ? undefined : eq(absences.userId, user.id),
+        with: {
+          user: {
+            columns: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+            },
+          },
+        },
+        orderBy: (absences, { desc }) => [desc(absences.startDate)],
+      });
+      
+      res.json(allAbsences);
+    } catch (error) {
+      console.error("Error fetching absences:", error);
+      res.status(500).json({ message: "Failed to fetch absences" });
+    }
+  });
+
+  // POST create absence
+  app.post('/api/absences', isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as Express.User;
+      const validated = insertAbsenceSchema.parse(req.body);
+      
+      // Users can only create absences for themselves, admins can create for anyone
+      if (!user.isAdmin && validated.userId !== user.id) {
+        return res.status(403).json({ message: "You can only create absences for yourself" });
+      }
+      
+      const [absence] = await db.insert(absences)
+        .values(validated)
+        .returning();
+      
+      res.json(absence);
+    } catch (error) {
+      console.error("Error creating absence:", error);
+      res.status(400).json({ message: "Failed to create absence" });
+    }
+  });
+
+  // PUT update absence
+  app.put('/api/absences/:id', isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as Express.User;
+      const { id } = req.params;
+      const validated = insertAbsenceSchema.partial().parse(req.body);
+      
+      // Check if absence exists and belongs to user (unless admin)
+      const [existing] = await db.select().from(absences).where(eq(absences.id, id));
+      if (!existing) {
+        return res.status(404).json({ message: "Absence not found" });
+      }
+      
+      if (!user.isAdmin && existing.userId !== user.id) {
+        return res.status(403).json({ message: "You can only edit your own absences" });
+      }
+      
+      const [updated] = await db.update(absences)
+        .set({ ...validated, updatedAt: new Date() })
+        .where(eq(absences.id, id))
+        .returning();
+      
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating absence:", error);
+      res.status(500).json({ message: "Failed to update absence" });
+    }
+  });
+
+  // DELETE absence
+  app.delete('/api/absences/:id', isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as Express.User;
+      const { id } = req.params;
+      
+      // Check if absence exists and belongs to user (unless admin)
+      const [existing] = await db.select().from(absences).where(eq(absences.id, id));
+      if (!existing) {
+        return res.status(404).json({ message: "Absence not found" });
+      }
+      
+      if (!user.isAdmin && existing.userId !== user.id) {
+        return res.status(403).json({ message: "You can only delete your own absences" });
+      }
+      
+      await db.delete(absences).where(eq(absences.id, id));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting absence:", error);
+      res.status(500).json({ message: "Failed to delete absence" });
+    }
+  });
+
+  // ==========================
   // ANALYTICS ENDPOINTS (Admin only)
   // ==========================
 
@@ -1644,6 +1751,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Import calculation utilities
       const { calculateProportionalTaskCosts } = await import('./utils/costAllocation.js');
 
+      // Fetch all absences for the year to exclude from cost calculation
+      const allAbsences = await db.select().from(absences).where(
+        and(
+          gte(absences.startDate, yearStart),
+          lte(absences.endDate, yearEnd)
+        )
+      );
+
       // Calculate analytics for each project
       const analytics = projectsData.map(project => {
         // Calculate project start and end dates from tasks
@@ -1658,12 +1773,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const projectEndDate = project.deadline || 
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
-        // Use new proportional cost calculation
+        // Use new proportional cost calculation with absences
         const {
           userBreakdown,
           totalProjectWorkingDays,
           totalProjectCost,
-        } = calculateProportionalTaskCosts(project.tasks);
+        } = calculateProportionalTaskCosts(project.tasks, allAbsences);
 
         return {
           id: project.id,
@@ -1745,6 +1860,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { calculateProportionalTaskCosts } = await import('./utils/costAllocation.js');
       const { default: ExcelJS } = await import('exceljs');
 
+      // Fetch all absences for the year to exclude from cost calculation
+      const allAbsences = await db.select().from(absences).where(
+        and(
+          gte(absences.startDate, yearStart),
+          lte(absences.endDate, yearEnd)
+        )
+      );
+
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet(`Progetti ${year}`);
 
@@ -1782,12 +1905,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const projectEndDate = project.deadline || 
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
-        // Use new proportional cost calculation
+        // Use new proportional cost calculation with absences
         const {
           userBreakdown,
           totalProjectWorkingDays,
           totalProjectCost,
-        } = calculateProportionalTaskCosts(project.tasks);
+        } = calculateProportionalTaskCosts(project.tasks, allAbsences);
 
         // Build user days map for Excel display
         const userDaysMap: Record<string, { name: string; days: number }> = {};

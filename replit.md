@@ -117,3 +117,17 @@ Preferred communication style: Simple, everyday language.
 - clsx and tailwind-merge
 - Zod
 - React Hook Form with Zod resolver
+- node-cron (scheduled background tasks)
+
+## Recent Updates (November 2025)
+
+### Absence Management System
+Complete absence tracking system integrated with analytics cost calculation. Users can create, view, and delete their own absences. Absence days are automatically excluded from proportional cost calculations in analytics.
+
+**Key Components**:
+- Frontend: `/absences` page with form, table, and date range picker. Accessible via sidebar menu item "Assenze" (CalendarOff icon)
+- Backend: `absences` table, CRUD API endpoints (`GET/POST/DELETE /api/absences`), cron job infrastructure
+- Analytics: `calculateProportionalTaskCosts` utility excludes absence periods from cost attribution
+- Automation: Nightly cron job at 23:59 (Europe/Rome timezone) in `server/cronJobs.ts`
+
+**Files Modified**: `client/src/App.tsx`, `client/src/components/app-sidebar.tsx`, `client/src/pages/absences.tsx`, `server/index.ts`, `server/cronJobs.ts`, `server/routes.ts`, `server/utils/costAllocation.ts`, `shared/schema.ts`

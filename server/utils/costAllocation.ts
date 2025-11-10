@@ -57,22 +57,60 @@ export interface UserCostBreakdown {
 }
 
 /**
+ * User absence data structure
+ */
+export interface UserAbsence {
+  id: string;
+  userId: string;
+  startDate: Date;
+  endDate: Date;
+  type: string;
+}
+
+/**
  * Calculate proportional task costs based on concurrent task allocation
  * 
  * For each task, distributes the user's daily rate proportionally across
  * all tasks the user is working on concurrently on each day.
+ * Excludes days when the user is absent (vacations, sick leave, etc.)
  * 
  * Algorithm:
  * 1. Build a map of {userId → {date → concurrentTaskCount}}
- * 2. For each task, iterate through working days
- * 3. For each day, divide user's dailyRate by concurrent task count
- * 4. Sum up daily costs to get total task cost per user
+ * 2. Build a map of {userId → Set<absenceDates>}
+ * 3. For each task, iterate through working days
+ * 4. For each day, check if user is absent - if so, skip the day
+ * 5. For non-absent days, divide user's dailyRate by concurrent task count
+ * 6. Sum up daily costs to get total task cost per user
  */
-export function calculateProportionalTaskCosts(tasks: TaskForCost[]): {
+export function calculateProportionalTaskCosts(
+  tasks: TaskForCost[],
+  absences: UserAbsence[] = []
+): {
   userBreakdown: Record<string, UserCostBreakdown>;
   totalProjectWorkingDays: number;
   totalProjectCost: number;
 } {
+  // Step 0: Build user absence calendar - which days is each user absent?
+  const userAbsenceCalendar: Map<string, Set<string>> = new Map();
+  
+  for (const absence of absences) {
+    if (!userAbsenceCalendar.has(absence.userId)) {
+      userAbsenceCalendar.set(absence.userId, new Set());
+    }
+    const absenceDays = userAbsenceCalendar.get(absence.userId)!;
+    
+    // Get all days in the absence period (including weekends/holidays)
+    const days = eachDayOfInterval({
+      start: startOfDay(absence.startDate),
+      end: endOfDay(absence.endDate),
+    });
+    
+    for (const day of days) {
+      const dayKey = format(day, 'yyyy-MM-dd');
+      absenceDays.add(dayKey);
+    }
+  }
+  
   // Step 1: Build user task calendar - which tasks is each user working on each day?
   const userTaskCalendar: Map<string, Map<string, Set<string>>> = new Map();
   
@@ -159,6 +197,13 @@ export function calculateProportionalTaskCosts(tasks: TaskForCost[]): {
       // For each day the task is active, calculate proportional cost
       for (const day of taskDays) {
         const dayKey = format(day, 'yyyy-MM-dd');
+        
+        // Skip if user is absent on this day
+        const userAbsenceDays = userAbsenceCalendar.get(userId);
+        if (userAbsenceDays && userAbsenceDays.has(dayKey)) {
+          continue; // User is absent, don't count this day
+        }
+        
         const concurrentTasks = userDayMap.get(dayKey);
         
         if (!concurrentTasks || concurrentTasks.size === 0) continue;
