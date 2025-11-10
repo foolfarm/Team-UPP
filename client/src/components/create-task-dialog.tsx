@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -41,9 +42,10 @@ import type { User } from "@shared/schema";
 import { z } from "zod";
 import { format, parse } from "date-fns";
 import { it } from "date-fns/locale";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AiRewriteButton } from "@/components/ai-rewrite-button";
+import { ObjectUploader } from "@/components/ObjectUploader";
 
 interface CreateTaskDialogProps {
   projectId?: string;
@@ -82,6 +84,11 @@ type Project = {
 export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDialogProps) {
   const { toast } = useToast();
   const { user } = useAuth();
+
+  // State for PDF upload
+  const [pdfUrl, setPdfUrl] = useState<string>("");
+  const [pdfFilename, setPdfFilename] = useState<string>("");
+  const [pdfFileSize, setPdfFileSize] = useState<number>(0);
 
   const { data: users } = useQuery<User[]>({
     queryKey: ["/api/users"],
@@ -141,6 +148,11 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
         deadline: data.deadline ? `${data.deadline}T00:00:00Z` : null,
         status: data.status,
         priority: data.priority,
+        pdfUrl: pdfUrl || null,
+        pdfFilename: pdfFilename || null,
+        pdfFileSize: pdfFileSize || null,
+        pdfUploadedById: pdfUrl ? user?.id : null,
+        pdfUploadedAt: pdfUrl ? new Date().toISOString() : null,
       };
       return await apiRequest("POST", "/api/tasks", payload);
     },
@@ -166,6 +178,10 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
         status: "pending",
         priority: "medium",
       });
+      // Reset PDF state
+      setPdfUrl("");
+      setPdfFilename("");
+      setPdfFileSize(0);
       onOpenChange(false);
     },
     onError: (error: Error) => {
@@ -252,6 +268,34 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
                 </FormItem>
               )}
             />
+
+            <div className="space-y-2">
+              <FormLabel>Allegato PDF (opzionale)</FormLabel>
+              <ObjectUploader
+                buttonVariant="outline"
+                buttonClassName="w-full"
+                onComplete={(result) => {
+                  if (result.success) {
+                    setPdfUrl(result.url);
+                    setPdfFilename(result.file.name);
+                    setPdfFileSize(result.file.size);
+                    toast({
+                      title: "PDF caricato",
+                      description: `File "${result.file.name}" caricato con successo`,
+                    });
+                  }
+                }}
+                data-testid="button-upload-pdf"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                {pdfFilename ? `PDF allegato: ${pdfFilename}` : "Allega PDF"}
+              </ObjectUploader>
+              {pdfFilename && (
+                <p className="text-sm text-muted-foreground">
+                  File: {pdfFilename} ({(pdfFileSize / 1024).toFixed(1)} KB)
+                </p>
+              )}
+            </div>
 
             {!projectId && (
               <>
