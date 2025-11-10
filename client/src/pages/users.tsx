@@ -41,7 +41,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { Loader2, Pencil, Trash2, UserCog, Shield, ShieldOff, AlertCircle } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Loader2, Pencil, Trash2, UserCog, Shield, ShieldOff, AlertCircle, ShieldAlert } from "lucide-react";
 import type { User } from "@shared/schema";
 
 export default function Users() {
@@ -51,6 +52,8 @@ export default function Users() {
   const [, setLocation] = useLocation();
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
+  const [showAdminConfirm, setShowAdminConfirm] = useState(false);
+  const [pendingAdminChange, setPendingAdminChange] = useState(false);
   const [editForm, setEditForm] = useState({
     username: "",
     email: "",
@@ -151,6 +154,27 @@ export default function Users() {
   const handleDeleteConfirm = () => {
     if (!deletingUser) return;
     deleteUserMutation.mutate(deletingUser.id);
+  };
+
+  const handleAdminToggle = (checked: boolean) => {
+    // Se l'utente sta cercando di rimuovere i propri privilegi admin
+    if (editingUser?.id === currentUser?.id && !checked) {
+      toast({
+        variant: "destructive",
+        title: "Operazione non consentita",
+        description: "Non puoi rimuovere i tuoi privilegi amministratore",
+      });
+      return;
+    }
+    
+    // Mostra dialogo di conferma per qualsiasi cambio di ruolo
+    setPendingAdminChange(checked);
+    setShowAdminConfirm(true);
+  };
+
+  const confirmAdminChange = () => {
+    setEditForm({ ...editForm, isAdmin: pendingAdminChange });
+    setShowAdminConfirm(false);
   };
 
   useEffect(() => {
@@ -374,20 +398,30 @@ export default function Users() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex items-center space-x-2">
-              <input
-                type="checkbox"
+            <div className="flex items-center justify-between rounded-lg border p-4">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  {editForm.isAdmin ? (
+                    <Shield className="h-4 w-4 text-primary" />
+                  ) : (
+                    <ShieldOff className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <Label htmlFor="edit-isAdmin" className="font-medium">
+                    Privilegi Amministratore
+                  </Label>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {editForm.isAdmin 
+                    ? "L'utente ha accesso completo al sistema" 
+                    : "L'utente ha accesso limitato"}
+                </p>
+              </div>
+              <Switch
                 id="edit-isAdmin"
                 checked={editForm.isAdmin}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, isAdmin: e.target.checked })
-                }
-                className="h-4 w-4 rounded border-input"
-                data-testid="checkbox-edit-isAdmin"
+                onCheckedChange={handleAdminToggle}
+                data-testid="switch-edit-isAdmin"
               />
-              <Label htmlFor="edit-isAdmin" className="cursor-pointer">
-                Privilegi Amministratore
-              </Label>
             </div>
           </div>
           <DialogFooter>
@@ -444,6 +478,52 @@ export default function Users() {
               ) : (
                 "Elimina"
               )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Admin Role Change Confirmation Dialog */}
+      <AlertDialog open={showAdminConfirm} onOpenChange={setShowAdminConfirm}>
+        <AlertDialogContent data-testid="dialog-admin-confirm">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <ShieldAlert className="h-5 w-5 text-primary" />
+              Conferma Modifica Privilegi
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingAdminChange ? (
+                <>
+                  Stai per concedere i <strong>privilegi amministratore</strong> a{" "}
+                  <strong>{editingUser?.username}</strong>.
+                  <br /><br />
+                  L'utente avrà accesso completo al sistema, inclusa la gestione di:
+                  <ul className="list-disc list-inside mt-2 space-y-1">
+                    <li>Tutti gli utenti e inviti</li>
+                    <li>Eventi e registrazioni</li>
+                    <li>Registrazioni di meeting</li>
+                    <li>Annunci del team</li>
+                  </ul>
+                </>
+              ) : (
+                <>
+                  Stai per <strong>rimuovere i privilegi amministratore</strong> da{" "}
+                  <strong>{editingUser?.username}</strong>.
+                  <br /><br />
+                  L'utente manterrà l'accesso al sistema ma con permessi limitati.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-admin-change">
+              Annulla
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmAdminChange}
+              data-testid="button-confirm-admin-change"
+            >
+              Conferma Modifica
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
