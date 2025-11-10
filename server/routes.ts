@@ -623,7 +623,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/projects/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/projects/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
       const { id } = req.params;
       await storage.deleteProject(id);
