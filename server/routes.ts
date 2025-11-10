@@ -1806,7 +1806,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const { calculateWorkingDays } = await import('./utils/workingDays.js');
-      const ExcelJS = await import('exceljs');
+      const { default: ExcelJS } = await import('exceljs');
 
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet(`Progetti ${year}`);

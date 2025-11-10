@@ -32,11 +32,16 @@ Key features include:
 - **Billboard Layout**: Two-column layout with main content (tasks + recordings) on left and announcements panel (sticky) on right side on desktop. Vertical single-column layout on mobile devices.
 - **Admin Analytics Dashboard**: Admin-only analytics page (/analytics) displaying project metrics with year-based filtering (2021-2025). Features include:
   - Working days calculation excluding weekends and Italian statutory holidays (using date-holidays library with CET/CEST timezone support)
-  - KPI summary cards: Total Projects, Working Days, Total Tasks, Completed Tasks
-  - Per-project analytics: start/end dates, total working days, task counts, user breakdown
-  - Expandable project cards showing detailed user participation and task distribution
-  - Excel export functionality with server-side generation (exceljs) downloading progetti_YYYY.xlsx
+  - **Cost Tracking**: Each user has a `dailyRate` (€/day) configurable by admins. Analytics calculates costs at multiple levels:
+    - Task cost = sum of (days per assignee × dailyRate)
+    - User cost in project = sum of their task costs
+    - Project total cost = sum of all task costs
+  - KPI summary cards: Total Projects, Working Days, Total Cost (€), Total Tasks, Completed Tasks
+  - Per-project analytics: start/end dates, total working days, total cost, task counts, user breakdown
+  - Expandable project cards showing detailed user participation with daily rates, costs, and task distribution
+  - Excel export functionality with server-side generation (exceljs) downloading progetti_YYYY.xlsx including cost columns
   - Per-user working days distribution: task days divided equally among all assignees
+  - Currency formatting via Intl.NumberFormat for consistent € display
 - **Access Control**: Invitation-only registration system. Admins generate invitation links, and users cannot self-register without a valid token.
 - **Design**: Premium dark Apple-inspired design for the authenticated billboard/dashboard.
 - **Mobile Responsive Design**: Fully responsive mobile-first design with adaptive layouts for all pages (Dashboard, My Tasks, Projects, Team). Mobile header with SidebarTrigger for navigation. Reduced padding and optimized button sizes for mobile viewports (<768px). Layout switches from two-column to vertical on mobile.
@@ -69,7 +74,7 @@ Preferred communication style: Simple, everyday language.
 ### Database Schema
 - **Core Tables**:
     - `sessions`: Passport session storage.
-    - `users`: User profiles with `id`, `username`, `email`, `passwordHash`, `accessCode` (4-digit personal login code), `isAdmin` flag, `status`, `lastLoginAt`.
+    - `users`: User profiles with `id`, `username`, `email`, `passwordHash`, `accessCode` (4-digit personal login code), `isAdmin` flag, `dailyRate` (numeric, daily cost rate in €/day for analytics cost calculation), `status`, `lastLoginAt`.
     - `projects`: `title`, `description`, `deadline`, `creator`.
     - `projectMembers`: Junction table for multi-user project assignment with `projectId`, `userId`, composite unique constraint on (projectId, userId), cascade delete.
     - `tasks`: `taskNumber` (serial, auto-increment, unique global progressive), `projectTaskNumber` (integer, per-project sequential numbering), `title`, `description`, `status`, `priority`, `assignee`, `project`, `creator`, `deadline`. Unique composite index on (projectId, projectTaskNumber) prevents duplicates within same project.
