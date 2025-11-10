@@ -1,0 +1,209 @@
+import { eachDayOfInterval, format, parseISO, startOfDay, endOfDay } from 'date-fns';
+import { calculateWorkingDays } from './workingDays.js';
+
+/**
+ * Task data structure for cost calculation
+ */
+export interface TaskForCost {
+  id: string;
+  title: string;
+  taskNumber: number;
+  projectTaskNumber: number;
+  createdAt: Date | null;
+  deadline: Date | null;
+  assignees: Array<{
+    userId: string;
+    user: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      email: string;
+      dailyRate: string | number;
+    };
+  }>;
+  assignedToId?: string | null;
+  assignedTo?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    dailyRate: string | number;
+  } | null;
+}
+
+/**
+ * User cost breakdown result
+ */
+export interface UserCostBreakdown {
+  user: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+  totalDays: number;
+  totalCost: number;
+  dailyRate: number;
+  tasks: Array<{
+    id: string;
+    title: string;
+    taskNumber: number;
+    projectTaskNumber: number;
+    days: number;
+    cost: number;
+    createdAt: Date;
+    deadline: Date;
+  }>;
+}
+
+/**
+ * Check if a date is a working day using the existing workingDays utility
+ */
+function isWorkingDay(date: Date): boolean {
+  const { isWorkingDay } = require('./workingDays.js');
+  return isWorkingDay(date);
+}
+
+/**
+ * Calculate proportional task costs based on concurrent task allocation
+ * 
+ * For each task, distributes the user's daily rate proportionally across
+ * all tasks the user is working on concurrently on each day.
+ * 
+ * Algorithm:
+ * 1. Build a map of {userId → {date → concurrentTaskCount}}
+ * 2. For each task, iterate through working days
+ * 3. For each day, divide user's dailyRate by concurrent task count
+ * 4. Sum up daily costs to get total task cost per user
+ */
+export function calculateProportionalTaskCosts(tasks: TaskForCost[]): {
+  userBreakdown: Record<string, UserCostBreakdown>;
+  totalProjectWorkingDays: number;
+  totalProjectCost: number;
+} {
+  // Step 1: Build user task calendar - which tasks is each user working on each day?
+  const userTaskCalendar: Map<string, Map<string, Set<string>>> = new Map();
+  
+  for (const task of tasks) {
+    if (!task.createdAt || !task.deadline) continue;
+    
+    // Get all assignees for this task
+    const assigneeIds = new Set<string>();
+    task.assignees.forEach(ta => assigneeIds.add(ta.userId));
+    if (task.assignedToId && task.assignedTo) {
+      assigneeIds.add(task.assignedToId);
+    }
+    
+    // Get all working days in the task period
+    const days = eachDayOfInterval({
+      start: startOfDay(task.createdAt),
+      end: endOfDay(task.deadline),
+    }).filter(isWorkingDay);
+    
+    // Mark each day for each assignee
+    for (const userId of Array.from(assigneeIds)) {
+      if (!userTaskCalendar.has(userId)) {
+        userTaskCalendar.set(userId, new Map());
+      }
+      const userDays = userTaskCalendar.get(userId)!;
+      
+      for (const day of days) {
+        const dayKey = format(day, 'yyyy-MM-dd');
+        if (!userDays.has(dayKey)) {
+          userDays.set(dayKey, new Set());
+        }
+        userDays.get(dayKey)!.add(task.id);
+      }
+    }
+  }
+  
+  // Step 2: Calculate costs for each task-user combination
+  const userBreakdown: Record<string, UserCostBreakdown> = {};
+  let totalProjectWorkingDays = 0;
+  let totalProjectCost = 0;
+  
+  for (const task of tasks) {
+    if (!task.createdAt || !task.deadline) continue;
+    
+    // Calculate total working days for this task (for project totals)
+    const taskWorkingDays = calculateWorkingDays(task.createdAt, task.deadline);
+    totalProjectWorkingDays += taskWorkingDays;
+    
+    // Get all assignees with their user objects
+    const assignees: Array<{ userId: string; user: any }> = [
+      ...task.assignees.map(ta => ({ userId: ta.userId, user: ta.user })),
+    ];
+    if (task.assignedToId && task.assignedTo) {
+      assignees.push({ userId: task.assignedToId, user: task.assignedTo });
+    }
+    
+    // Get all working days for this task
+    const taskDays = eachDayOfInterval({
+      start: startOfDay(task.createdAt),
+      end: endOfDay(task.deadline),
+    }).filter(isWorkingDay);
+    
+    // Calculate cost for each assignee
+    for (const { userId, user } of assignees) {
+      const dailyRate = parseFloat(user.dailyRate?.toString() || "0");
+      if (dailyRate === 0) continue; // Skip users with no daily rate
+      
+      const userDayMap = userTaskCalendar.get(userId);
+      if (!userDayMap) continue;
+      
+      let userTaskDays = 0;
+      let userTaskCost = 0;
+      
+      // For each day the task is active, calculate proportional cost
+      for (const day of taskDays) {
+        const dayKey = format(day, 'yyyy-MM-dd');
+        const concurrentTasks = userDayMap.get(dayKey);
+        
+        if (!concurrentTasks || concurrentTasks.size === 0) continue;
+        
+        // Divide daily rate by number of concurrent tasks
+        const dailyCost = dailyRate / concurrentTasks.size;
+        userTaskCost += dailyCost;
+        userTaskDays += 1 / concurrentTasks.size; // Proportional day count
+      }
+      
+      // Initialize user breakdown if needed
+      if (!userBreakdown[userId]) {
+        userBreakdown[userId] = {
+          user: {
+            id: user.id,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            email: user.email,
+          },
+          totalDays: 0,
+          totalCost: 0,
+          dailyRate: dailyRate,
+          tasks: [],
+        };
+      }
+      
+      // Add this task to the user's breakdown
+      userBreakdown[userId].totalDays += userTaskDays;
+      userBreakdown[userId].totalCost += userTaskCost;
+      userBreakdown[userId].tasks.push({
+        id: task.id,
+        title: task.title,
+        taskNumber: task.taskNumber,
+        projectTaskNumber: task.projectTaskNumber,
+        days: userTaskDays,
+        cost: userTaskCost,
+        createdAt: task.createdAt,
+        deadline: task.deadline,
+      });
+      
+      totalProjectCost += userTaskCost;
+    }
+  }
+  
+  return {
+    userBreakdown,
+    totalProjectWorkingDays,
+    totalProjectCost,
+  };
+}
