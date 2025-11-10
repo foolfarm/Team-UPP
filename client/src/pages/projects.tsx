@@ -47,10 +47,10 @@ export default function Projects() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <div className="max-w-7xl mx-auto px-6 py-6">
-        <div className="flex items-center justify-between mb-6">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 md:py-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4 md:mb-6">
           <div>
-            <h1 className="text-3xl font-bold">Tutti i Progetti</h1>
+            <h1 className="text-2xl md:text-3xl font-bold">Tutti i Progetti</h1>
             <p className="text-muted-foreground mt-1">Gestisci tutti i progetti del team</p>
           </div>
           <Link href="/projects/new">
@@ -128,9 +128,9 @@ export default function Projects() {
           </div>
         ) : (
           <Card>
-            <CardContent className="p-12">
+            <CardContent className="p-6 md:p-12">
               <div className="text-center">
-                <FolderKanban className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
+                <FolderKanban className="w-12 h-12 md:w-16 md:h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
                 <h3 className="text-lg font-semibold mb-2">Nessun progetto</h3>
                 <p className="text-muted-foreground mb-6">
                   Inizia creando il tuo primo progetto

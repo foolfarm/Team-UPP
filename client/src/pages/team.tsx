@@ -38,9 +38,9 @@ export default function Team() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <div className="max-w-7xl mx-auto px-6 py-6">
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold">Team</h1>
+      <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 md:py-6">
+        <div className="mb-4 md:mb-6">
+          <h1 className="text-2xl md:text-3xl font-bold">Team</h1>
           <p className="text-muted-foreground mt-1">
             Membri del team Foolfarm
           </p>
@@ -94,9 +94,9 @@ export default function Team() {
           </div>
         ) : (
           <Card>
-            <CardContent className="p-12">
+            <CardContent className="p-6 md:p-12">
               <div className="text-center">
-                <Users className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
+                <Users className="w-12 h-12 md:w-16 md:h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
                 <h3 className="text-lg font-semibold mb-2">Nessun membro del team</h3>
                 <p className="text-muted-foreground">
                   Non ci sono ancora membri nel team

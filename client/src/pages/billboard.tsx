@@ -674,7 +674,7 @@ export default function Billboard() {
                         className="group relative overflow-hidden rounded-3xl border-white/[0.08] bg-[#1a1a1a] hover-elevate transition-all duration-300 shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
                         data-testid={`task-card-${task.id}`}
                       >
-                        <CardHeader className="space-y-6 p-8">
+                        <CardHeader className="space-y-4 md:space-y-6 p-4 md:p-8">
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex items-center gap-4 flex-1 min-w-0">
                               <Avatar className="h-12 w-12 border-2 border-white/10">
@@ -727,7 +727,7 @@ export default function Billboard() {
                           </div>
                         </CardHeader>
 
-                        <CardContent className="space-y-4 p-8 pt-0">
+                        <CardContent className="space-y-3 md:space-y-4 p-4 md:p-8 pt-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="text-sm px-3 py-1 bg-white/5 border-white/10">
                               {task.project.title}

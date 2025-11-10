@@ -79,9 +79,9 @@ export default function MyTasks() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <div className="max-w-7xl mx-auto px-6 py-6">
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold">I Miei Task</h1>
+      <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 md:py-6">
+        <div className="mb-4 md:mb-6">
+          <h1 className="text-2xl md:text-3xl font-bold">I Miei Task</h1>
           <p className="text-muted-foreground mt-1">
             Tutti i task assegnati a te
           </p>
