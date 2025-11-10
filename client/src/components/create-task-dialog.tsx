@@ -43,6 +43,7 @@ import { format, parse } from "date-fns";
 import { it } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AiRewriteButton } from "@/components/ai-rewrite-button";
 
 interface CreateTaskDialogProps {
   projectId?: string;
@@ -197,7 +198,14 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Titolo *</FormLabel>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <FormLabel>Titolo *</FormLabel>
+                    <AiRewriteButton
+                      currentValue={field.value || ""}
+                      onRewrite={(improvedText) => form.setValue("title", improvedText)}
+                      disabled={createMutation.isPending}
+                    />
+                  </div>
                   <FormControl>
                     <Input
                       placeholder="Inserisci il titolo del task"
@@ -215,7 +223,14 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Descrizione</FormLabel>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <FormLabel>Descrizione</FormLabel>
+                    <AiRewriteButton
+                      currentValue={field.value || ""}
+                      onRewrite={(improvedText) => form.setValue("description", improvedText)}
+                      disabled={createMutation.isPending}
+                    />
+                  </div>
                   <FormControl>
                     <Textarea
                       placeholder="Inserisci una descrizione del task"
