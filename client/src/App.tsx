@@ -17,6 +17,7 @@ import InvitePage from "@/pages/invite";
 import InvitationRequired from "@/pages/invitation-required";
 import MyTasks from "@/pages/my-tasks";
 import Projects from "@/pages/projects";
+import ProjectDetail from "@/pages/project-detail";
 import Team from "@/pages/team";
 import Users from "@/pages/users";
 import AdminCompletedTasksPage from "@/pages/admin-completed-tasks";
@@ -77,6 +78,7 @@ function Router() {
               <Route path="/" component={Billboard} />
               <Route path="/dashboard" component={Billboard} />
               <Route path="/my-tasks" component={MyTasks} />
+              <Route path="/projects/:id" component={ProjectDetail} />
               <Route path="/projects" component={Projects} />
               <Route path="/team" component={Team} />
               <Route path="/users" component={Users} />
