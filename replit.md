@@ -20,6 +20,15 @@ Key features include:
 - **Invited Users as Assignees**: Users invited but not yet registered appear in the assignee dropdown as "virtual users" with "(Invitato)" label. Tasks can be pre-assigned to invited users before they complete registration.
 - **Task Deadline Alerts**: Automated pop-up alerts that notify users every 24 hours about tasks expiring within 48 hours. Uses localStorage to track alert frequency. Shows task details with color-coded urgency indicators.
 - **Admin User Management with Access Codes**: Admin area displays assigned 4-digit access codes for each user in both the user table and edit dialog. Codes are shown as read-only badges in monospace font for easy readability.
+- **Sidebar Scadenze (Deadlines) Section**: Dedicated section in the left sidebar displaying upcoming task deadlines. Features include:
+  - Real-time list of non-completed tasks with deadlines within the next 30 days
+  - Ordered by deadline (most urgent first)
+  - Color-coded urgency badges: 0-2 days (red/destructive), 3-7 days (blue/default), 8+ days (gray/secondary)
+  - Shows days remaining in format: "Oggi" (today), "1g", "Xg"
+  - Displays task title, project-task ID, and deadline date with Clock icon
+  - Scrollable area (200px height) for multiple tasks
+  - Auto-refresh every 60 seconds to keep data current
+  - Empty state: "Nessuna scadenza imminente"
 - **Billboard Layout**: Two-column layout with main content (tasks + recordings) on left and announcements panel (sticky) on right side on desktop. Vertical single-column layout on mobile devices.
 - **Admin Analytics Dashboard**: Admin-only analytics page (/analytics) displaying project metrics with year-based filtering (2021-2025). Features include:
   - Working days calculation excluding weekends and Italian statutory holidays (using date-holidays library with CET/CEST timezone support)
@@ -50,7 +59,7 @@ Preferred communication style: Simple, everyday language.
 - **API Design**: RESTful API under `/api/*` with session-based authentication. CRUD operations for users, projects, tasks, events, and registrations. Middleware for logging and JSON parsing. `app.set('trust proxy', 1)` for IP handling.
   - **Public Endpoints**: `GET /api/events` (events with registrations), `POST /api/registrations` (event registration).
   - **Admin-only Endpoints**: `GET /api/events/:id/registrations`, recording management, announcements management, user management, invitation management, `GET /api/analytics/projects?year=YYYY` (project analytics with working days calculation), `GET /api/analytics/projects/export?year=YYYY` (Excel export).
-  - **Authenticated User Endpoints**: Task, project, and event management with ownership checks (users can create/edit/delete their own resources and assign tasks to any team member).
+  - **Authenticated User Endpoints**: Task, project, and event management with ownership checks (users can create/edit/delete their own resources and assign tasks to any team member). `GET /api/tasks/upcoming` (upcoming tasks with deadlines within 30 days, ordered by deadline).
 - **Authentication & Authorization**: Passport-local with bcrypt (cost 12), `express-session` with `connect-pg-simple` (7-day TTL, httpOnly/secure cookies). `isAuthenticated` and `isAdmin` middleware. Rate limiting on login.
   - **Invitation System**: Simplified 4-digit code onboarding. Admins generate invitation links (256-bit token) and a separate 4-digit `accessCode`. Both are required for registration (`POST /api/auth/onboard`). Tokens expire after 7 days. Rate limiting on onboarding.
   - **Login Lockout Protection**: IP-based brute-force protection for 4-digit access code authentication. Max 3 failed attempts per IP before 15-minute lockout. Progressive feedback messages ("Tentativi rimasti: 2/1" → "Bloccato per 15 minuti"). In-memory tracking with automatic cleanup. Lockout persists even with correct code. Uses secure `req.ip` (respects `trust proxy` config) to prevent header spoofing bypass.
