@@ -202,6 +202,7 @@ export default function Users() {
               <TableHead>Username</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Nome</TableHead>
+              <TableHead>Codice Accesso</TableHead>
               <TableHead>Ruolo</TableHead>
               <TableHead>Stato</TableHead>
               <TableHead>Ultimo Accesso</TableHead>
@@ -219,6 +220,15 @@ export default function Users() {
                   {user.firstName || user.lastName
                     ? `${user.firstName || ""} ${user.lastName || ""}`.trim()
                     : "-"}
+                </TableCell>
+                <TableCell>
+                  {user.accessCode ? (
+                    <Badge variant="outline" className="font-mono tracking-wider" data-testid={`badge-access-code-${user.id}`}>
+                      {user.accessCode}
+                    </Badge>
+                  ) : (
+                    <span className="text-muted-foreground">-</span>
+                  )}
                 </TableCell>
                 <TableCell>
                   {user.isAdmin ? (
@@ -305,6 +315,24 @@ export default function Users() {
                 data-testid="input-edit-email"
               />
             </div>
+            {editingUser?.accessCode && (
+              <div className="space-y-2">
+                <Label htmlFor="edit-accessCode">Codice di Accesso</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="edit-accessCode"
+                    value={editingUser.accessCode}
+                    readOnly
+                    disabled
+                    className="font-mono text-lg tracking-widest text-center"
+                    data-testid="input-access-code"
+                  />
+                  <Badge variant="secondary" className="font-mono text-sm">
+                    {editingUser.accessCode}
+                  </Badge>
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-firstName">Nome</Label>

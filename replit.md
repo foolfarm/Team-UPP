@@ -14,6 +14,7 @@ Key features include:
 - **Admin Announcements Panel**: Post-it style announcements panel on the right side of billboard. Admins can create, pin, and delete announcements. Pinned announcements appear first. Color-coded post-it notes design.
 - **Invited Users as Assignees**: Users invited but not yet registered appear in the assignee dropdown as "virtual users" with "(Invitato)" label. Tasks can be pre-assigned to invited users before they complete registration.
 - **Task Deadline Alerts**: Automated pop-up alerts that notify users every 24 hours about tasks expiring within 48 hours. Uses localStorage to track alert frequency. Shows task details with color-coded urgency indicators.
+- **Admin User Management with Access Codes**: Admin area displays assigned 4-digit access codes for each user in both the user table and edit dialog. Codes are shown as read-only badges in monospace font for easy readability.
 - **Billboard Layout**: Two-column layout with main content (tasks + recordings) on left and announcements panel (sticky) on right side.
 - **Access Control**: Invitation-only registration system. Admins generate invitation links, and users cannot self-register without a valid token.
 - **Design**: Premium dark Apple-inspired design for the authenticated billboard/dashboard.
@@ -46,7 +47,7 @@ Preferred communication style: Simple, everyday language.
 ### Database Schema
 - **Core Tables**:
     - `sessions`: Passport session storage.
-    - `users`: User profiles with `id`, `username`, `email`, `passwordHash`, `isAdmin` flag, `status`, `lastLoginAt`.
+    - `users`: User profiles with `id`, `username`, `email`, `passwordHash`, `accessCode` (4-digit personal login code), `isAdmin` flag, `status`, `lastLoginAt`.
     - `projects`: `title`, `description`, `deadline`, `creator`.
     - `tasks`: `taskNumber` (serial, auto-increment, unique), `title`, `description`, `status`, `priority`, `assignee`, `project`, `creator`, `deadline`.
     - `invitations`: `token`, `accessCode` (4-digit unique code), `firstName`, `lastName`, `email` (optional), `uses`, `maxUses`, `usedAt`, `usedById`, `createdById`, `expiresAt`.
