@@ -68,7 +68,7 @@ class ProjectMemberAccessGroup extends BaseObjectAccessGroup {
     
     // Import db here to avoid circular dependencies
     const { db } = await import("./db");
-    const { eq, or } = await import("drizzle-orm");
+    const { eq, and } = await import("drizzle-orm");
     const { projects, projectMembers, users } = await import("@shared/schema");
     
     // Check if user is admin
@@ -85,9 +85,9 @@ class ProjectMemberAccessGroup extends BaseObjectAccessGroup {
     
     if (project?.createdById === userId) return true;
     
-    // Check if user is a project member
+    // Check if user is a project member (BOTH projectId and userId must match)
     const member = await db.query.projectMembers.findFirst({
-      where: or(
+      where: and(
         eq(projectMembers.projectId, this.id),
         eq(projectMembers.userId, userId)
       ),
@@ -107,7 +107,7 @@ class TaskAssigneeAccessGroup extends BaseObjectAccessGroup {
     if (!userId) return false;
     
     const { db } = await import("./db");
-    const { eq } = await import("drizzle-orm");
+    const { eq, and } = await import("drizzle-orm");
     const { tasks, taskAssignees, users } = await import("@shared/schema");
     
     // Check if user is admin
@@ -127,9 +127,12 @@ class TaskAssigneeAccessGroup extends BaseObjectAccessGroup {
     // Check if user is owner or approver
     if (task.ownerId === userId || task.approverId === userId) return true;
     
-    // Check if user is an assignee
+    // Check if user is an assignee (BOTH taskId and userId must match)
     const assignee = await db.query.taskAssignees.findFirst({
-      where: eq(taskAssignees.taskId, this.id),
+      where: and(
+        eq(taskAssignees.taskId, this.id),
+        eq(taskAssignees.userId, userId)
+      ),
     });
     
     return !!assignee;

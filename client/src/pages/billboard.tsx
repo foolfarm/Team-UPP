@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut, CalendarPlus } from "lucide-react";
+import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut, CalendarPlus, FileText } from "lucide-react";
 import { format, isPast, isWithinInterval, addDays, startOfToday, isBefore } from "date-fns";
 import { it } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -825,6 +825,22 @@ export default function Billboard() {
                           </div>
 
                           <div className="flex flex-col gap-3 pt-6 border-t border-white/[0.08]">
+                            {task.pdfUrl && (
+                              <Button
+                                variant="outline"
+                                size="default"
+                                className="w-full h-12 rounded-xl text-base bg-white/5 border-white/10 hover:bg-white/10"
+                                onClick={() => {
+                                  // Use backend route with ACL enforcement instead of direct object URL
+                                  window.open(`/${task.pdfUrl}`, '_blank');
+                                }}
+                                data-testid={`button-download-pdf-${task.id}`}
+                              >
+                                <FileText className="w-4 h-4 mr-2" />
+                                {task.pdfFilename || "Scarica PDF"}
+                              </Button>
+                            )}
+                            
                             <Button
                               variant="outline"
                               size="default"
