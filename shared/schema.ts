@@ -10,6 +10,7 @@ import {
   boolean,
   integer,
   serial,
+  numeric,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -37,6 +38,7 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   isAdmin: boolean("is_admin").default(false).notNull(),
   status: varchar("status", { length: 20 }).default("active").notNull(), // active, pending, suspended
+  dailyRate: numeric("daily_rate", { precision: 10, scale: 2 }).default("0").notNull(), // Daily rate in euros (€/day)
   lastLoginAt: timestamp("last_login_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
