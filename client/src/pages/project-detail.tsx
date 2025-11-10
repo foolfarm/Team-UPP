@@ -20,7 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, Calendar, CheckCircle2, Circle, Trash2, Edit } from "lucide-react";
+import { Plus, ArrowLeft, Calendar, CheckCircle2, Circle, Trash2, Edit, FileText } from "lucide-react";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -390,14 +390,29 @@ export default function ProjectDetail() {
                               )}
                             </div>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => deleteTaskMutation.mutate(task.id)}
-                            data-testid={`button-delete-task-${task.id}`}
-                          >
-                            <Trash2 className="w-4 h-4 text-destructive" />
-                          </Button>
+                          <div className="flex gap-2">
+                            {task.pdfUrl && (
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={() => {
+                                  window.open(`/${task.pdfUrl}`, '_blank');
+                                }}
+                                data-testid={`button-download-pdf-${task.id}`}
+                                title={task.pdfFilename || "Scarica PDF"}
+                              >
+                                <FileText className="w-4 h-4" />
+                              </Button>
+                            )}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => deleteTaskMutation.mutate(task.id)}
+                              data-testid={`button-delete-task-${task.id}`}
+                            >
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -477,14 +492,29 @@ export default function ProjectDetail() {
                               )}
                             </div>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => deleteTaskMutation.mutate(task.id)}
-                            data-testid={`button-delete-task-${task.id}`}
-                          >
-                            <Trash2 className="w-4 h-4 text-destructive" />
-                          </Button>
+                          <div className="flex gap-2">
+                            {task.pdfUrl && (
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                onClick={() => {
+                                  window.open(`/${task.pdfUrl}`, '_blank');
+                                }}
+                                data-testid={`button-download-pdf-${task.id}`}
+                                title={task.pdfFilename || "Scarica PDF"}
+                              >
+                                <FileText className="w-4 h-4" />
+                              </Button>
+                            )}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => deleteTaskMutation.mutate(task.id)}
+                              data-testid={`button-delete-task-${task.id}`}
+                            >
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </div>
