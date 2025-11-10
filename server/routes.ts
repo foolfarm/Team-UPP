@@ -423,7 +423,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/users', isAuthenticated, isAdmin, async (req, res) => {
+  app.get('/api/users', isAuthenticated, async (req: any, res) => {
     try {
       // Get all registered users
       const allUsers = await storage.getAllUsers();
@@ -457,6 +457,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Combine real users and virtual users
       const combinedUsers = [...allUsers, ...virtualUsers];
       
+      // Sanitize response based on user role
+      // Admins get full user data, regular users get only assignment-necessary fields
+      const currentUser = await db.query.users.findFirst({
+        where: eq(users.id, req.user.id),
+      });
+      
+      if (!currentUser?.isAdmin) {
+        // For non-admins, return only fields needed for task assignment
+        const sanitizedUsers = combinedUsers.map(user => ({
+          id: user.id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          username: user.username,
+          email: user.email,
+          profileImageUrl: user.profileImageUrl,
+        }));
+        return res.json(sanitizedUsers);
+      }
+      
+      // Admins get full user data including sensitive fields
       res.json(combinedUsers);
     } catch (error) {
       console.error("Error fetching users:", error);

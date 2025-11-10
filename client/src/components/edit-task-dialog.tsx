@@ -65,7 +65,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
 
   const { data: users } = useQuery<User[]>({
     queryKey: ["/api/users"],
-    enabled: open && !!user?.isAdmin,
+    enabled: open,
   });
 
   const { data: projects } = useQuery<{ id: string; title: string }[]>({
@@ -278,35 +278,33 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
               />
             </div>
 
-            {user?.isAdmin && (
-              <FormField
-                control={form.control}
-                name="assignedToId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Assegna a (opzionale)</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value || undefined}
-                    >
-                      <FormControl>
-                        <SelectTrigger data-testid="select-edit-assignee">
-                          <SelectValue placeholder="Seleziona un membro del team" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {users?.map((user) => (
-                          <SelectItem key={user.id} value={user.id}>
-                            {user.firstName} {user.lastName}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
+            <FormField
+              control={form.control}
+              name="assignedToId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Assegna a (opzionale)</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value || undefined}
+                  >
+                    <FormControl>
+                      <SelectTrigger data-testid="select-edit-assignee">
+                        <SelectValue placeholder="Seleziona un membro del team" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {users?.map((user) => (
+                        <SelectItem key={user.id} value={user.id}>
+                          {user.firstName} {user.lastName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <div className="flex gap-3 justify-end">
               <Button

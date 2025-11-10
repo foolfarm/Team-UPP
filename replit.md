@@ -36,12 +36,12 @@ Preferred communication style: Simple, everyday language.
 - **Technology Stack**: Node.js with Express.js, TypeScript, Drizzle ORM for PostgreSQL, Neon serverless driver, Passport-local for authentication.
 - **API Design**: RESTful API under `/api/*` with session-based authentication. CRUD operations for users, projects, tasks, events, and registrations. Middleware for logging and JSON parsing. `app.set('trust proxy', 1)` for IP handling.
   - **Public Endpoints**: `GET /api/events` (events with registrations), `POST /api/registrations` (event registration).
-  - **Admin-only Endpoints**: `PUT/DELETE /api/events`, `GET /api/events/:id/registrations`, recording management.
-  - **Authenticated User Endpoints**: `POST /api/events`, task management (ownership checks).
+  - **Admin-only Endpoints**: `GET /api/events/:id/registrations`, recording management, announcements management, user management, invitation management.
+  - **Authenticated User Endpoints**: Task, project, and event management with ownership checks (users can create/edit/delete their own resources and assign tasks to any team member).
 - **Authentication & Authorization**: Passport-local with bcrypt (cost 12), `express-session` with `connect-pg-simple` (7-day TTL, httpOnly/secure cookies). `isAuthenticated` and `isAdmin` middleware. Rate limiting on login.
   - **Invitation System**: Simplified 4-digit code onboarding. Admins generate invitation links (256-bit token) and a separate 4-digit `accessCode`. Both are required for registration (`POST /api/auth/onboard`). Tokens expire after 7 days. Rate limiting on onboarding.
   - **Login Lockout Protection**: IP-based brute-force protection for 4-digit access code authentication. Max 3 failed attempts per IP before 15-minute lockout. Progressive feedback messages ("Tentativi rimasti: 2/1" → "Bloccato per 15 minuti"). In-memory tracking with automatic cleanup. Lockout persists even with correct code. Uses secure `req.ip` (respects `trust proxy` config) to prevent header spoofing bypass.
-  - **Permissions**: Admin users can manage all tasks, events, recordings, and users. Normal users can only manage their own tasks and create events.
+  - **Permissions**: All authenticated users can create, edit, and delete their own tasks, projects, and events, and assign tasks to any team member. Admin users additionally have full access to manage all resources, users, recordings, announcements, and invitations system-wide.
 - **Data Layer**: Drizzle ORM with `IStorage` abstraction. Schema definitions in `/shared/schema.ts`, Zod schemas for validation.
 
 ### Database Schema
