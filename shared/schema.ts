@@ -168,6 +168,21 @@ export const taskAssignees = pgTable("task_assignees", {
   uniqueIndex("task_assignees_unique_idx").on(table.taskId, table.userId),
 ]);
 
+// Absences table (user absences for cost calculation)
+export const absences = pgTable("absences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  type: varchar("type", { length: 50 }).notNull(), // permesso, malattia, ferie
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("absences_user_idx").on(table.userId),
+  index("absences_dates_idx").on(table.startDate, table.endDate),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
@@ -180,6 +195,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   createdAnnouncements: many(announcements),
   projectMemberships: many(projectMembers),
   taskAssignments: many(taskAssignees),
+  absences: many(absences),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -271,6 +287,13 @@ export const taskAssigneesRelations = relations(taskAssignees, ({ one }) => ({
   }),
 }));
 
+export const absencesRelations = relations(absences, ({ one }) => ({
+  user: one(users, {
+    fields: [absences.userId],
+    references: [users.id],
+  }),
+}));
+
 // Zod schemas for validation
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
@@ -334,6 +357,16 @@ export const insertTaskAssigneeSchema = createInsertSchema(taskAssignees).omit({
   addedAt: true,
 });
 
+export const insertAbsenceSchema = createInsertSchema(absences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  startDate: z.coerce.date(),
+  endDate: z.coerce.date(),
+  type: z.enum(["permesso", "malattia", "ferie"]),
+});
+
 export const updateUserSchema = z.object({
   username: z.string().min(3).optional(),
   email: z.string().email().optional().nullable(),
@@ -365,3 +398,5 @@ export type InsertProjectMember = z.infer<typeof insertProjectMemberSchema>;
 export type ProjectMember = typeof projectMembers.$inferSelect;
 export type InsertTaskAssignee = z.infer<typeof insertTaskAssigneeSchema>;
 export type TaskAssignee = typeof taskAssignees.$inferSelect;
+export type InsertAbsence = z.infer<typeof insertAbsenceSchema>;
+export type Absence = typeof absences.$inferSelect;
