@@ -32,15 +32,21 @@ Key features include:
 - **Billboard Layout**: Two-column layout with main content (tasks + recordings) on left and announcements panel (sticky) on right side on desktop. Vertical single-column layout on mobile devices.
 - **Admin Analytics Dashboard**: Admin-only analytics page (/analytics) displaying project metrics with year-based filtering (2021-2025). Features include:
   - Working days calculation excluding weekends and Italian statutory holidays (using date-holidays library with CET/CEST timezone support)
-  - **Cost Tracking**: Each user has a `dailyRate` (€/day) configurable by admins. Analytics calculates costs at multiple levels:
-    - Task cost = sum of (days per assignee × dailyRate)
-    - User cost in project = sum of their task costs
+  - **Proportional Cost Tracking**: Each user has a `dailyRate` (€/day) configurable by admins. Analytics uses a sophisticated proportional cost allocation algorithm:
+    - **Algorithm**: For each working day in a task's duration, the user's dailyRate is divided by the number of concurrent tasks the user is working on that day
+    - **Example**: If a user has dailyRate=100€/day and works on 2 tasks simultaneously for 5 days, each task receives (100€ / 2) × 5 = 250€
+    - **Implementation**: Pre-computes user task calendars (Map<userId, Map<date, Set<taskIds>>>) to efficiently calculate concurrent task counts
+    - **Deduplication**: Assignees from both `taskAssignees` junction table and legacy `assignedTo` field are merged to prevent double-counting
+    - **Working Days Only**: Excludes weekends and Italian statutory holidays using date-holidays library
+    - Task cost = sum of proportional daily costs across all working days
+    - User cost in project = sum of their proportional task costs
     - Project total cost = sum of all task costs
+    - **Note**: Historical analytics totals may differ from previous calculations due to proportional allocation logic (effective Nov 2025)
   - KPI summary cards: Total Projects, Working Days, Total Cost (€), Total Tasks, Completed Tasks
   - Per-project analytics: start/end dates, total working days, total cost, task counts, user breakdown
-  - Expandable project cards showing detailed user participation with daily rates, costs, and task distribution
+  - Expandable project cards showing detailed user participation with daily rates, proportional costs, and task distribution
   - Excel export functionality with server-side generation (exceljs) downloading progetti_YYYY.xlsx including cost columns
-  - Per-user working days distribution: task days divided equally among all assignees
+  - Per-user working days distribution: proportional days based on concurrent task allocation (fractional values possible)
   - Currency formatting via Intl.NumberFormat for consistent € display
 - **Access Control**: Invitation-only registration system. Admins generate invitation links, and users cannot self-register without a valid token.
 - **Design**: Premium dark Apple-inspired design for the authenticated billboard/dashboard.
