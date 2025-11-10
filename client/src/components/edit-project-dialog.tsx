@@ -30,6 +30,7 @@ import { insertProjectSchema, type User, type Project } from "@shared/schema";
 import { z } from "zod";
 import { Edit3 } from "lucide-react";
 import { format } from "date-fns";
+import { AiRewriteButton } from "@/components/ai-rewrite-button";
 
 const projectFormSchema = insertProjectSchema.extend({
   deadline: z.string().optional(),
@@ -156,7 +157,14 @@ export function EditProjectDialog({ open, onOpenChange, project }: EditProjectDi
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Titolo Progetto</FormLabel>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <FormLabel>Titolo Progetto</FormLabel>
+                    <AiRewriteButton
+                      currentValue={field.value || ""}
+                      onRewrite={(improvedText) => form.setValue("title", improvedText)}
+                      disabled={updateMutation.isPending}
+                    />
+                  </div>
                   <FormControl>
                     <Input
                       placeholder="Es. Nuovo Sito Web"
@@ -174,7 +182,14 @@ export function EditProjectDialog({ open, onOpenChange, project }: EditProjectDi
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Descrizione</FormLabel>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <FormLabel>Descrizione</FormLabel>
+                    <AiRewriteButton
+                      currentValue={field.value || ""}
+                      onRewrite={(improvedText) => form.setValue("description", improvedText)}
+                      disabled={updateMutation.isPending}
+                    />
+                  </div>
                   <FormControl>
                     <Textarea
                       placeholder="Descrizione del progetto..."

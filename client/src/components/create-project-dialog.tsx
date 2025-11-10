@@ -35,6 +35,7 @@ import { z } from "zod";
 import { CheckCircle, FolderPlus, User as UserIcon, Calendar, X } from "lucide-react";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
+import { AiRewriteButton } from "@/components/ai-rewrite-button";
 
 // Type for project request with relations
 type ProjectRequestWithRelations = ProjectRequest & {
@@ -277,7 +278,14 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Titolo *</FormLabel>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <FormLabel>Titolo *</FormLabel>
+                    <AiRewriteButton
+                      currentValue={field.value || ""}
+                      onRewrite={(improvedText) => form.setValue("title", improvedText)}
+                      disabled={createMutation.isPending}
+                    />
+                  </div>
                   <FormControl>
                     <Input
                       placeholder="Inserisci il titolo del progetto"
@@ -295,7 +303,14 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Descrizione</FormLabel>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <FormLabel>Descrizione</FormLabel>
+                    <AiRewriteButton
+                      currentValue={field.value || ""}
+                      onRewrite={(improvedText) => form.setValue("description", improvedText)}
+                      disabled={createMutation.isPending}
+                    />
+                  </div>
                   <FormControl>
                     <Textarea
                       placeholder="Inserisci una descrizione del progetto"

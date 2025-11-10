@@ -28,7 +28,11 @@ const loginLimiter = rateLimit({
 const aiRewriteLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 10, // max 10 requests per minute per user
-  keyGenerator: (req: any) => req.user?.id ?? req.ip, // Use user ID, fallback to IP
+  keyGenerator: (req: any) => {
+    // Use user ID if authenticated, otherwise let the library handle IP (including IPv6)
+    return req.user?.id;
+  },
+  skip: (req: any) => !req.user, // Skip rate limiting for unauthenticated users (endpoint requires auth anyway)
   handler: (req: any, res) => {
     console.warn(`[AI Rate Limit] User ${req.user?.id || 'unknown'} exceeded AI rewrite limit at ${new Date().toISOString()}`);
     res.status(429).json({ 
