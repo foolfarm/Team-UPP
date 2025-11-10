@@ -23,6 +23,7 @@ import Users from "@/pages/users";
 import AdminCompletedTasksPage from "@/pages/admin-completed-tasks";
 import Analytics from "@/pages/analytics";
 import Absences from "@/pages/absences";
+import EventsPage from "@/pages/events";
 import NotFound from "@/pages/not-found";
 
 function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
@@ -80,6 +81,7 @@ function Router() {
               <Route path="/dashboard" component={Billboard} />
               <Route path="/my-tasks" component={MyTasks} />
               <Route path="/absences" component={Absences} />
+              <Route path="/events" component={EventsPage} />
               <Route path="/projects/:id" component={ProjectDetail} />
               <Route path="/projects" component={Projects} />
               <Route path="/team" component={Team} />

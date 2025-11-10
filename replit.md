@@ -1,11 +1,12 @@
 # Foolfarm Project Planning - Billboard-Style Task Tracker with Events Management
 
 ## Overview
-Foolfarm Project Planning is an internal billboard-style task tracking application designed for the Foolfarm team. It visualizes team activities as cards in a grid, showing assignments and deadlines. It also features an events management section for admins to create and manage recurring events, and for authenticated users to view and register for events autonomously.
+Foolfarm Project Planning is an internal billboard-style task tracking application designed for the Foolfarm team. It visualizes team activities as cards in a grid, showing assignments and deadlines. It also features a democratic events management system where all authenticated users can create, edit, and delete events, with public event viewing and registration capabilities.
 
 Key capabilities include:
 - **Hierarchical Task Numbering**: Tasks have a project-based identifier (e.g., "Fasteer-task 1") and a global progressive number (e.g., "#001").
 - **Project & Task Management**: Admins can create, edit, and delete projects, while regular users submit project opening requests for admin approval. Projects support multi-user assignment. All authenticated users can democratically edit project tasks.
+- **Democratic Events Management**: Dedicated events page where all authenticated users can create, edit, and delete events. Features event registration, Google Calendar integration, and participant tracking. Events display with recurrence support and visual indicators for past events.
 - **Admin Completed Tasks Dashboard**: An admin-only page to view and export completed tasks.
 - **Google Calendar Integration**: One-click "Add to Google Calendar" for tasks and events.
 - **AI-Powered Meeting Recordings**: All authenticated users can record meetings with automatic transcription and AI-generated summaries. RecordingButton is visible to all users on the billboard page.
@@ -32,8 +33,8 @@ Preferred communication style: Simple, everyday language.
 
 ### Backend Architecture
 - **Technology Stack**: Node.js with Express.js, TypeScript, Drizzle ORM for PostgreSQL, Neon serverless driver, Passport-local for authentication.
-- **API Design**: RESTful API under `/api/*` with session-based authentication. CRUD operations for core entities. Middleware for logging and JSON parsing. Public endpoints for events, authenticated endpoints for user-specific actions (including meeting recording creation/viewing), and admin-only endpoints for management tasks (e.g., analytics, user management, project request approval, announcements).
-- **Authentication & Authorization**: Passport-local with bcrypt (cost 12), `express-session` with `connect-pg-simple`. Implements `isAuthenticated` and `isAdmin` middleware. Features an invitation system with 4-digit access codes for onboarding and IP-based login lockout protection. A democratic permission model allows all authenticated users to create, edit, and delete any task, project, or event, and to record/view meeting recordings. Admin-exclusive features include user management, invitation generation, analytics, and announcements.
+- **API Design**: RESTful API under `/api/*` with session-based authentication. CRUD operations for core entities. Middleware for logging and JSON parsing. Public endpoints for event viewing and registration, authenticated endpoints for user-specific actions (including event management and meeting recording creation/viewing), and admin-only endpoints for management tasks (e.g., analytics, user management, project request approval, announcements).
+- **Authentication & Authorization**: Passport-local with bcrypt (cost 12), `express-session` with `connect-pg-simple`. Implements `isAuthenticated` and `isAdmin` middleware. Features an invitation system with 4-digit access codes for onboarding and IP-based login lockout protection. A democratic permission model allows all authenticated users to create, edit, and delete any task, project, or event, and to record/view meeting recordings. Admin-exclusive features include user management, invitation generation, analytics, announcements, and project creation approval.
 - **Data Layer**: Drizzle ORM with `IStorage` abstraction. Schema definitions and Zod schemas for validation.
 
 ### Database Schema

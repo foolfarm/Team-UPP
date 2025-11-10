@@ -37,6 +37,11 @@ const menuItems = [
     icon: FolderKanban,
   },
   {
+    title: "Eventi",
+    url: "/events",
+    icon: Calendar,
+  },
+  {
     title: "Team",
     url: "/team",
     icon: Users,
