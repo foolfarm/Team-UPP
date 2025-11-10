@@ -27,6 +27,19 @@ export default function Projects() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
+  const [initialRequestId, setInitialRequestId] = useState<string | undefined>(undefined);
+
+  // Check for requestId in URL query params
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestId = params.get('requestId');
+    if (requestId && user?.isAdmin) {
+      setInitialRequestId(requestId);
+      setIsCreateDialogOpen(true);
+      // Clean up URL
+      window.history.replaceState({}, '', '/projects');
+    }
+  }, [user?.isAdmin]);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -193,7 +206,13 @@ export default function Projects() {
 
       <CreateProjectDialog
         open={isCreateDialogOpen}
-        onOpenChange={setIsCreateDialogOpen}
+        onOpenChange={(open) => {
+          setIsCreateDialogOpen(open);
+          if (!open) {
+            setInitialRequestId(undefined);
+          }
+        }}
+        requestId={initialRequestId}
       />
       <RequestProjectDialog
         open={isRequestDialogOpen}

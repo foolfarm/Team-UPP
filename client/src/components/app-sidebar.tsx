@@ -1,4 +1,4 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, FileText, UserIcon } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -93,6 +93,19 @@ type Project = {
   tasks: Task[];
 };
 
+type ProjectRequest = {
+  id: string;
+  projectName: string;
+  description: string | null;
+  createdAt: string;
+  status: string;
+  requestedBy: {
+    id: string;
+    firstName: string;
+    lastName: string;
+  } | null;
+};
+
 export function AppSidebar() {
   const [location] = useLocation();
   const { user, logout, isLoggingOut } = useAuth();
@@ -109,6 +122,13 @@ export function AppSidebar() {
     queryKey: ['/api/projects/upcoming'],
     enabled: !!user,
     refetchInterval: 60000, // Refetch every minute
+  });
+
+  // Fetch pending project requests (admin only)
+  const { data: pendingRequests = [] } = useQuery<ProjectRequest[]>({
+    queryKey: ['/api/project-requests/pending'],
+    enabled: !!user && user.isAdmin,
+    refetchInterval: 30000, // Refetch every 30 seconds
   });
 
 
@@ -293,6 +313,70 @@ export function AppSidebar() {
             </ScrollArea>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {/* Proposte Progetto Section (Admin Only) */}
+        {user?.isAdmin && pendingRequests.length > 0 && (
+          <SidebarGroup>
+            <SidebarGroupLabel className="flex items-center gap-2">
+              <FileText className="w-4 h-4" />
+              Proposte Progetto
+              <Badge variant="default" className="ml-auto text-[10px] px-1.5 py-0">
+                {pendingRequests.length}
+              </Badge>
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <ScrollArea className="h-[180px]">
+                {pendingRequests.length === 0 ? (
+                  <div className="px-3 py-2 text-xs text-muted-foreground" data-testid="text-no-project-requests">
+                    Nessuna richiesta pendente
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {pendingRequests.map((request) => (
+                      <Link
+                        key={request.id}
+                        href={`/projects?requestId=${request.id}`}
+                      >
+                        <div
+                          className="px-3 py-2 rounded-md hover-elevate cursor-pointer text-xs"
+                          data-testid={`project-request-${request.id}`}
+                        >
+                          <div className="flex items-start justify-between gap-2 mb-1">
+                            <span className="font-medium text-sidebar-foreground line-clamp-2">
+                              {request.projectName}
+                            </span>
+                            <Badge variant="secondary" className="shrink-0 text-[10px] px-1.5 py-0">
+                              Nuovo
+                            </Badge>
+                          </div>
+                          {request.description && (
+                            <p className="text-[10px] text-muted-foreground line-clamp-1 mb-1">
+                              {request.description}
+                            </p>
+                          )}
+                          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                            <UserIcon className="w-3 h-3" />
+                            <span className="truncate">
+                              {request.requestedBy
+                                ? `${request.requestedBy.firstName} ${request.requestedBy.lastName}`
+                                : "Utente"}
+                            </span>
+                          </div>
+                          {request.createdAt && (
+                            <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
+                              <Calendar className="w-3 h-3" />
+                              <span>{format(new Date(request.createdAt), "d MMM", { locale: it })}</span>
+                            </div>
+                          )}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
 
         {user?.isAdmin && (
           <SidebarGroup>
