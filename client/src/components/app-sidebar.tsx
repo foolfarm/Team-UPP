@@ -79,6 +79,14 @@ type Task = {
   } | null;
 };
 
+type Project = {
+  id: string;
+  title: string;
+  deadline: string | null;
+  description: string | null;
+  tasks: Task[];
+};
+
 export function AppSidebar() {
   const [location] = useLocation();
   const { user, logout, isLoggingOut } = useAuth();
@@ -86,6 +94,13 @@ export function AppSidebar() {
   // Fetch upcoming tasks
   const { data: upcomingTasks = [] } = useQuery<Task[]>({
     queryKey: ['/api/tasks/upcoming'],
+    enabled: !!user,
+    refetchInterval: 60000, // Refetch every minute
+  });
+
+  // Fetch upcoming projects
+  const { data: upcomingProjects = [] } = useQuery<Project[]>({
+    queryKey: ['/api/projects/upcoming'],
     enabled: !!user,
     refetchInterval: 60000, // Refetch every minute
   });
@@ -145,17 +160,17 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* Scadenze Section */}
+        {/* Scadenze Task Section */}
         <SidebarGroup>
           <SidebarGroupLabel className="flex items-center gap-2">
-            <Calendar className="w-4 h-4" />
-            Scadenze
+            <CheckSquare className="w-4 h-4" />
+            Scadenze Task
           </SidebarGroupLabel>
           <SidebarGroupContent>
-            <ScrollArea className="h-[200px]">
+            <ScrollArea className="h-[150px]">
               {upcomingTasks.length === 0 ? (
-                <div className="px-3 py-2 text-xs text-muted-foreground" data-testid="text-no-deadlines">
-                  Nessuna scadenza imminente
+                <div className="px-3 py-2 text-xs text-muted-foreground" data-testid="text-no-task-deadlines">
+                  Nessun task in scadenza
                 </div>
               ) : (
                 <div className="space-y-1">
@@ -164,39 +179,106 @@ export function AppSidebar() {
                     const urgencyColor = getUrgencyColor(daysLeft);
                     const projectName = task.project?.title || "NO PROJECT";
                     const taskId = `${projectName}-task ${task.projectTaskNumber}`;
-
                     const isUrgent = daysLeft <= 2;
+                    const projectId = task.project?.id;
 
                     return (
-                      <div
+                      <Link
                         key={task.id}
-                        className={`px-3 py-2 rounded-md hover-elevate cursor-pointer text-xs ${isUrgent ? 'deadline-urgent' : ''}`}
-                        data-testid={`deadline-task-${task.id}`}
+                        href={projectId ? `/projects/${projectId}?taskId=${task.id}` : "#"}
                       >
-                        <div className="flex items-start justify-between gap-2 mb-1">
-                          <div className="flex items-start gap-1.5 flex-1 min-w-0">
-                            {isUrgent && <AlertCircle className="w-3.5 h-3.5 shrink-0 text-destructive mt-0.5" />}
-                            <span className="font-medium text-sidebar-foreground line-clamp-2">
-                              {task.title}
-                            </span>
+                        <div
+                          className={`px-3 py-2 rounded-md hover-elevate cursor-pointer text-xs ${isUrgent ? 'deadline-urgent' : ''}`}
+                          data-testid={`deadline-task-${task.id}`}
+                        >
+                          <div className="flex items-start justify-between gap-2 mb-1">
+                            <div className="flex items-start gap-1.5 flex-1 min-w-0">
+                              {isUrgent && <AlertCircle className="w-3.5 h-3.5 shrink-0 text-destructive mt-0.5" />}
+                              <span className="font-medium text-sidebar-foreground line-clamp-2">
+                                {task.title}
+                              </span>
+                            </div>
+                            <Badge 
+                              variant={urgencyColor as "destructive" | "default" | "secondary"}
+                              className="shrink-0 text-[10px] px-1.5 py-0"
+                            >
+                              {daysLeft === 0 ? "Oggi" : daysLeft === 1 ? "1g" : `${daysLeft}g`}
+                            </Badge>
                           </div>
-                          <Badge 
-                            variant={urgencyColor as "destructive" | "default" | "secondary"}
-                            className="shrink-0 text-[10px] px-1.5 py-0"
-                          >
-                            {daysLeft === 0 ? "Oggi" : daysLeft === 1 ? "1g" : `${daysLeft}g`}
-                          </Badge>
-                        </div>
-                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                          <span className="truncate">{taskId}</span>
-                        </div>
-                        {task.deadline && (
-                          <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
-                            <Clock className="w-3 h-3" />
-                            <span>{format(new Date(task.deadline), "d MMM", { locale: it })}</span>
+                          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                            <span className="truncate">{taskId}</span>
                           </div>
-                        )}
-                      </div>
+                          {task.deadline && (
+                            <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
+                              <Clock className="w-3 h-3" />
+                              <span>{format(new Date(task.deadline), "d MMM", { locale: it })}</span>
+                            </div>
+                          )}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </ScrollArea>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* Scadenze Progetti Section */}
+        <SidebarGroup>
+          <SidebarGroupLabel className="flex items-center gap-2">
+            <FolderKanban className="w-4 h-4" />
+            Scadenze Progetti
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <ScrollArea className="h-[150px]">
+              {upcomingProjects.length === 0 ? (
+                <div className="px-3 py-2 text-xs text-muted-foreground" data-testid="text-no-project-deadlines">
+                  Nessun progetto in scadenza
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {upcomingProjects.map((project) => {
+                    const daysLeft = getDaysUntilDeadline(project.deadline);
+                    const urgencyColor = getUrgencyColor(daysLeft);
+                    const isUrgent = daysLeft <= 2;
+                    const completedTasks = project.tasks.filter(t => t.completed).length;
+                    const totalTasks = project.tasks.length;
+
+                    return (
+                      <Link
+                        key={project.id}
+                        href={`/projects/${project.id}`}
+                      >
+                        <div
+                          className={`px-3 py-2 rounded-md hover-elevate cursor-pointer text-xs ${isUrgent ? 'deadline-urgent' : ''}`}
+                          data-testid={`deadline-project-${project.id}`}
+                        >
+                          <div className="flex items-start justify-between gap-2 mb-1">
+                            <div className="flex items-start gap-1.5 flex-1 min-w-0">
+                              {isUrgent && <AlertCircle className="w-3.5 h-3.5 shrink-0 text-destructive mt-0.5" />}
+                              <span className="font-medium text-sidebar-foreground line-clamp-2">
+                                {project.title}
+                              </span>
+                            </div>
+                            <Badge 
+                              variant={urgencyColor as "destructive" | "default" | "secondary"}
+                              className="shrink-0 text-[10px] px-1.5 py-0"
+                            >
+                              {daysLeft === 0 ? "Oggi" : daysLeft === 1 ? "1g" : `${daysLeft}g`}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                            <span className="truncate">{totalTasks} task ({completedTasks} completati)</span>
+                          </div>
+                          {project.deadline && (
+                            <div className="flex items-center gap-1 text-[10px] text-muted-foreground mt-0.5">
+                              <Clock className="w-3 h-3" />
+                              <span>{format(new Date(project.deadline), "d MMM", { locale: it })}</span>
+                            </div>
+                          )}
+                        </div>
+                      </Link>
                     );
                   })}
                 </div>

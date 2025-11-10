@@ -42,6 +42,7 @@ export default function ProjectDetail() {
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isEditProjectOpen, setIsEditProjectOpen] = useState(false);
+  const [highlightedTaskId, setHighlightedTaskId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -61,6 +62,31 @@ export default function ProjectDetail() {
     queryKey: ["/api/projects", id],
     enabled: isAuthenticated && !!id,
   });
+
+  // Handle task highlighting and scrolling from URL
+  useEffect(() => {
+    if (!isLoading && project) {
+      // Get taskId from URL query params
+      const taskIdFromUrl = new URLSearchParams(window.location.search).get('taskId');
+      
+      if (taskIdFromUrl) {
+        setHighlightedTaskId(taskIdFromUrl);
+        
+        // Scroll to task after a brief delay to ensure DOM is ready
+        setTimeout(() => {
+          const taskElement = document.querySelector(`[data-task-id="${taskIdFromUrl}"]`);
+          if (taskElement) {
+            taskElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 300);
+
+        // Remove highlight after 3 seconds
+        setTimeout(() => {
+          setHighlightedTaskId(null);
+        }, 3000);
+      }
+    }
+  }, [isLoading, project]);
 
   const toggleTaskMutation = useMutation({
     mutationFn: async ({ taskId, completed }: { taskId: string; completed: boolean }) => {
@@ -295,8 +321,11 @@ export default function ProjectDetail() {
                       {pendingTasks.map((task) => (
                         <div
                           key={task.id}
-                          className="flex items-start gap-3 p-4 border border-border rounded-md hover-elevate"
+                          className={`flex items-start gap-3 p-4 border border-border rounded-md hover-elevate transition-all ${
+                            highlightedTaskId === task.id ? 'ring-2 ring-primary bg-accent/20' : ''
+                          }`}
                           data-testid={`task-${task.id}`}
+                          data-task-id={task.id}
                         >
                           <Checkbox
                             checked={task.completed}
@@ -374,8 +403,11 @@ export default function ProjectDetail() {
                       {completedTasks.map((task) => (
                         <div
                           key={task.id}
-                          className="flex items-start gap-3 p-4 border border-border rounded-md opacity-60"
+                          className={`flex items-start gap-3 p-4 border border-border rounded-md opacity-60 transition-all ${
+                            highlightedTaskId === task.id ? 'ring-2 ring-primary bg-accent/20 opacity-100' : ''
+                          }`}
                           data-testid={`task-${task.id}`}
+                          data-task-id={task.id}
                         >
                           <Checkbox
                             checked={task.completed}

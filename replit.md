@@ -13,7 +13,7 @@ Key capabilities include:
 - **Invited Users as Assignees**: Tasks can be pre-assigned to invited users before registration.
 - **Task Deadline Alerts**: Automated pop-up alerts for upcoming task deadlines.
 - **Admin User Management with Access Codes**: Admins can manage users and view their 4-digit access codes.
-- **Sidebar Scadenze (Deadlines) Section**: A dedicated sidebar section displaying upcoming task deadlines with urgency indicators.
+- **Sidebar Scadenze (Deadlines) Sections**: Two dedicated sidebar sections - "Scadenze Task" displays upcoming task deadlines (30 days) with urgency indicators and click-to-navigate to specific tasks; "Scadenze Progetti" displays upcoming project deadlines with click-to-navigate to project detail pages. Task navigation includes URL query parameters for auto-scroll and 3-second visual highlighting.
 - **Admin Analytics Dashboard**: Admin-only page displaying project metrics, including proportional cost tracking based on user daily rates and task concurrency, with Excel export functionality.
 - **Absence Management System**: Users can manage their absences, which are excluded from analytics cost calculations.
 - **Access Control**: Invitation-only registration system.
