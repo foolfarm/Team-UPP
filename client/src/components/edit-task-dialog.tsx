@@ -33,6 +33,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import { insertTaskSchema } from "@shared/schema";
 import type { User } from "@shared/schema";
 import { z } from "zod";
+import { AiRewriteButton } from "@/components/ai-rewrite-button";
 
 type Task = {
   id: string;
@@ -165,7 +166,14 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Titolo *</FormLabel>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <FormLabel>Titolo *</FormLabel>
+                    <AiRewriteButton
+                      currentValue={field.value || ""}
+                      onRewrite={(improvedText) => form.setValue("title", improvedText)}
+                      disabled={updateMutation.isPending}
+                    />
+                  </div>
                   <FormControl>
                     <Input
                       placeholder="Inserisci il titolo del task"
@@ -183,7 +191,14 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Descrizione</FormLabel>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <FormLabel>Descrizione</FormLabel>
+                    <AiRewriteButton
+                      currentValue={field.value || ""}
+                      onRewrite={(improvedText) => form.setValue("description", improvedText)}
+                      disabled={updateMutation.isPending}
+                    />
+                  </div>
                   <FormControl>
                     <Textarea
                       placeholder="Inserisci una descrizione del task"
