@@ -321,4 +321,40 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+  /* Urgent deadline styling with subtle animation (respects reduced motion) */
+  .deadline-urgent {
+    border-left: 3px solid hsl(var(--destructive));
+    background-color: hsl(var(--destructive) / 0.08);
+  }
+
+  /* Gentle attention animation for urgent deadlines (only for users who don't prefer reduced motion) */
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes deadline-attention {
+      0% {
+        border-left-color: hsl(var(--destructive));
+        background-color: hsl(var(--destructive) / 0.08);
+      }
+      50% {
+        border-left-color: hsl(var(--destructive) / 0.7);
+        background-color: hsl(var(--destructive) / 0.12);
+      }
+      100% {
+        border-left-color: hsl(var(--destructive));
+        background-color: hsl(var(--destructive) / 0.08);
+      }
+    }
+
+    .deadline-urgent {
+      animation: deadline-attention 3s ease-in-out infinite;
+    }
+  }
+
+  /* For users who prefer reduced motion, keep it static */
+  @media (prefers-reduced-motion: reduce) {
+    .deadline-urgent {
+      border-left: 3px solid hsl(var(--destructive));
+      background-color: hsl(var(--destructive) / 0.12);
+    }
+  }
 }

@@ -1,4 +1,4 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { differenceInDays, format } from "date-fns";
@@ -165,16 +165,21 @@ export function AppSidebar() {
                     const projectName = task.project?.title || "NO PROJECT";
                     const taskId = `${projectName}-task ${task.projectTaskNumber}`;
 
+                    const isUrgent = daysLeft <= 2;
+
                     return (
                       <div
                         key={task.id}
-                        className="px-3 py-2 rounded-md hover-elevate cursor-pointer text-xs"
+                        className={`px-3 py-2 rounded-md hover-elevate cursor-pointer text-xs ${isUrgent ? 'deadline-urgent' : ''}`}
                         data-testid={`deadline-task-${task.id}`}
                       >
                         <div className="flex items-start justify-between gap-2 mb-1">
-                          <span className="font-medium text-sidebar-foreground line-clamp-2">
-                            {task.title}
-                          </span>
+                          <div className="flex items-start gap-1.5 flex-1 min-w-0">
+                            {isUrgent && <AlertCircle className="w-3.5 h-3.5 shrink-0 text-destructive mt-0.5" />}
+                            <span className="font-medium text-sidebar-foreground line-clamp-2">
+                              {task.title}
+                            </span>
+                          </div>
                           <Badge 
                             variant={urgencyColor as "destructive" | "default" | "secondary"}
                             className="shrink-0 text-[10px] px-1.5 py-0"
