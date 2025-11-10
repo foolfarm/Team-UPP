@@ -989,19 +989,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/events/:id', isAuthenticated, isAdmin, async (req, res) => {
+  app.put('/api/events/:id', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
+      const userId = req.user.id;
+      
+      // Check if event exists and get current event
+      const existingEvent = await db.query.events.findFirst({
+        where: eq(events.id, id),
+      });
+      
+      if (!existingEvent) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+      
+      // Check if user is admin or event creator
+      const currentUser = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+      });
+      
+      if (!currentUser?.isAdmin && existingEvent.createdById !== userId) {
+        return res.status(403).json({ message: "You can only edit your own events" });
+      }
+      
       const data = insertEventSchema.partial().parse(req.body);
       
       const event = await db.update(events)
         .set({ ...data, updatedAt: new Date() })
         .where(eq(events.id, id))
         .returning();
-      
-      if (!event.length) {
-        return res.status(404).json({ message: "Event not found" });
-      }
       
       res.json(event[0]);
     } catch (error) {
@@ -1010,9 +1026,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/events/:id', isAuthenticated, isAdmin, async (req, res) => {
+  app.delete('/api/events/:id', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
+      const userId = req.user.id;
+      
+      // Check if event exists and get current event
+      const existingEvent = await db.query.events.findFirst({
+        where: eq(events.id, id),
+      });
+      
+      if (!existingEvent) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+      
+      // Check if user is admin or event creator
+      const currentUser = await db.query.users.findFirst({
+        where: eq(users.id, userId),
+      });
+      
+      if (!currentUser?.isAdmin && existingEvent.createdById !== userId) {
+        return res.status(403).json({ message: "You can only delete your own events" });
+      }
+      
       await db.delete(events).where(eq(events.id, id));
       res.json({ success: true });
     } catch (error) {
