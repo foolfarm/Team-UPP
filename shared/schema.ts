@@ -341,6 +341,7 @@ export const updateUserSchema = z.object({
   lastName: z.string().optional().nullable(),
   status: z.enum(["active", "suspended", "pending"]).optional(),
   isAdmin: z.boolean().optional(),
+  dailyRate: z.string().optional(), // Daily rate as string from database numeric type
 });
 
 // Types

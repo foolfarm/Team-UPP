@@ -1659,8 +1659,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
         // Calculate working days per task and aggregate by user
-        const userWorkingDays: Record<string, { user: any; days: number; tasks: any[] }> = {};
+        const userWorkingDays: Record<string, { user: any; days: number; cost: number; dailyRate: number; tasks: any[] }> = {};
         let totalProjectWorkingDays = 0;
+        let totalProjectCost = 0;
+        const taskCosts: Record<string, number> = {};
 
         for (const task of project.tasks) {
           if (!task.createdAt || !task.deadline) continue;
@@ -1681,12 +1683,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           // Distribute working days across all assignees
           const daysPerUser = assigneeIds.size > 0 ? taskWorkingDays / assigneeIds.size : 0;
+          let taskCost = 0;
 
           assigneeIds.forEach(userId => {
             const user = task.assignees.find(ta => ta.userId === userId)?.user || 
                         (task.assignedToId === userId ? task.assignedTo : null);
             
             if (!user) return;
+
+            const dailyRate = parseFloat(user.dailyRate || "0");
+            const userTaskCost = daysPerUser * dailyRate;
+            taskCost += userTaskCost;
 
             if (!userWorkingDays[userId]) {
               userWorkingDays[userId] = {
@@ -1697,21 +1704,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   email: user.email,
                 },
                 days: 0,
+                cost: 0,
+                dailyRate: dailyRate,
                 tasks: [],
               };
             }
 
             userWorkingDays[userId].days += daysPerUser;
+            userWorkingDays[userId].cost += userTaskCost;
             userWorkingDays[userId].tasks.push({
               id: task.id,
               title: task.title,
               taskNumber: task.taskNumber,
               projectTaskNumber: task.projectTaskNumber,
               days: daysPerUser,
+              cost: userTaskCost,
               createdAt: task.createdAt,
               deadline: task.deadline,
             });
           });
+
+          taskCosts[task.id] = taskCost;
+          totalProjectCost += taskCost;
         }
 
         return {
@@ -1721,6 +1735,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           startDate: projectStartDate,
           endDate: projectEndDate,
           totalWorkingDays: Math.round(totalProjectWorkingDays * 10) / 10, // Round to 1 decimal
+          totalCost: Math.round(totalProjectCost * 100) / 100, // Round to 2 decimals (cents)
           createdBy: {
             id: project.createdBy.id,
             firstName: project.createdBy.firstName,
@@ -1736,7 +1751,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           userBreakdown: Object.values(userWorkingDays).map(uwd => ({
             user: uwd.user,
             totalDays: Math.round(uwd.days * 10) / 10,
-            tasks: uwd.tasks,
+            totalCost: Math.round(uwd.cost * 100) / 100,
+            dailyRate: uwd.dailyRate,
+            tasks: uwd.tasks.map(t => ({
+              ...t,
+              cost: Math.round(t.cost * 100) / 100,
+            })),
           })),
           tasksCount: project.tasks.length,
           completedTasksCount: project.tasks.filter(t => t.completed).length,
