@@ -47,16 +47,22 @@ export function ObjectUploader({
 
   // Automatically fetch upload URL from backend
   const getUploadParameters = async () => {
+    console.log('[ObjectUploader] Fetching upload URL from backend...');
     const response = await fetch('/api/objects/upload', {
       method: 'POST',
       credentials: 'include',
     });
     
     if (!response.ok) {
+      console.error('[ObjectUploader] Failed to get upload URL:', response.status);
       throw new Error('Failed to get upload URL');
     }
     
     const data = await response.json();
+    console.log('[ObjectUploader] Received upload data:', { 
+      objectPath: data.objectPath,
+      hasUploadURL: !!data.uploadURL 
+    });
     // Store object path in ref for later use in onComplete
     currentObjectPathRef.current = data.objectPath;
     
@@ -81,8 +87,20 @@ export function ObjectUploader({
         getUploadParameters,
       })
       .on("complete", (result) => {
+        console.log('[ObjectUploader] Upload complete:', {
+          successful: result.successful?.length || 0,
+          failed: result.failed?.length || 0,
+          objectPath: currentObjectPathRef.current
+        });
+        
         if (result.successful && result.successful.length > 0) {
           const uploadedFile = result.successful[0];
+          
+          console.log('[ObjectUploader] Calling onComplete with:', {
+            url: currentObjectPathRef.current,
+            fileName: uploadedFile.name,
+            fileSize: uploadedFile.size
+          });
           
           onComplete?.({
             success: true,
@@ -92,6 +110,8 @@ export function ObjectUploader({
               size: uploadedFile.size || 0,
             },
           });
+        } else if (result.failed && result.failed.length > 0) {
+          console.error('[ObjectUploader] Upload failed:', result.failed[0].error);
         }
         setShowModal(false);
       })
