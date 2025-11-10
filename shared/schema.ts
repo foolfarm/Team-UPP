@@ -66,7 +66,8 @@ export const tasks = pgTable("tasks", {
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
   projectId: varchar("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
-  assignedToId: varchar("assigned_to_id").references(() => users.id, { onDelete: "set null" }),
+  ownerId: varchar("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }), // Task owner (required)
+  approverId: varchar("approver_id").references(() => users.id, { onDelete: "set null" }), // Task approver (optional)
   createdById: varchar("created_by_id").references(() => users.id, { onDelete: "cascade" }),
   completed: boolean("completed").default(false).notNull(),
   completedAt: timestamp("completed_at"), // When task was marked as completed
@@ -210,7 +211,8 @@ export const projectRequests = pgTable("project_requests", {
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
   createdTasks: many(tasks, { relationName: "createdTasks" }),
-  assignedTasks: many(tasks, { relationName: "assignedTasks" }),
+  ownedTasks: many(tasks, { relationName: "ownedTasks" }),
+  approvedTasks: many(tasks, { relationName: "approvedTasks" }),
   createdInvitations: many(invitations, { relationName: "createdInvitations" }),
   usedInvitations: many(invitations, { relationName: "usedInvitations" }),
   createdEvents: many(events),
@@ -248,9 +250,15 @@ export const tasksRelations = relations(tasks, ({ one, many }) => ({
     fields: [tasks.projectId],
     references: [projects.id],
   }),
-  assignedTo: one(users, {
-    fields: [tasks.assignedToId],
+  owner: one(users, {
+    fields: [tasks.ownerId],
     references: [users.id],
+    relationName: "ownedTasks",
+  }),
+  approver: one(users, {
+    fields: [tasks.approverId],
+    references: [users.id],
+    relationName: "approvedTasks",
   }),
   createdBy: one(users, {
     fields: [tasks.createdById],
