@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut, CalendarPlus } from "lucide-react";
-import { format, isPast, isWithinInterval, addDays } from "date-fns";
+import { format, isPast, isWithinInterval, addDays, startOfToday, isBefore } from "date-fns";
 import { it } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -200,7 +200,10 @@ export default function Billboard() {
     if (!deadline) return { label: "Nessuna scadenza", color: "bg-muted text-muted-foreground" };
     
     const now = new Date();
-    if (isPast(deadline)) return { label: "Scaduto", color: "bg-destructive text-destructive-foreground" };
+    const today = startOfToday();
+    
+    // Un progetto/task è scaduto solo se la deadline è PRIMA di oggi (non il giorno stesso)
+    if (isBefore(deadline, today)) return { label: "Scaduto", color: "bg-destructive text-destructive-foreground" };
     if (isWithinInterval(deadline, { start: now, end: addDays(now, 3) })) {
       return { label: "Scade presto", color: "bg-yellow-500/20 text-yellow-500 border border-yellow-500/30" };
     }
