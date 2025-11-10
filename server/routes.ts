@@ -1641,8 +1641,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         orderBy: (projects, { desc }) => [desc(projects.createdAt)],
       });
 
-      // Import working days calculator
-      const { calculateWorkingDays } = await import('./utils/workingDays.js');
+      // Import calculation utilities
+      const { calculateProportionalTaskCosts } = await import('./utils/costAllocation.js');
 
       // Calculate analytics for each project
       const analytics = projectsData.map(project => {
@@ -1658,75 +1658,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const projectEndDate = project.deadline || 
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
-        // Calculate working days per task and aggregate by user
-        const userWorkingDays: Record<string, { user: any; days: number; cost: number; dailyRate: number; tasks: any[] }> = {};
-        let totalProjectWorkingDays = 0;
-        let totalProjectCost = 0;
-        const taskCosts: Record<string, number> = {};
-
-        for (const task of project.tasks) {
-          if (!task.createdAt || !task.deadline) continue;
-
-          const taskWorkingDays = calculateWorkingDays(task.createdAt, task.deadline);
-          totalProjectWorkingDays += taskWorkingDays;
-
-          // Get all assignees for this task (including legacy assignedTo)
-          const assigneeIds = new Set<string>();
-          
-          // Add from taskAssignees junction table
-          task.assignees.forEach(ta => assigneeIds.add(ta.userId));
-          
-          // Add legacy assignedTo if present
-          if (task.assignedToId && task.assignedTo) {
-            assigneeIds.add(task.assignedToId);
-          }
-
-          // Distribute working days across all assignees
-          const daysPerUser = assigneeIds.size > 0 ? taskWorkingDays / assigneeIds.size : 0;
-          let taskCost = 0;
-
-          assigneeIds.forEach(userId => {
-            const user = task.assignees.find(ta => ta.userId === userId)?.user || 
-                        (task.assignedToId === userId ? task.assignedTo : null);
-            
-            if (!user) return;
-
-            const dailyRate = parseFloat(user.dailyRate || "0");
-            const userTaskCost = daysPerUser * dailyRate;
-            taskCost += userTaskCost;
-
-            if (!userWorkingDays[userId]) {
-              userWorkingDays[userId] = {
-                user: {
-                  id: user.id,
-                  firstName: user.firstName,
-                  lastName: user.lastName,
-                  email: user.email,
-                },
-                days: 0,
-                cost: 0,
-                dailyRate: dailyRate,
-                tasks: [],
-              };
-            }
-
-            userWorkingDays[userId].days += daysPerUser;
-            userWorkingDays[userId].cost += userTaskCost;
-            userWorkingDays[userId].tasks.push({
-              id: task.id,
-              title: task.title,
-              taskNumber: task.taskNumber,
-              projectTaskNumber: task.projectTaskNumber,
-              days: daysPerUser,
-              cost: userTaskCost,
-              createdAt: task.createdAt,
-              deadline: task.deadline,
-            });
-          });
-
-          taskCosts[task.id] = taskCost;
-          totalProjectCost += taskCost;
-        }
+        // Use new proportional cost calculation
+        const {
+          userBreakdown,
+          totalProjectWorkingDays,
+          totalProjectCost,
+        } = calculateProportionalTaskCosts(project.tasks);
 
         return {
           id: project.id,
@@ -1748,10 +1685,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             lastName: m.user.lastName,
             email: m.user.email,
           })),
-          userBreakdown: Object.values(userWorkingDays).map(uwd => ({
+          userBreakdown: Object.values(userBreakdown).map(uwd => ({
             user: uwd.user,
-            totalDays: Math.round(uwd.days * 10) / 10,
-            totalCost: Math.round(uwd.cost * 100) / 100,
+            totalDays: Math.round(uwd.totalDays * 10) / 10,
+            totalCost: Math.round(uwd.totalCost * 100) / 100,
             dailyRate: uwd.dailyRate,
             tasks: uwd.tasks.map(t => ({
               ...t,
@@ -1805,7 +1742,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         orderBy: (projects, { desc }) => [desc(projects.createdAt)],
       });
 
-      const { calculateWorkingDays } = await import('./utils/workingDays.js');
+      const { calculateProportionalTaskCosts } = await import('./utils/costAllocation.js');
       const { default: ExcelJS } = await import('exceljs');
 
       const workbook = new ExcelJS.Workbook();
@@ -1845,42 +1782,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const projectEndDate = project.deadline || 
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
-        let totalProjectWorkingDays = 0;
-        let totalProjectCost = 0;
+        // Use new proportional cost calculation
+        const {
+          userBreakdown,
+          totalProjectWorkingDays,
+          totalProjectCost,
+        } = calculateProportionalTaskCosts(project.tasks);
+
+        // Build user days map for Excel display
         const userDaysMap: Record<string, { name: string; days: number }> = {};
-
-        for (const task of project.tasks) {
-          if (!task.createdAt || !task.deadline) continue;
-
-          const taskWorkingDays = calculateWorkingDays(task.createdAt, task.deadline);
-          totalProjectWorkingDays += taskWorkingDays;
-
-          const assigneeIds = new Set<string>();
-          task.assignees.forEach(ta => assigneeIds.add(ta.userId));
-          if (task.assignedToId && task.assignedTo) {
-            assigneeIds.add(task.assignedToId);
-          }
-
-          const daysPerUser = assigneeIds.size > 0 ? taskWorkingDays / assigneeIds.size : 0;
-
-          assigneeIds.forEach(userId => {
-            const user = task.assignees.find(ta => ta.userId === userId)?.user || 
-                        (task.assignedToId === userId ? task.assignedTo : null);
-            
-            if (!user) return;
-
-            const userName = `${user.firstName} ${user.lastName}`;
-            if (!userDaysMap[userId]) {
-              userDaysMap[userId] = { name: userName, days: 0 };
-            }
-            userDaysMap[userId].days += daysPerUser;
-            
-            // Calculate cost for this user's contribution to this task
-            const userDailyRate = Number(user.dailyRate) || 0;
-            const taskCostForUser = daysPerUser * userDailyRate;
-            totalProjectCost += taskCostForUser;
-          });
-        }
+        Object.values(userBreakdown).forEach(ub => {
+          userDaysMap[ub.user.id] = {
+            name: `${ub.user.firstName} ${ub.user.lastName}`,
+            days: ub.totalDays,
+          };
+        });
 
         const usersText = Object.values(userDaysMap)
           .map(u => `${u.name} (${Math.round(u.days * 10) / 10}gg)`)

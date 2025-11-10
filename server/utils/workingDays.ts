@@ -35,7 +35,7 @@ function getItalianHolidays(year: number): Set<string> {
 /**
  * Check if a date is a working day (not weekend, not Italian holiday)
  */
-function isWorkingDay(date: Date): boolean {
+export function isWorkingDay(date: Date): boolean {
   // Check if weekend
   if (isWeekend(date)) {
     return false;

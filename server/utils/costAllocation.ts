@@ -1,5 +1,5 @@
 import { eachDayOfInterval, format, parseISO, startOfDay, endOfDay } from 'date-fns';
-import { calculateWorkingDays } from './workingDays.js';
+import { calculateWorkingDays, isWorkingDay } from './workingDays.js';
 
 /**
  * Task data structure for cost calculation
@@ -54,14 +54,6 @@ export interface UserCostBreakdown {
     createdAt: Date;
     deadline: Date;
   }>;
-}
-
-/**
- * Check if a date is a working day using the existing workingDays utility
- */
-function isWorkingDay(date: Date): boolean {
-  const { isWorkingDay } = require('./workingDays.js');
-  return isWorkingDay(date);
 }
 
 /**
@@ -129,13 +121,23 @@ export function calculateProportionalTaskCosts(tasks: TaskForCost[]): {
     const taskWorkingDays = calculateWorkingDays(task.createdAt, task.deadline);
     totalProjectWorkingDays += taskWorkingDays;
     
-    // Get all assignees with their user objects
-    const assignees: Array<{ userId: string; user: any }> = [
-      ...task.assignees.map(ta => ({ userId: ta.userId, user: ta.user })),
-    ];
+    // Get all assignees with their user objects (deduplicated by userId)
+    const assigneeMap = new Map<string, any>();
+    
+    // Add from taskAssignees junction table
+    task.assignees.forEach(ta => {
+      assigneeMap.set(ta.userId, ta.user);
+    });
+    
+    // Add legacy assignedTo if present (won't duplicate if already in map)
     if (task.assignedToId && task.assignedTo) {
-      assignees.push({ userId: task.assignedToId, user: task.assignedTo });
+      assigneeMap.set(task.assignedToId, task.assignedTo);
     }
+    
+    // Convert to array for iteration
+    const assignees: Array<{ userId: string; user: any }> = Array.from(assigneeMap.entries()).map(
+      ([userId, user]) => ({ userId, user })
+    );
     
     // Get all working days for this task
     const taskDays = eachDayOfInterval({
