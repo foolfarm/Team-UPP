@@ -662,7 +662,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         with: {
           tasks: {
             with: {
-              assignedTo: true,
+              owner: true,
+              approver: true,
             },
           },
           createdBy: true,
@@ -965,7 +966,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allTasks = await db.query.tasks.findMany({
         with: {
           project: true,
-          assignedTo: true,
+          owner: true,
+          approver: true,
           createdBy: true,
           assignees: {
             with: {
@@ -993,7 +995,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           task: {
             with: {
               project: true,
-              assignedTo: true,
+              owner: true,
+              approver: true,
               createdBy: true,
               assignees: {
                 with: {
@@ -1028,7 +1031,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ),
         with: {
           project: true,
-          assignedTo: true,
+          owner: true,
+          approver: true,
           createdBy: true,
           assignees: {
             with: {
@@ -1056,7 +1060,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ),
         with: {
           project: true,
-          assignedTo: true,
+          owner: true,
+          approver: true,
           createdBy: true,
           assignees: {
             with: {
@@ -1110,11 +1115,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertTaskSchema.parse(payload);
       const { assigneeIds, ...taskData } = validatedData;
       
-      // Set assignedToId to first assignee for backward compatibility
-      const finalTaskData: any = {
-        ...taskData,
-        assignedToId: assigneeIds.length > 0 ? assigneeIds[0] : null,
-      };
+      // ownerId and approverId are already in taskData from the validated schema
+      const finalTaskData: any = taskData;
 
       // Use transaction with retry to create task and assignees atomically
       // Retry logic to handle concurrent inserts with unique constraint on (projectId, projectTaskNumber)
@@ -1162,12 +1164,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         
-        // Return task with assignees populated
+        // Return task with owner, approver and assignees populated
         const taskWithAssignees = await tx.query.tasks.findFirst({
           where: eq(tasks.id, createdTask.id),
           with: {
             project: true,
-            assignedTo: true,
+            owner: true,
+            approver: true,
             createdBy: true,
             assignees: {
               with: {
@@ -1233,14 +1236,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Use transaction to update task and assignees atomically
       const task = await db.transaction(async (tx) => {
-        // Update assignedToId for backward compatibility if assigneeIds is provided
+        // ownerId and approverId are already in taskData from the validated schema
         let finalTaskData = taskData;
-        if (assigneeIds !== undefined) {
-          finalTaskData = {
-            ...taskData,
-            assignedToId: assigneeIds.length > 0 ? assigneeIds[0] : null,
-          };
-        }
 
         // Set completedAt when task is marked as completed
         if (finalTaskData.completed === true && !existingTask.completed) {
@@ -1294,12 +1291,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         
-        // Return task with assignees populated
+        // Return task with owner, approver and assignees populated
         const taskWithAssignees = await tx.query.tasks.findFirst({
           where: eq(tasks.id, id),
           with: {
             project: true,
-            assignedTo: true,
+            owner: true,
+            approver: true,
             createdBy: true,
             assignees: {
               with: {
@@ -2094,12 +2092,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           createdBy: true,
           tasks: {
             with: {
+              owner: true,
+              approver: true,
               assignees: {
                 with: {
                   user: true,
                 },
               },
-              assignedTo: true,
             },
           },
           members: {
@@ -2203,12 +2202,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           createdBy: true,
           tasks: {
             with: {
+              owner: true,
+              approver: true,
               assignees: {
                 with: {
                   user: true,
                 },
               },
-              assignedTo: true,
             },
           },
           members: {
