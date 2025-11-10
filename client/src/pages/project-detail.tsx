@@ -20,13 +20,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, Calendar, CheckCircle2, Circle, Trash2 } from "lucide-react";
+import { Plus, ArrowLeft, Calendar, CheckCircle2, Circle, Trash2, Edit } from "lucide-react";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import type { Project, Task, User } from "@shared/schema";
 import { CreateTaskDialog } from "@/components/create-task-dialog";
+import { EditProjectDialog } from "@/components/edit-project-dialog";
 
 type ProjectWithDetails = Project & {
   tasks: (Task & { assignedTo: User | null })[];
@@ -40,6 +41,7 @@ export default function ProjectDetail() {
   const { isAuthenticated, isAdmin, isLoading: authLoading } = useAuth();
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isEditProjectOpen, setIsEditProjectOpen] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -220,16 +222,26 @@ export default function ProjectDetail() {
                 )}
               </div>
               {isAdmin && (
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => setShowDeleteDialog(true)}
-                  data-testid="button-delete-project"
-                  className="ml-4"
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Elimina Progetto
-                </Button>
+                <div className="flex gap-2 ml-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsEditProjectOpen(true)}
+                    data-testid="button-edit-project"
+                  >
+                    <Edit className="w-4 h-4 mr-2" />
+                    Modifica Progetto
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => setShowDeleteDialog(true)}
+                    data-testid="button-delete-project"
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Elimina Progetto
+                  </Button>
+                </div>
               )}
             </div>
 
@@ -450,6 +462,12 @@ export default function ProjectDetail() {
           projectId={id!}
           open={isCreateTaskOpen}
           onOpenChange={setIsCreateTaskOpen}
+        />
+
+        <EditProjectDialog
+          project={project}
+          open={isEditProjectOpen}
+          onOpenChange={setIsEditProjectOpen}
         />
 
         <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
