@@ -183,6 +183,24 @@ export const absences = pgTable("absences", {
   index("absences_dates_idx").on(table.startDate, table.endDate),
 ]);
 
+// Project Requests table (users request project opening, admins approve)
+export const projectRequests = pgTable("project_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  projectName: varchar("project_name", { length: 255 }).notNull(),
+  description: text("description"),
+  requestedById: varchar("requested_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: varchar("status", { length: 50 }).default("pending").notNull(), // pending, approved, rejected
+  approvedById: varchar("approved_by_id").references(() => users.id, { onDelete: "set null" }),
+  approvedAt: timestamp("approved_at"),
+  projectId: varchar("project_id").references(() => projects.id, { onDelete: "set null" }), // Set when approved
+  notes: text("notes"), // Admin notes
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("project_requests_requester_idx").on(table.requestedById),
+  index("project_requests_status_idx").on(table.status),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
@@ -196,6 +214,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   projectMemberships: many(projectMembers),
   taskAssignments: many(taskAssignees),
   absences: many(absences),
+  requestedProjects: many(projectRequests, { relationName: "requestedProjects" }),
+  approvedProjectRequests: many(projectRequests, { relationName: "approvedProjectRequests" }),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -294,6 +314,23 @@ export const absencesRelations = relations(absences, ({ one }) => ({
   }),
 }));
 
+export const projectRequestsRelations = relations(projectRequests, ({ one }) => ({
+  requestedBy: one(users, {
+    fields: [projectRequests.requestedById],
+    references: [users.id],
+    relationName: "requestedProjects",
+  }),
+  approvedBy: one(users, {
+    fields: [projectRequests.approvedById],
+    references: [users.id],
+    relationName: "approvedProjectRequests",
+  }),
+  project: one(projects, {
+    fields: [projectRequests.projectId],
+    references: [projects.id],
+  }),
+}));
+
 // Zod schemas for validation
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
@@ -367,6 +404,17 @@ export const insertAbsenceSchema = createInsertSchema(absences).omit({
   type: z.enum(["permesso", "malattia", "ferie"]),
 });
 
+export const insertProjectRequestSchema = createInsertSchema(projectRequests).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  requestedById: true,
+  status: true,
+  approvedById: true,
+  approvedAt: true,
+  projectId: true,
+});
+
 export const updateUserSchema = z.object({
   username: z.string().min(3).optional(),
   email: z.string().email().optional().nullable(),
@@ -400,3 +448,5 @@ export type InsertTaskAssignee = z.infer<typeof insertTaskAssigneeSchema>;
 export type TaskAssignee = typeof taskAssignees.$inferSelect;
 export type InsertAbsence = z.infer<typeof insertAbsenceSchema>;
 export type Absence = typeof absences.$inferSelect;
+export type InsertProjectRequest = z.infer<typeof insertProjectRequestSchema>;
+export type ProjectRequest = typeof projectRequests.$inferSelect;
