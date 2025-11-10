@@ -779,12 +779,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         assignedToId: assigneeIds.length > 0 ? assigneeIds[0] : null,
       };
 
-      // Use transaction to create task and assignees atomically
-      const task = await db.transaction(async (tx) => {
-        // Create task directly in transaction (not via storage)
-        const [createdTask] = await tx.insert(tasks)
-          .values(finalTaskData)
-          .returning();
+      // Use transaction with retry to create task and assignees atomically
+      // Retry logic to handle concurrent inserts with unique constraint on (projectId, projectTaskNumber)
+      let task;
+      let retries = 3;
+      
+      while (retries > 0) {
+        try {
+          task = await db.transaction(async (tx) => {
+            // Lock the project's tasks to prevent race conditions when calculating next task number
+            // Use SELECT FOR UPDATE to lock the max row during calculation
+            const maxTaskInProject = await tx.query.tasks.findFirst({
+              where: eq(tasks.projectId, finalTaskData.projectId),
+              orderBy: (tasks, { desc }) => [desc(tasks.projectTaskNumber)],
+              // Note: Drizzle doesn't expose FOR UPDATE directly in query builder,
+              // but the unique index will catch conflicts and we retry
+            });
+            
+            const projectTaskNumber = (maxTaskInProject?.projectTaskNumber || 0) + 1;
+            
+            // Create task directly in transaction (not via storage)
+            const [createdTask] = await tx.insert(tasks)
+              .values({
+                ...finalTaskData,
+                projectTaskNumber,
+              })
+              .returning();
         
         // Add assignees
         if (assigneeIds.length > 0) {
@@ -821,7 +841,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         
         return taskWithAssignees;
-      });
+          });
+          
+          // If successful, break out of retry loop
+          break;
+        } catch (error: any) {
+          retries--;
+          
+          // Check if error is due to unique constraint violation (concurrent insert)
+          if (error.code === '23505' && retries > 0) {
+            // Retry after a small delay
+            await new Promise(resolve => setTimeout(resolve, 50 * (3 - retries)));
+            continue;
+          }
+          
+          // If not a unique constraint error or out of retries, throw
+          throw error;
+        }
+      }
+      
+      if (!task) {
+        throw new Error("Failed to create task after retries");
+      }
 
       res.json(task);
     } catch (error: any) {

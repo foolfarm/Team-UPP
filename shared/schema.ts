@@ -69,7 +69,10 @@ export const tasks = pgTable("tasks", {
   status: varchar("status", { length: 50 }).default("pending"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => [
+  index("tasks_project_idx").on(table.projectId),
+  uniqueIndex("tasks_project_task_number_unique_idx").on(table.projectId, table.projectTaskNumber),
+]);
 
 // Invitations table
 export const invitations = pgTable("invitations", {
