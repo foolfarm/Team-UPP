@@ -58,17 +58,45 @@ export function AiRewriteButton({
     } catch (error: any) {
       console.error("Error rewriting text:", error);
       
-      // Handle rate limiting
-      if (error.message?.includes("429") || error.message?.includes("Troppe richieste")) {
+      // Parse error from apiRequest format: "STATUS: MESSAGE"
+      const errorMessage = error.message || "";
+      const statusMatch = errorMessage.match(/^(\d+):\s*(.+)$/);
+      const status = statusMatch ? parseInt(statusMatch[1]) : 0;
+      const serverMessage = statusMatch ? statusMatch[2] : errorMessage;
+      
+      // Handle specific error cases
+      if (status === 429) {
+        // Rate limit error
         toast({
           title: "Troppe richieste",
           description: "Attendere un momento prima di riprovare",
           variant: "destructive",
         });
+      } else if (status === 503) {
+        // Service unavailable (e.g., OpenAI API key not configured)
+        toast({
+          title: "Servizio non disponibile",
+          description: "La funzionalità AI non è configurata. Contatta l'amministratore.",
+          variant: "destructive",
+        });
       } else {
+        // Generic error - use server message if available
+        let description = "Impossibile migliorare il testo. Riprova più tardi.";
+        
+        // Try to parse JSON error message from server
+        try {
+          const jsonMessage = JSON.parse(serverMessage);
+          description = jsonMessage.message || description;
+        } catch {
+          // If not JSON, use the raw server message if it looks reasonable
+          if (serverMessage && serverMessage.length < 200) {
+            description = serverMessage;
+          }
+        }
+        
         toast({
           title: "Errore",
-          description: "Impossibile migliorare il testo. Riprova più tardi.",
+          description,
           variant: "destructive",
         });
       }
