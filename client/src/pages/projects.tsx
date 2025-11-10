@@ -13,6 +13,7 @@ import { Link } from "wouter";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import { CreateProjectDialog } from "@/components/create-project-dialog";
+import { RequestProjectDialog } from "@/components/request-project-dialog";
 import type { Project, Task, User, ProjectMember } from "@shared/schema";
 
 type ProjectWithDetails = Project & {
@@ -23,8 +24,9 @@ type ProjectWithDetails = Project & {
 
 export default function Projects() {
   const { toast } = useToast();
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -57,10 +59,17 @@ export default function Projects() {
             <h1 className="text-2xl md:text-3xl font-bold">Tutti i Progetti</h1>
             <p className="text-muted-foreground mt-1">Gestisci tutti i progetti del team</p>
           </div>
-          <Button onClick={() => setIsCreateDialogOpen(true)} data-testid="button-new-project">
-            <Plus className="w-4 h-4 mr-2" />
-            Nuovo Progetto
-          </Button>
+          {user?.isAdmin ? (
+            <Button onClick={() => setIsCreateDialogOpen(true)} data-testid="button-new-project">
+              <Plus className="w-4 h-4 mr-2" />
+              Nuovo Progetto
+            </Button>
+          ) : (
+            <Button onClick={() => setIsRequestDialogOpen(true)} data-testid="button-request-project">
+              <Plus className="w-4 h-4 mr-2" />
+              Apri Progetto
+            </Button>
+          )}
         </div>
 
         {isLoading ? (
@@ -165,10 +174,17 @@ export default function Projects() {
                 <p className="text-muted-foreground mb-6">
                   Inizia creando il tuo primo progetto
                 </p>
-                <Button onClick={() => setIsCreateDialogOpen(true)} data-testid="button-create-first-project">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Crea Progetto
-                </Button>
+                {user?.isAdmin ? (
+                  <Button onClick={() => setIsCreateDialogOpen(true)} data-testid="button-create-first-project">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Crea Progetto
+                  </Button>
+                ) : (
+                  <Button onClick={() => setIsRequestDialogOpen(true)} data-testid="button-request-first-project">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Apri Progetto
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -178,6 +194,10 @@ export default function Projects() {
       <CreateProjectDialog
         open={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
+      />
+      <RequestProjectDialog
+        open={isRequestDialogOpen}
+        onOpenChange={setIsRequestDialogOpen}
       />
     </div>
   );

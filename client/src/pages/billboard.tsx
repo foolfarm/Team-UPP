@@ -35,6 +35,7 @@ import AdminEventsDialog from "@/components/admin-events-dialog";
 import EventsSection from "@/components/events-section";
 import { CreateTaskDialog } from "@/components/create-task-dialog";
 import { CreateProjectDialog } from "@/components/create-project-dialog";
+import { RequestProjectDialog } from "@/components/request-project-dialog";
 import { EditTaskDialog } from "@/components/edit-task-dialog";
 import { RecordingButton } from "@/components/recording-button";
 import { RecordingsSection } from "@/components/recordings-section";
@@ -131,6 +132,7 @@ export default function Billboard() {
   const [inviteLastName, setInviteLastName] = useState("");
   const [showCreateTaskDialog, setShowCreateTaskDialog] = useState(false);
   const [showCreateProjectDialog, setShowCreateProjectDialog] = useState(false);
+  const [showRequestProjectDialog, setShowRequestProjectDialog] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [taskToEdit, setTaskToEdit] = useState<TaskWithRelations | null>(null);
 
@@ -438,19 +440,34 @@ export default function Billboard() {
                   open={showCreateProjectDialog} 
                   onOpenChange={setShowCreateProjectDialog}
                 />
+                <RequestProjectDialog 
+                  open={showRequestProjectDialog} 
+                  onOpenChange={setShowRequestProjectDialog}
+                />
                 <EditTaskDialog 
                   task={taskToEdit}
                   open={!!taskToEdit} 
                   onOpenChange={(open) => !open && setTaskToEdit(null)}
                 />
-                <Button 
-                  onClick={() => setShowCreateProjectDialog(true)}
-                  data-testid="button-create-project-header"
-                  className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white/90 font-semibold transition-all text-sm md:text-base"
-                >
-                  <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
-                  <span className="hidden sm:inline">Crea</span> Progetto
-                </Button>
+                {user?.isAdmin ? (
+                  <Button 
+                    onClick={() => setShowCreateProjectDialog(true)}
+                    data-testid="button-create-project-header"
+                    className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white/90 font-semibold transition-all text-sm md:text-base"
+                  >
+                    <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
+                    <span className="hidden sm:inline">Crea</span> Progetto
+                  </Button>
+                ) : (
+                  <Button 
+                    onClick={() => setShowRequestProjectDialog(true)}
+                    data-testid="button-request-project-header"
+                    className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white/90 font-semibold transition-all text-sm md:text-base"
+                  >
+                    <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
+                    <span className="hidden sm:inline">Apri</span> Progetto
+                  </Button>
+                )}
                 <Button 
                   onClick={() => setShowCreateTaskDialog(true)}
                   data-testid="button-create-task-header"
