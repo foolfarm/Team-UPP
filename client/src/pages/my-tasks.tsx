@@ -128,11 +128,18 @@ export default function MyTasks() {
                         />
                         <div className="flex-1 min-w-0">
                           <Link href={`/projects/${task.projectId}`}>
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
                               <Badge 
                                 variant="outline" 
                                 className="text-xs px-2 py-0.5 font-mono shrink-0"
                                 data-testid={`task-number-${task.id}`}
+                              >
+                                {task.project?.title || 'NO PROJECT'}-task {task.projectTaskNumber}
+                              </Badge>
+                              <Badge 
+                                variant="outline"
+                                className="text-xs px-2 py-0.5 font-mono shrink-0 text-muted-foreground"
+                                data-testid={`task-global-number-${task.id}`}
                               >
                                 #{String(task.taskNumber).padStart(3, '0')}
                               </Badge>
@@ -192,11 +199,18 @@ export default function MyTasks() {
                         />
                         <div className="flex-1 min-w-0">
                           <Link href={`/projects/${task.projectId}`}>
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
                               <Badge 
                                 variant="outline" 
                                 className="text-xs px-2 py-0.5 font-mono shrink-0 line-through"
                                 data-testid={`task-number-${task.id}`}
+                              >
+                                {task.project?.title || 'NO PROJECT'}-task {task.projectTaskNumber}
+                              </Badge>
+                              <Badge 
+                                variant="outline"
+                                className="text-xs px-2 py-0.5 font-mono shrink-0 text-muted-foreground line-through"
+                                data-testid={`task-global-number-${task.id}`}
                               >
                                 #{String(task.taskNumber).padStart(3, '0')}
                               </Badge>
