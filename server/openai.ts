@@ -169,3 +169,51 @@ export async function processRecording(
     duration,
   };
 }
+
+/**
+ * Rewrite and improve text using GPT-4o-mini
+ * Optimizes clarity, correctness, and tone while preserving key details
+ * Works with both Italian and English text
+ * @param text Original text to improve
+ * @returns Improved version of the text
+ */
+export async function rewriteText(text: string): Promise<string> {
+  try {
+    const prompt = `Migliora il seguente testo mantenendo tutti i dettagli importanti. Il testo può essere in italiano o inglese. 
+
+Obiettivi del miglioramento:
+1. Maggiore chiarezza e precisione
+2. Grammatica e ortografia corrette
+3. Tono professionale ma naturale
+4. Mantieni il significato originale
+5. Se il testo è già ben scritto, fai solo piccoli miglioramenti
+
+Testo originale:
+${text}
+
+Rispondi SOLO con il testo migliorato, senza spiegazioni o commenti aggiuntivi.`;
+
+    const response = await getOpenAIClient().chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: "Sei un assistente esperto nella revisione e miglioramento di testi professionali in italiano e inglese. Rispondi sempre e solo con il testo migliorato, senza aggiungere commenti o spiegazioni.",
+        },
+        {
+          role: "user",
+          content: prompt,
+        },
+      ],
+      max_completion_tokens: 500,
+      temperature: 0.7,
+    });
+
+    const improvedText = response.choices[0].message.content?.trim() || text;
+    
+    return improvedText;
+  } catch (error) {
+    const err = error as Error;
+    throw new Error(`Failed to rewrite text: ${err.message}`);
+  }
+}
