@@ -53,7 +53,7 @@ const adminMenuItems = [
 
 export function AppSidebar() {
   const [location] = useLocation();
-  const { user } = useAuth();
+  const { user, logout, isLoggingOut } = useAuth();
 
   const getUserInitials = () => {
     if (user?.firstName && user?.lastName) {
@@ -135,11 +135,12 @@ export function AppSidebar() {
             variant="outline"
             size="sm"
             className="w-full"
-            onClick={() => window.location.href = "/api/logout"}
+            onClick={logout}
+            disabled={isLoggingOut}
             data-testid="button-logout"
           >
             <LogOut className="w-4 h-4 mr-2" />
-            Esci
+            {isLoggingOut ? "Disconnessione..." : "Esci"}
           </Button>
         </div>
       </SidebarFooter>
