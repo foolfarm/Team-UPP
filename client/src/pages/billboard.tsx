@@ -475,7 +475,7 @@ export default function Billboard() {
                     approverId: taskToDuplicate.approverId,
                     assigneeIds: taskToDuplicate.assignees?.map(a => a.userId) || [],
                     status: "pending", // Reset to pending for duplicated tasks
-                    priority: taskToDuplicate.priority,
+                    priority: taskToDuplicate.priority || undefined,
                     deadline: taskToDuplicate.deadline,
                     // PDF metadata is not duplicated by default
                   } : undefined}

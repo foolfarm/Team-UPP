@@ -30,7 +30,6 @@ export function initializeCronJobs() {
       console.error('[CRON] Fatal error in daily task notifications:', error);
     }
   }, {
-    scheduled: true,
     timezone: "Europe/Rome"
   });
 
@@ -57,7 +56,6 @@ export function initializeCronJobs() {
       console.error('[CRON] Error in nightly cost recalculation:', error);
     }
   }, {
-    scheduled: true,
     timezone: "Europe/Rome"
   });
   

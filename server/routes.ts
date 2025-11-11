@@ -5,7 +5,7 @@ import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
 import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
 import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles } from "@shared/schema";
-import { eq, and, gte, lte, sql } from "drizzle-orm";
+import { eq, and, gte, lte, sql, isNull } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
 import bcrypt from "bcrypt";
@@ -454,7 +454,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const now = new Date();
       const pendingInvitations = await db.query.invitations.findMany({
         where: and(
-          eq(invitations.usedAt, null),
+          isNull(invitations.usedAt),
           gte(invitations.expiresAt, now)
         ),
       });
@@ -723,18 +723,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         deadline: req.body.deadline ? new Date(req.body.deadline) : undefined,
       };
-      let data = insertProjectSchema.partial().parse(payload);
+      // Parse the request body but exclude completed/completedAt from validation
+      const { completed, ...restPayload } = payload;
+      const data = insertProjectSchema.partial().parse(restPayload);
 
+      // Build the update data with completion fields handled separately
+      let updateData: any = { ...data };
+      
       // Set completedAt when project is marked as completed
-      if (data.completed === true && !existingProject.completed) {
-        data.completedAt = new Date();
-      } else if (data.completed === false && existingProject.completed) {
+      if (completed === true && !existingProject.completed) {
+        updateData.completed = true;
+        updateData.completedAt = new Date();
+      } else if (completed === false && existingProject.completed) {
         // Clear completedAt and confirmedCompletedAt if project is uncompleted
-        data.completedAt = null;
-        data.confirmedCompletedAt = null;
+        updateData.completed = false;
+        updateData.completedAt = null;
+        updateData.confirmedCompletedAt = null;
+      } else if (completed !== undefined) {
+        updateData.completed = completed;
       }
 
-      const project = await storage.updateProject(id, data);
+      const project = await storage.updateProject(id, updateData);
 
       res.json(project);
     } catch (error) {
@@ -1234,20 +1243,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         assigneeIds: req.body.assigneeIds,
         deadline: req.body.deadline ? new Date(req.body.deadline) : undefined,
       };
-      const validatedData = insertTaskSchema.partial().parse(payload);
+      // Extract completed field before parsing
+      const { completed, ...restPayload } = payload;
+      const validatedData = insertTaskSchema.partial().parse(restPayload);
       const { assigneeIds, ...taskData } = validatedData;
 
       // Use transaction to update task and assignees atomically
       const task = await db.transaction(async (tx) => {
         // ownerId and approverId are already in taskData from the validated schema
-        let finalTaskData = taskData;
+        let finalTaskData: any = { ...taskData };
 
         // Set completedAt when task is marked as completed
-        if (finalTaskData.completed === true && !existingTask.completed) {
+        if (completed === true && !existingTask.completed) {
+          finalTaskData.completed = true;
           finalTaskData.completedAt = new Date();
-        } else if (finalTaskData.completed === false && existingTask.completed) {
+        } else if (completed === false && existingTask.completed) {
           // Clear completedAt if task is uncompleted
+          finalTaskData.completed = false;
           finalTaskData.completedAt = null;
+        } else if (completed !== undefined) {
+          finalTaskData.completed = completed;
         }
 
         // Update task directly in transaction (not via storage)
@@ -2177,11 +2192,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
         // Use new proportional cost calculation with absences
+        // Map tasks with nullable firstName/lastName to required format
+        const tasksForCost = project.tasks.map(task => ({
+          ...task,
+          assignees: task.assignees.map(a => ({
+            ...a,
+            user: {
+              ...a.user,
+              firstName: a.user.firstName || '',
+              lastName: a.user.lastName || '',
+              email: a.user.email || '',
+            }
+          }))
+        }));
+
         const {
           userBreakdown,
           totalProjectWorkingDays,
           totalProjectCost,
-        } = calculateProportionalTaskCosts(project.tasks, allAbsences);
+        } = calculateProportionalTaskCosts(tasksForCost, allAbsences);
 
         return {
           id: project.id,
@@ -2310,11 +2339,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
         // Use new proportional cost calculation with absences
+        // Map tasks with nullable firstName/lastName to required format
+        const tasksForCost = project.tasks.map(task => ({
+          ...task,
+          assignees: task.assignees.map(a => ({
+            ...a,
+            user: {
+              ...a.user,
+              firstName: a.user.firstName || '',
+              lastName: a.user.lastName || '',
+              email: a.user.email || '',
+            }
+          }))
+        }));
+
         const {
           userBreakdown,
           totalProjectWorkingDays,
           totalProjectCost,
-        } = calculateProportionalTaskCosts(project.tasks, allAbsences);
+        } = calculateProportionalTaskCosts(tasksForCost, allAbsences);
 
         // Build user days map for Excel display
         const userDaysMap: Record<string, { name: string; days: number }> = {};
