@@ -39,6 +39,7 @@ import { EditTaskDialog } from "@/components/edit-task-dialog";
 import { RecordingButton } from "@/components/recording-button";
 import { RecordingsSection } from "@/components/recordings-section";
 import { AnnouncementsPanel } from "@/components/announcements-panel";
+import { RegistrationsPanel } from "@/components/registrations-panel";
 import { TaskDeadlineAlert } from "@/components/task-deadline-alert";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
 import foolFarmLogo from "@assets/Logo FF Usa_1762589317784.png";
@@ -967,10 +968,11 @@ export default function Billboard() {
         </section>
         </main>
 
-        {/* Announcements Panel */}
+        {/* Right Column - Announcements and Registrations */}
         <aside className="w-full lg:w-96 flex-shrink-0">
-          <div className="lg:sticky lg:top-6">
+          <div className="lg:sticky lg:top-6 space-y-6">
             <AnnouncementsPanel isAdmin={user?.isAdmin || false} />
+            <RegistrationsPanel />
           </div>
         </aside>
       </div>
