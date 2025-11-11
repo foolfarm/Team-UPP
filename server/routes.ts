@@ -5,7 +5,7 @@ import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
 import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
 import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests } from "@shared/schema";
-import { eq, and, gte, lte, sql, desc, isNull } from "drizzle-orm";
+import { eq, and, gte, lte, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
 import bcrypt from "bcrypt";
@@ -454,7 +454,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const now = new Date();
       const pendingInvitations = await db.query.invitations.findMany({
         where: and(
-          isNull(invitations.usedAt),
+          eq(invitations.usedAt, null),
           gte(invitations.expiresAt, now)
         ),
       });
@@ -571,60 +571,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       res.json(projectsList);
     } catch (error) {
-      console.error("Error fetching projects - detailed:", error);
-      // Try fallback query without tasks to avoid PDF field issues
-      try {
-        console.log("Attempting fallback query for projects without tasks...");
-        const projectsList = await db.query.projects.findMany({
-          with: {
-            createdBy: true,
-            members: {
-              with: {
-                user: true,
-              },
-            },
-          },
-        });
-        
-        // Fetch tasks separately with fallback
-        const projectsWithTasks = await Promise.all(projectsList.map(async (project) => {
-          let projectTasks: any[] = [];
-          try {
-            // Try to get tasks for this project
-            projectTasks = await db.select({
-              id: tasks.id,
-              title: tasks.title,
-              description: tasks.description,
-              projectId: tasks.projectId,
-              ownerId: tasks.ownerId,
-              approverId: tasks.approverId,
-              deadline: tasks.deadline,
-              completed: tasks.completed,
-              completedAt: tasks.completedAt,
-              taskNumber: tasks.taskNumber,
-              projectTaskNumber: tasks.projectTaskNumber,
-              createdAt: tasks.createdAt,
-              updatedAt: tasks.updatedAt,
-            })
-            .from(tasks)
-            .where(eq(tasks.projectId, project.id));
-          } catch (taskError) {
-            console.error(`Failed to fetch tasks for project ${project.id}:`, taskError);
-            projectTasks = [];
-          }
-          
-          return {
-            ...project,
-            tasks: projectTasks,
-          };
-        }));
-        
-        console.log(`Fallback query successful, returning ${projectsWithTasks.length} projects`);
-        res.json(projectsWithTasks);
-      } catch (fallbackError) {
-        console.error("Fallback query also failed:", fallbackError);
-        res.status(500).json({ message: "Failed to fetch projects" });
-      }
+      console.error("Error fetching projects:", error);
+      res.status(500).json({ message: "Failed to fetch projects" });
     }
   });
 
@@ -775,19 +723,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         deadline: req.body.deadline ? new Date(req.body.deadline) : undefined,
       };
-      let data: any = insertProjectSchema.partial().parse(payload);
+      let data = insertProjectSchema.partial().parse(payload);
 
       // Set completedAt when project is marked as completed
-      if (payload.completed === true && !existingProject.completed) {
-        data.completed = true;
+      if (data.completed === true && !existingProject.completed) {
         data.completedAt = new Date();
-      } else if (payload.completed === false && existingProject.completed) {
+      } else if (data.completed === false && existingProject.completed) {
         // Clear completedAt and confirmedCompletedAt if project is uncompleted
-        data.completed = false;
         data.completedAt = null;
         data.confirmedCompletedAt = null;
-      } else if (payload.completed !== undefined) {
-        data.completed = payload.completed;
       }
 
       const project = await storage.updateProject(id, data);
@@ -1038,64 +982,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       res.json(allTasks);
     } catch (error) {
-      console.error("Error fetching all tasks - detailed:", error);
-      // Try fallback query without PDF fields
-      try {
-        console.log("Attempting fallback query without PDF fields...");
-        const fallbackTasks = await db.select({
-          id: tasks.id,
-          title: tasks.title,
-          description: tasks.description,
-          projectId: tasks.projectId,
-          ownerId: tasks.ownerId,
-          approverId: tasks.approverId,
-          createdById: tasks.createdById,
-          deadline: tasks.deadline,
-          completed: tasks.completed,
-          completedAt: tasks.completedAt,
-          confirmedCompletedAt: tasks.confirmedCompletedAt,
-          taskNumber: tasks.taskNumber,
-          projectTaskNumber: tasks.projectTaskNumber,
-          createdAt: tasks.createdAt,
-          updatedAt: tasks.updatedAt,
-        })
-        .from(tasks)
-        .orderBy((tasks) => [sql`${tasks.createdAt} DESC`]);
-        
-        // Enrich with relations
-        const enrichedTasks = await Promise.all(fallbackTasks.map(async (task) => {
-          const [project, owner, approver, createdBy] = await Promise.all([
-            task.projectId ? db.query.projects.findFirst({ where: eq(projects.id, task.projectId) }) : null,
-            task.ownerId ? db.query.users.findFirst({ where: eq(users.id, task.ownerId) }) : null,
-            task.approverId ? db.query.users.findFirst({ where: eq(users.id, task.approverId) }) : null,
-            task.createdById ? db.query.users.findFirst({ where: eq(users.id, task.createdById) }) : null,
-          ]);
-          
-          const assignees = await db.query.taskAssignees.findMany({
-            where: eq(taskAssignees.taskId, task.id),
-            with: { user: true }
-          });
-          
-          return {
-            ...task,
-            project,
-            owner,
-            approver,
-            createdBy,
-            assignees,
-            // Add empty PDF fields for compatibility
-            pdfUrl: null,
-            pdfFilename: null,
-            pdfFileSize: null,
-          };
-        }));
-        
-        console.log(`Fallback query successful, returning ${enrichedTasks.length} tasks`);
-        res.json(enrichedTasks);
-      } catch (fallbackError) {
-        console.error("Fallback query also failed:", fallbackError);
-        res.status(500).json({ message: "Failed to fetch tasks" });
-      }
+      console.error("Error fetching all tasks:", error);
+      res.status(500).json({ message: "Failed to fetch tasks" });
     }
   });
 
@@ -1352,18 +1240,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Use transaction to update task and assignees atomically
       const task = await db.transaction(async (tx) => {
         // ownerId and approverId are already in taskData from the validated schema
-        let finalTaskData: any = taskData;
+        let finalTaskData = taskData;
 
         // Set completedAt when task is marked as completed
-        if (payload.completed === true && !existingTask.completed) {
-          finalTaskData.completed = true;
+        if (finalTaskData.completed === true && !existingTask.completed) {
           finalTaskData.completedAt = new Date();
-        } else if (payload.completed === false && existingTask.completed) {
+        } else if (finalTaskData.completed === false && existingTask.completed) {
           // Clear completedAt if task is uncompleted
-          finalTaskData.completed = false;
           finalTaskData.completedAt = null;
-        } else if (payload.completed !== undefined) {
-          finalTaskData.completed = payload.completed;
         }
 
         // Update task directly in transaction (not via storage)
@@ -2254,26 +2138,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const projectEndDate = project.deadline || 
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
-        // Prepare tasks for cost calculation - ensure required fields are not null
-        const tasksForCost = project.tasks.map(task => ({
-          ...task,
-          assignees: task.assignees.map(a => ({
-            ...a,
-            user: {
-              ...a.user,
-              firstName: a.user.firstName || '',
-              lastName: a.user.lastName || '',
-              email: a.user.email || '',
-            }
-          }))
-        }));
-
         // Use new proportional cost calculation with absences
         const {
           userBreakdown,
           totalProjectWorkingDays,
           totalProjectCost,
-        } = calculateProportionalTaskCosts(tasksForCost as any, allAbsences);
+        } = calculateProportionalTaskCosts(project.tasks, allAbsences);
 
         return {
           id: project.id,
@@ -2401,26 +2271,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const projectEndDate = project.deadline || 
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
-        // Prepare tasks for cost calculation - ensure required fields are not null
-        const tasksForCost = project.tasks.map(task => ({
-          ...task,
-          assignees: task.assignees.map(a => ({
-            ...a,
-            user: {
-              ...a.user,
-              firstName: a.user.firstName || '',
-              lastName: a.user.lastName || '',
-              email: a.user.email || '',
-            }
-          }))
-        }));
-
         // Use new proportional cost calculation with absences
         const {
           userBreakdown,
           totalProjectWorkingDays,
           totalProjectCost,
-        } = calculateProportionalTaskCosts(tasksForCost as any, allAbsences);
+        } = calculateProportionalTaskCosts(project.tasks, allAbsences);
 
         // Build user days map for Excel display
         const userDaysMap: Record<string, { name: string; days: number }> = {};

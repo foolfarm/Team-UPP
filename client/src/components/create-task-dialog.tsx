@@ -53,19 +53,14 @@ interface CreateTaskDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-// Create a clean UI schema without PDF fields (managed separately via React state)
-const createTaskFormSchema = (hasProjectId: boolean) => z.object({
-  title: z.string().min(1, "Il titolo è obbligatorio"),
-  description: z.string().optional(),
-  ownerId: z.string().min(1, "Il proprietario è obbligatorio"),
-  approverId: z.string().optional(),
-  assigneeIds: z.array(z.string()).optional(),
-  status: z.string().optional(),
-  priority: z.string().optional(),
+const createTaskFormSchema = (hasProjectId: boolean) => insertTaskSchema.extend({
   deadline: z.string().optional(),
   projectSelection: hasProjectId ? z.string().optional() : z.string().min(1, "Il progetto è obbligatorio"),
   newProjectName: z.string().optional(),
-}).refine(
+  assigneeIds: z.array(z.string()).optional(),
+  ownerId: z.string().min(1, "Il proprietario è obbligatorio"),
+  approverId: z.string().optional(),
+}).omit({ completed: true, projectId: true }).refine(
   (data) => {
     if (data.projectSelection === "__new__") {
       return !!data.newProjectName && data.newProjectName.trim().length > 0;
@@ -274,6 +269,33 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
               )}
             />
 
+            <div className="space-y-2">
+              <FormLabel>Allegato PDF (opzionale)</FormLabel>
+              <ObjectUploader
+                buttonVariant="outline"
+                buttonClassName="w-full"
+                onComplete={(result) => {
+                  if (result.success) {
+                    setPdfUrl(result.url);
+                    setPdfFilename(result.file.name);
+                    setPdfFileSize(result.file.size);
+                    toast({
+                      title: "PDF caricato",
+                      description: `File "${result.file.name}" caricato con successo`,
+                    });
+                  }
+                }}
+                data-testid="button-upload-pdf"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                {pdfFilename ? `PDF allegato: ${pdfFilename}` : "Allega PDF"}
+              </ObjectUploader>
+              {pdfFilename && (
+                <p className="text-sm text-muted-foreground">
+                  File: {pdfFilename} ({(pdfFileSize / 1024).toFixed(1)} KB)
+                </p>
+              )}
+            </div>
 
             {!projectId && (
               <>
