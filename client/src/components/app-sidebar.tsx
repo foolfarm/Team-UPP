@@ -4,6 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { differenceInDays, format } from "date-fns";
 import { it } from "date-fns/locale";
+import { useState } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -128,6 +129,9 @@ export function AppSidebar() {
   const [location] = useLocation();
   const { user, logout, isLoggingOut } = useAuth();
   const { toast } = useToast();
+  
+  // Store the permanent object URL received from the backend
+  const [uploadedObjectUrl, setUploadedObjectUrl] = useState<string>("");
 
   // Fetch upcoming tasks
   const { data: upcomingTasks = [] } = useQuery<Task[]>({
@@ -208,6 +212,11 @@ export function AppSidebar() {
         body: JSON.stringify({ filename }),
       });
       
+      // Store the permanent object URL for later use
+      if (response.objectUrl) {
+        setUploadedObjectUrl(response.objectUrl);
+      }
+      
       return {
         method: 'PUT' as const,
         url: response.uploadUrl,
@@ -228,16 +237,36 @@ export function AppSidebar() {
       const file = result.successful[0];
       if (!file) return;
       
-      // Create repository file record
+      // Use the permanent object URL that we stored earlier
+      // If for some reason we don't have it, fall back to constructing it from the upload URL
+      let permanentUrl = uploadedObjectUrl;
+      
+      if (!permanentUrl && file.uploadURL) {
+        // Fallback: try to extract object ID from upload URL and construct permanent URL
+        const urlParts = file.uploadURL.split('/uploads/');
+        if (urlParts.length > 1) {
+          const objectId = urlParts[1].split('?')[0];
+          permanentUrl = `/objects/uploads/${objectId}`;
+        }
+      }
+      
+      if (!permanentUrl) {
+        throw new Error("Unable to determine permanent object URL");
+      }
+      
+      // Create repository file record with the permanent URL
       await apiRequest('/api/repository-files', {
         method: 'POST',
         body: JSON.stringify({
           filename: file.name,
-          fileUrl: file.uploadURL,
+          fileUrl: permanentUrl,  // Use the permanent object URL instead of uploadURL
           fileSize: file.size,
           contentType: file.type,
         }),
       });
+
+      // Clear the stored object URL for next upload
+      setUploadedObjectUrl("");
 
       // Refresh the repository files list
       await queryClient.invalidateQueries({ queryKey: ['/api/repository-files'] });
@@ -253,6 +282,8 @@ export function AppSidebar() {
         description: "Impossibile salvare il file nel repository",
         variant: "destructive",
       });
+      // Clear the stored object URL in case of error
+      setUploadedObjectUrl("");
     }
   };
 

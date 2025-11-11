@@ -2345,9 +2345,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const objectStorageService = new ObjectStorageService();
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      res.json({ uploadURL });
+      
+      // Extract the object ID from the upload URL to construct the permanent object URL
+      // The upload URL contains the path like: /private-dir/uploads/{objectId}
+      // We need to extract the objectId to create the permanent URL: /objects/uploads/{objectId}
+      const urlParts = uploadURL.split('/uploads/');
+      if (urlParts.length > 1) {
+        const objectIdWithParams = urlParts[1];
+        // Remove query parameters to get just the object ID
+        const objectId = objectIdWithParams.split('?')[0];
+        const objectUrl = `/objects/uploads/${objectId}`;
+        
+        res.json({ 
+          uploadURL,  // Temporary presigned PUT URL for uploading
+          url: uploadURL,  // Keep for backward compatibility
+          objectUrl   // Permanent URL for accessing the object
+        });
+      } else {
+        // Fallback if we can't parse the URL
+        res.json({ uploadURL });
+      }
     } catch (error: any) {
       console.error("Error getting upload URL:", error);
+      if (error.message.includes("PRIVATE_OBJECT_DIR not set")) {
+        return res.status(503).json({ 
+          error: "Object storage not configured. Please contact an administrator." 
+        });
+      }
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+  
+  // Get presigned URL for repository file upload (admin only)
+  app.post('/api/object-storage/upload-url', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      
+      // Extract the object ID from the upload URL to construct the permanent object URL
+      // The upload URL contains the path like: /private-dir/uploads/{objectId}
+      // We need to extract the objectId to create the permanent URL: /objects/uploads/{objectId}
+      const urlParts = uploadURL.split('/uploads/');
+      if (urlParts.length > 1) {
+        const objectIdWithParams = urlParts[1];
+        // Remove query parameters to get just the object ID
+        const objectId = objectIdWithParams.split('?')[0];
+        const objectUrl = `/objects/uploads/${objectId}`;
+        
+        res.json({ 
+          uploadUrl: uploadURL,  // Temporary presigned PUT URL for uploading
+          objectUrl   // Permanent URL for accessing the object
+        });
+      } else {
+        // Fallback if we can't parse the URL
+        res.json({ uploadUrl: uploadURL });
+      }
+    } catch (error: any) {
+      console.error("Error getting repository upload URL:", error);
       if (error.message.includes("PRIVATE_OBJECT_DIR not set")) {
         return res.status(503).json({ 
           error: "Object storage not configured. Please contact an administrator." 

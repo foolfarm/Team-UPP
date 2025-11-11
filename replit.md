@@ -1,11 +1,12 @@
-# Foolfarm Project Planning - Billboard-Style Task Tracker with Events Management
+# TeamUpp - Billboard-Style Task Tracker with Events Management
 
 ## Overview
-Foolfarm Project Planning is an internal billboard-style task tracking application designed for the Foolfarm team. It visualizes team activities as cards in a grid, showing assignments and deadlines. It also features a democratic events management system where all authenticated users can create, edit, and delete events, with public event viewing and registration capabilities.
+TeamUpp (Foolfarm Project Planning) is an internal billboard-style task tracking application designed for the Foolfarm team. It visualizes team activities as cards in a grid, showing assignments and deadlines. It also features a democratic events management system where all authenticated users can create, edit, and delete events, with public event viewing and registration capabilities.
 
 Key capabilities include:
 - **Hierarchical Task Numbering**: Tasks have a project-based identifier (e.g., "Fasteer-task 1") and a global progressive number (e.g., "#001").
 - **Task Ownership Model**: Each task has a required Owner (ownerId), an optional Approver (approverId), and supports multiple Co-owners through the taskAssignees junction table. The Owner is responsible for task completion, the Approver validates the work, and Co-owners collaborate on execution.
+- **Task Duplication**: Quick duplicate functionality on billboard page allows cloning tasks with "(copia)" appended to title, status reset to pending, and all fields pre-filled except PDF attachments.
 - **Project & Task Management**: Admins can create, edit, and delete projects, while regular users submit project opening requests for admin approval. Projects support multi-user assignment. All authenticated users can democratically edit project tasks.
 - **Democratic Events Management**: Dedicated events page where all authenticated users can create, edit, and delete events. Features event registration, Google Calendar integration, and participant tracking. Events display with recurrence support and visual indicators for past events.
 - **Completion Confirmation System**: Democratic completion workflow where any authenticated user can mark tasks and projects as completed, followed by admin-only confirmation via sidebar thumbs-up buttons. Sidebar sections "Task Completati" and "Progetti Completati" display completed items awaiting admin confirmation. Timestamps track both completion (`completedAt`) and admin confirmation (`confirmedCompletedAt`).
@@ -14,6 +15,8 @@ Key capabilities include:
 - **AI-Powered Meeting Recordings**: All authenticated users can record meetings with automatic transcription and AI-generated summaries. RecordingButton is visible to all users on the billboard page.
 - **AI-Powered Text Rewriting**: All authenticated users can improve task and project titles/descriptions using GPT-4o-mini. Available in all create/edit dialogs (tasks and projects) with rate limiting (10 requests per minute per user), input validation (3-2000 characters), and bilingual support (Italian/English). Provides instant feedback via toast notifications.
 - **Admin Announcements Panel**: Post-it style announcements for admins to create, pin, and delete.
+- **PDF Attachments**: Tasks support PDF file attachments with secure upload interface that doesn't interfere with form input.
+- **Team Repository**: Sidebar section where admins can upload up to 4 files for team sharing. All authenticated users can view and download repository files.
 - **Invited Users as Assignees**: Tasks can be pre-assigned to invited users before registration.
 - **Task Deadline Alerts**: Automated pop-up alerts for upcoming task deadlines.
 - **Admin User Management with Access Codes**: Admins can manage users and view their 4-digit access codes.
