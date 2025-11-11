@@ -3,7 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -51,6 +51,18 @@ interface CreateTaskDialogProps {
   projectId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialTask?: {
+    title?: string;
+    description?: string | null;
+    projectId?: string;
+    ownerId?: string;
+    approverId?: string | null;
+    assigneeIds?: string[];
+    status?: string;
+    priority?: string;
+    deadline?: Date | null;
+  };
+  mode?: "create" | "duplicate";
 }
 
 const createTaskFormSchema = (hasProjectId: boolean) => insertTaskSchema.extend({
@@ -81,7 +93,7 @@ type Project = {
   description: string | null;
 };
 
-export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDialogProps) {
+export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, mode = "create" }: CreateTaskDialogProps) {
   const { toast } = useToast();
   const { user } = useAuth();
 
@@ -115,6 +127,50 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
       priority: "medium",
     },
   });
+
+  // Reset form values when dialog opens with duplicate data
+  useEffect(() => {
+    if (open) {
+      if (mode === "duplicate" && initialTask) {
+        // When duplicating, reset with initialTask data
+        form.reset({
+          title: initialTask.title || "",
+          description: initialTask.description || "",
+          projectSelection: projectId || initialTask.projectId || "",
+          newProjectName: "",
+          ownerId: initialTask.ownerId || user?.id || "",
+          approverId: initialTask.approverId || "",
+          assigneeIds: initialTask.assigneeIds || [],
+          // Convert Date deadline to "yyyy-MM-dd" string format
+          deadline: initialTask.deadline ? format(new Date(initialTask.deadline), "yyyy-MM-dd") : "",
+          status: initialTask.status || "pending",
+          priority: initialTask.priority || "medium",
+        });
+        // Clear PDF state when duplicating
+        setPdfUrl("");
+        setPdfFilename("");
+        setPdfFileSize(0);
+      } else {
+        // When creating new task, reset to default values
+        form.reset({
+          title: "",
+          description: "",
+          projectSelection: projectId || "",
+          newProjectName: "",
+          ownerId: user?.id || "",
+          approverId: "",
+          assigneeIds: [],
+          deadline: "",
+          status: "pending",
+          priority: "medium",
+        });
+        // Also clear PDF state for new tasks
+        setPdfUrl("");
+        setPdfFilename("");
+        setPdfFileSize(0);
+      }
+    }
+  }, [open, mode, initialTask, projectId, user?.id, form]);
 
   const createMutation = useMutation({
     mutationFn: async (data: TaskFormData) => {
@@ -212,7 +268,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Nuovo Task</DialogTitle>
+          <DialogTitle>{mode === "duplicate" ? "Duplica Task" : "Nuovo Task"}</DialogTitle>
         </DialogHeader>
         
         <Form {...form}>
@@ -576,7 +632,10 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
                 disabled={createMutation.isPending}
                 data-testid="button-create-task"
               >
-                {createMutation.isPending ? "Creazione..." : "Crea Task"}
+                {createMutation.isPending 
+                  ? (mode === "duplicate" ? "Duplicazione..." : "Creazione...")
+                  : (mode === "duplicate" ? "Duplica Task" : "Crea Task")
+                }
               </Button>
             </div>
           </form>
