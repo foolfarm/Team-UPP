@@ -28,6 +28,19 @@ Key capabilities include:
 
 ## Recent Changes
 
+### November 11, 2025 - Enhanced Deadline Alert System
+- **Updated TaskDeadlineAlert**: Migrated to new ownership model (ownerId, approverId, taskAssignees) from deprecated assignedToId
+- **New DeadlineBanner Component**: Visible alert banner on billboard page showing tasks due within 7 days
+- **Dual Alert System**: 
+  - Pop-up alerts every 24 hours for tasks due in 48 hours
+  - Always-visible banner for tasks due in 7 days
+- **Urgency Categorization**: Tasks categorized as critical (<24h), urgent (<48h), or upcoming (<7 days) with color-coded badges
+- **Interactive Features**: 
+  - Expandable/collapsible banner
+  - "Mostra tutti" button to view all tasks when more than 5
+  - Dismissable banner (hides for current session)
+- **Role-Based Filtering**: Shows tasks where user is Owner, Approver, or Co-owner
+
 ### November 11, 2025 - Event Registrations Relocated to Right Column
 - **UI Reorganization**: Moved event registrations from left sidebar to right column panel on billboard page
 - **RegistrationsPanel Component**: New component displaying registrations grouped by event with scrollable list
