@@ -1,4 +1,4 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, FileText, UserIcon, Upload, Download, File } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, FileText, UserIcon, Upload, Download, File, Trash2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -284,6 +284,42 @@ export function AppSidebar() {
     }
   };
 
+  const handleDeleteFile = async (fileId: string, filename: string) => {
+    // Show confirmation dialog
+    const confirmed = window.confirm(`Sei sicuro di voler eliminare il file "${filename}"?`);
+    
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      // Call DELETE endpoint
+      const response = await apiRequest('DELETE', `/api/repository-files/${fileId}`);
+      
+      if (!response.ok) {
+        throw new Error('Failed to delete file');
+      }
+
+      // Invalidate the repository files query to refresh the list
+      await queryClient.invalidateQueries({ queryKey: ['/api/repository-files'] });
+
+      // Show success toast
+      toast({
+        title: "File eliminato",
+        description: `Il file "${filename}" è stato eliminato con successo`,
+      });
+    } catch (error) {
+      console.error('Failed to delete repository file:', error);
+      
+      // Show error toast
+      toast({
+        title: "Errore",
+        description: `Impossibile eliminare il file "${filename}"`,
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <Sidebar>
       <SidebarContent>
@@ -487,21 +523,37 @@ export function AppSidebar() {
                             {file.filename}
                           </span>
                         </div>
-                        <a
-                          href={file.fileUrl}
-                          download={file.filename}
-                          onClick={(e) => e.stopPropagation()}
-                          className="shrink-0"
-                          data-testid={`download-file-${file.id}`}
-                        >
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 w-6 p-0"
+                        <div className="flex items-center gap-1">
+                          <a
+                            href={file.fileUrl}
+                            download={file.filename}
+                            onClick={(e) => e.stopPropagation()}
+                            className="shrink-0"
+                            data-testid={`download-file-${file.id}`}
                           >
-                            <Download className="w-3.5 h-3.5" />
-                          </Button>
-                        </a>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </Button>
+                          </a>
+                          {user?.isAdmin && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 hover:text-destructive"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteFile(file.id, file.filename);
+                              }}
+                              data-testid={`delete-file-${file.id}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-2 text-[10px] text-muted-foreground ml-5">
                         <span>{formatFileSize(file.fileSize)}</span>
