@@ -3,6 +3,7 @@ import {
   projects,
   tasks,
   recordings,
+  repositoryFiles,
   type User,
   type UpsertUser,
   type Project,
@@ -11,9 +12,11 @@ import {
   type InsertTask,
   type Recording,
   type InsertRecording,
+  type RepositoryFile,
+  type InsertRepositoryFile,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, desc } from "drizzle-orm";
+import { eq, and, or, desc, count } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -40,6 +43,11 @@ export interface IStorage {
   createRecording(recording: InsertRecording): Promise<Recording>;
   updateRecording(id: string, recording: Partial<InsertRecording>): Promise<Recording | undefined>;
   deleteRecording(id: string): Promise<void>;
+
+  getRepositoryFiles(): Promise<RepositoryFile[]>;
+  createRepositoryFile(file: InsertRepositoryFile): Promise<RepositoryFile>;
+  deleteRepositoryFile(id: string): Promise<void>;
+  getRepositoryFilesCount(): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -122,7 +130,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTasksByAssignee(assignedToId: string): Promise<Task[]> {
-    return await db.select().from(tasks).where(eq(tasks.assignedToId, assignedToId));
+    return await db.select().from(tasks).where(eq(tasks.ownerId, assignedToId));
   }
 
   async createTask(taskData: InsertTask): Promise<Task> {
@@ -174,6 +182,62 @@ export class DatabaseStorage implements IStorage {
 
   async deleteRecording(id: string): Promise<void> {
     await db.delete(recordings).where(eq(recordings.id, id));
+  }
+
+  async getRepositoryFiles(): Promise<RepositoryFile[]> {
+    const files = await db
+      .select({
+        id: repositoryFiles.id,
+        filename: repositoryFiles.filename,
+        fileUrl: repositoryFiles.fileUrl,
+        fileSize: repositoryFiles.fileSize,
+        contentType: repositoryFiles.contentType,
+        description: repositoryFiles.description,
+        createdAt: repositoryFiles.createdAt,
+        updatedAt: repositoryFiles.updatedAt,
+        uploadedById: repositoryFiles.uploadedById,
+        uploadedBy: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+        },
+      })
+      .from(repositoryFiles)
+      .leftJoin(users, eq(repositoryFiles.uploadedById, users.id))
+      .orderBy(desc(repositoryFiles.createdAt));
+    
+    return files.map(file => ({
+      id: file.id,
+      filename: file.filename,
+      fileUrl: file.fileUrl,
+      fileSize: file.fileSize,
+      contentType: file.contentType,
+      description: file.description,
+      createdAt: file.createdAt,
+      updatedAt: file.updatedAt,
+      uploadedById: file.uploadedById,
+      uploadedBy: file.uploadedBy?.id ? file.uploadedBy : undefined,
+    })) as RepositoryFile[];
+  }
+
+  async createRepositoryFile(fileData: InsertRepositoryFile): Promise<RepositoryFile> {
+    const [file] = await db
+      .insert(repositoryFiles)
+      .values(fileData)
+      .returning();
+    return file;
+  }
+
+  async deleteRepositoryFile(id: string): Promise<void> {
+    await db.delete(repositoryFiles).where(eq(repositoryFiles.id, id));
+  }
+
+  async getRepositoryFilesCount(): Promise<number> {
+    const [result] = await db
+      .select({ count: count() })
+      .from(repositoryFiles);
+    return result?.count || 0;
   }
 }
 

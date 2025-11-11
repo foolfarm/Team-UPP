@@ -2,9 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
-import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests } from "@shared/schema";
+import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles } from "@shared/schema";
 import { eq, and, gte, lte, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
@@ -2383,6 +2383,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "File not found" });
       }
       return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // ===== Repository Files Management Routes =====
+  
+  // GET /api/repository-files - Get all repository files (available to all authenticated users)
+  app.get('/api/repository-files', isAuthenticated, async (req, res) => {
+    try {
+      const files = await storage.getRepositoryFiles();
+      res.json(files);
+    } catch (error) {
+      console.error("Error fetching repository files:", error);
+      res.status(500).json({ message: "Failed to fetch repository files" });
+    }
+  });
+
+  // POST /api/repository-files - Upload a new repository file (admin only, max 4 files total)
+  app.post('/api/repository-files', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      // Check if there are already 4 files
+      const fileCount = await storage.getRepositoryFilesCount();
+      if (fileCount >= 4) {
+        return res.status(400).json({ 
+          message: "Maximum number of repository files (4) has been reached. Please delete an existing file before uploading a new one." 
+        });
+      }
+
+      // Validate request body
+      const validationResult = insertRepositoryFileSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: "Invalid file data", 
+          errors: validationResult.error.errors 
+        });
+      }
+
+      // Add the uploadedById from the authenticated user
+      const fileData = {
+        ...validationResult.data,
+        uploadedById: req.user.id,
+      };
+
+      // Create the repository file record
+      const file = await storage.createRepositoryFile(fileData);
+      res.json(file);
+    } catch (error) {
+      console.error("Error creating repository file:", error);
+      res.status(500).json({ message: "Failed to create repository file" });
+    }
+  });
+
+  // DELETE /api/repository-files/:id - Delete a repository file (admin only)
+  app.delete('/api/repository-files/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteRepositoryFile(id);
+      res.json({ success: true, message: "Repository file deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting repository file:", error);
+      res.status(500).json({ message: "Failed to delete repository file" });
     }
   });
 

@@ -212,6 +212,21 @@ export const projectRequests = pgTable("project_requests", {
   index("project_requests_status_idx").on(table.status),
 ]);
 
+// Repository Files table (shared files for team access - up to 4 files)
+export const repositoryFiles = pgTable("repository_files", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  filename: varchar("filename", { length: 255 }).notNull(),
+  fileUrl: text("file_url").notNull(),
+  fileSize: integer("file_size").notNull(),
+  contentType: varchar("content_type", { length: 100 }),
+  uploadedById: varchar("uploaded_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("repository_files_uploader_idx").on(table.uploadedById),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
@@ -228,6 +243,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   absences: many(absences),
   requestedProjects: many(projectRequests, { relationName: "requestedProjects" }),
   approvedProjectRequests: many(projectRequests, { relationName: "approvedProjectRequests" }),
+  uploadedRepositoryFiles: many(repositoryFiles),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -349,6 +365,13 @@ export const projectRequestsRelations = relations(projectRequests, ({ one }) => 
   }),
 }));
 
+export const repositoryFilesRelations = relations(repositoryFiles, ({ one }) => ({
+  uploadedBy: one(users, {
+    fields: [repositoryFiles.uploadedById],
+    references: [users.id],
+  }),
+}));
+
 // Zod schemas for validation
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
@@ -439,6 +462,13 @@ export const insertProjectRequestSchema = createInsertSchema(projectRequests).om
   projectId: true,
 });
 
+export const insertRepositoryFileSchema = createInsertSchema(repositoryFiles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  uploadedById: true,
+});
+
 export const updateUserSchema = z.object({
   username: z.string().min(3).optional(),
   email: z.string().email().optional().nullable(),
@@ -474,3 +504,5 @@ export type InsertAbsence = z.infer<typeof insertAbsenceSchema>;
 export type Absence = typeof absences.$inferSelect;
 export type InsertProjectRequest = z.infer<typeof insertProjectRequestSchema>;
 export type ProjectRequest = typeof projectRequests.$inferSelect;
+export type InsertRepositoryFile = z.infer<typeof insertRepositoryFileSchema>;
+export type RepositoryFile = typeof repositoryFiles.$inferSelect;

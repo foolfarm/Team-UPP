@@ -1,4 +1,4 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, FileText, UserIcon } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, FileText, UserIcon, Upload, Download, File } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -20,6 +20,8 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import { useToast } from "@/hooks/use-toast";
 
 const menuItems = [
   {
@@ -106,9 +108,26 @@ type ProjectRequest = {
   } | null;
 };
 
+type RepositoryFile = {
+  id: string;
+  filename: string;
+  fileUrl: string;
+  fileSize: number;
+  contentType: string | null;
+  description: string | null;
+  createdAt: string | null;
+  uploadedBy?: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+    email: string | null;
+  };
+};
+
 export function AppSidebar() {
   const [location] = useLocation();
   const { user, logout, isLoggingOut } = useAuth();
+  const { toast } = useToast();
 
   // Fetch upcoming tasks
   const { data: upcomingTasks = [] } = useQuery<Task[]>({
@@ -128,6 +147,13 @@ export function AppSidebar() {
   const { data: pendingRequests = [] } = useQuery<ProjectRequest[]>({
     queryKey: ['/api/project-requests/pending'],
     enabled: !!user && user.isAdmin,
+    refetchInterval: 30000, // Refetch every 30 seconds
+  });
+
+  // Fetch repository files
+  const { data: repositoryFiles = [] } = useQuery<RepositoryFile[]>({
+    queryKey: ['/api/repository-files'],
+    enabled: !!user,
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
@@ -160,6 +186,74 @@ export function AppSidebar() {
     if (days <= 2) return "destructive";
     if (days <= 7) return "default";
     return "secondary";
+  };
+
+  const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+  };
+
+  const handleFileUpload = async () => {
+    try {
+      // Generate a unique filename
+      const timestamp = Date.now();
+      const filename = `repository-file-${timestamp}`;
+      
+      // Get upload URL from the server
+      const response = await apiRequest('/api/object-storage/upload-url', {
+        method: 'POST',
+        body: JSON.stringify({ filename }),
+      });
+      
+      return {
+        method: 'PUT' as const,
+        url: response.uploadUrl,
+      };
+    } catch (error) {
+      console.error('Failed to get upload URL:', error);
+      toast({
+        title: "Errore",
+        description: "Impossibile ottenere l'URL di caricamento",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const handleUploadComplete = async (result: any) => {
+    try {
+      const file = result.successful[0];
+      if (!file) return;
+      
+      // Create repository file record
+      await apiRequest('/api/repository-files', {
+        method: 'POST',
+        body: JSON.stringify({
+          filename: file.name,
+          fileUrl: file.uploadURL,
+          fileSize: file.size,
+          contentType: file.type,
+        }),
+      });
+
+      // Refresh the repository files list
+      await queryClient.invalidateQueries({ queryKey: ['/api/repository-files'] });
+
+      toast({
+        title: "Successo",
+        description: "File caricato con successo",
+      });
+    } catch (error) {
+      console.error('Failed to save repository file:', error);
+      toast({
+        title: "Errore",
+        description: "Impossibile salvare il file nel repository",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -308,6 +402,98 @@ export function AppSidebar() {
                       </Link>
                     );
                   })}
+                </div>
+              )}
+            </ScrollArea>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* Repository Section */}
+        <SidebarGroup>
+          <SidebarGroupLabel className="flex items-center gap-2">
+            <FileText className="w-4 h-4" />
+            Repository
+            {repositoryFiles.length > 0 && (
+              <Badge variant="secondary" className="ml-auto text-[10px] px-1.5 py-0">
+                {repositoryFiles.length}/4 file
+              </Badge>
+            )}
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <ScrollArea className="h-[180px]">
+              {/* Upload button for admins (only if less than 4 files) */}
+              {user?.isAdmin && repositoryFiles.length < 4 && (
+                <div className="px-3 pb-2">
+                  <ObjectUploader
+                    maxNumberOfFiles={1}
+                    maxFileSize={50 * 1024 * 1024} // 50MB
+                    onGetUploadParameters={handleFileUpload}
+                    onComplete={handleUploadComplete}
+                    buttonVariant="outline"
+                    buttonClassName="w-full h-8 text-xs"
+                  >
+                    <Upload className="w-3 h-3 mr-1.5" />
+                    Carica File ({repositoryFiles.length}/4)
+                  </ObjectUploader>
+                </div>
+              )}
+              
+              {/* File list */}
+              {repositoryFiles.length === 0 ? (
+                <div className="px-3 py-2 text-xs text-muted-foreground" data-testid="text-no-repository-files">
+                  Nessun file disponibile
+                </div>
+              ) : (
+                <div className="space-y-1 px-3">
+                  {repositoryFiles.map((file) => (
+                    <div
+                      key={file.id}
+                      className="py-2 rounded-md hover-elevate cursor-pointer text-xs"
+                      data-testid={`repository-file-${file.id}`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <div className="flex items-start gap-1.5 flex-1 min-w-0">
+                          <File className="w-3.5 h-3.5 shrink-0 text-muted-foreground mt-0.5" />
+                          <span className="font-medium text-sidebar-foreground line-clamp-2">
+                            {file.filename}
+                          </span>
+                        </div>
+                        <a
+                          href={file.fileUrl}
+                          download={file.filename}
+                          onClick={(e) => e.stopPropagation()}
+                          className="shrink-0"
+                          data-testid={`download-file-${file.id}`}
+                        >
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </Button>
+                        </a>
+                      </div>
+                      <div className="flex items-center gap-2 text-[10px] text-muted-foreground ml-5">
+                        <span>{formatFileSize(file.fileSize)}</span>
+                        {file.uploadedBy && (
+                          <>
+                            <span>•</span>
+                            <span className="truncate">
+                              {file.uploadedBy.firstName && file.uploadedBy.lastName
+                                ? `${file.uploadedBy.firstName} ${file.uploadedBy.lastName}`
+                                : file.uploadedBy.email || "Utente"}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      {file.description && (
+                        <div className="text-[10px] text-muted-foreground line-clamp-1 mt-1 ml-5">
+                          {file.description}
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
             </ScrollArea>
