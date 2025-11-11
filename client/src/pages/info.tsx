@@ -20,8 +20,10 @@ import {
 } from "lucide-react";
 import { SiOpenai, SiGooglecalendar, SiPostgresql } from "react-icons/si";
 import teamImage1 from "@assets/stock_images/professional_team_co_80227f27.jpg";
-import teamImage2 from "@assets/stock_images/business_meeting_sma_70548e6d.jpg";
-import workspaceImage from "@assets/stock_images/modern_tech_startup__2fa11055.jpg";
+import dashboardScreenshot from "@assets/Screenshot 2025-11-11 alle 19.26.51_1762885703734.png";
+import newProjectScreenshot from "@assets/Screenshot 2025-11-11 alle 19.27.09_1762885703734.png";
+import newTaskScreenshot from "@assets/Screenshot 2025-11-11 alle 19.27.25_1762885703734.png";
+import analyticsScreenshot from "@assets/Screenshot 2025-11-11 alle 19.27.47_1762885703735.png";
 
 export default function InfoPage() {
   useEffect(() => {
@@ -393,30 +395,60 @@ export default function InfoPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <Card className="overflow-hidden border-border/50">
               <img
-                src={teamImage2}
-                alt="Team meeting with TeamUpp"
-                className="w-full h-64 object-cover"
+                src={dashboardScreenshot}
+                alt="Dashboard TeamUpp con billboard task management"
+                className="w-full h-64 object-cover object-top"
               />
               <CardContent className="p-6">
                 <h3 className="text-xl font-semibold mb-2">Billboard Task Management</h3>
                 <p className="text-muted-foreground">
-                  Visualizza task, progetti e deadline in un colpo d'occhio. 
-                  Interfaccia card-based con gerarchie chiare e assegnazioni multiple.
+                  Visualizza tutti i task, progetti e deadline in un colpo d'occhio. 
+                  Card dinamiche con statistiche in tempo reale, sidebar organizzato, e banner per le scadenze urgenti.
                 </p>
               </CardContent>
             </Card>
 
             <Card className="overflow-hidden border-border/50">
               <img
-                src={workspaceImage}
-                alt="Modern workspace using TeamUpp"
-                className="w-full h-64 object-cover"
+                src={analyticsScreenshot}
+                alt="Analytics progetti con metriche e costi"
+                className="w-full h-64 object-cover object-top"
               />
               <CardContent className="p-6">
-                <h3 className="text-xl font-semibold mb-2">AI Meeting Intelligence</h3>
+                <h3 className="text-xl font-semibold mb-2">Analytics Avanzati</h3>
                 <p className="text-muted-foreground">
-                  Registra, trascrivi e ottieni riassunti AI delle tue riunioni. 
-                  Background processing non-bloccante con feedback visivo in tempo reale.
+                  Monitora costi, giorni lavorativi e progressi dei progetti. 
+                  Export Excel per report dettagliati e analisi personalizzate.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="overflow-hidden border-border/50">
+              <img
+                src={newTaskScreenshot}
+                alt="Form creazione nuovo task con AI"
+                className="w-full h-64 object-cover object-top"
+              />
+              <CardContent className="p-6">
+                <h3 className="text-xl font-semibold mb-2">Task Management Completo</h3>
+                <p className="text-muted-foreground">
+                  Crea task con Owner, Approvatore e Co-owner multipli. 
+                  AI text rewriting integrato per migliorare titoli e descrizioni istantaneamente.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="overflow-hidden border-border/50">
+              <img
+                src={newProjectScreenshot}
+                alt="Form creazione nuovo progetto con AI"
+                className="w-full h-64 object-cover object-top"
+              />
+              <CardContent className="p-6">
+                <h3 className="text-xl font-semibold mb-2">Gestione Progetti AI-Powered</h3>
+                <p className="text-muted-foreground">
+                  Configura progetti con team members, scadenze e AI assistance. 
+                  Workflow democratico dove tutti i membri possono contribuire e aggiornare.
                 </p>
               </CardContent>
             </Card>

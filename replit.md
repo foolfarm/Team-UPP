@@ -23,6 +23,38 @@ Key capabilities include:
 - **Absence Management System**: Users manage absences, excluded from cost calculations.
 - **Access Control**: Invitation-only registration.
 - **Design**: Premium dark Apple-inspired design with mobile responsiveness.
+- **Public Landing Page**: Route `/info` showcasing TeamUpp for Startup, PMI, and Scaleup with 4 real application screenshots.
+
+## Recent Changes
+
+### November 11, 2025 - Real Screenshots in Landing Page
+- **Visual Showcase Updated**: Replaced stock images with 4 authentic TeamUpp screenshots
+- **Screenshots Include**:
+  - Dashboard principale con Billboard Task Management, statistiche in tempo reale, e banner scadenze
+  - Analytics Progetti con metriche dettagliate (costi, giorni lavorativi, completamento task) e export Excel
+  - Form creazione Task con Owner/Approver/Co-owners multipli e AI text rewriting integrato
+  - Form creazione Progetto con team members selection e AI assistance
+- **Layout**: 2x2 grid responsive (1 colonna mobile, 2 colonne tablet/desktop)
+- **Image Positioning**: All screenshots use `object-cover object-top` to show top portion consistently
+- **Testing**: End-to-end verification on mobile (375x667), tablet (768x1024), desktop (1920x1080)
+
+### November 11, 2025 - Recording Timeout System
+- **Problem Resolved**: Fixed registrations stuck in "processing" status indefinitely when server restarts during OpenAI processing
+- **Backend Timeout System**: 
+  - Reusable helper function `markRecordingTimeout(recordingId)` for timeout logic
+  - Cron job runs every 10 minutes to detect stale recordings (processing > 60 minutes)
+  - Automatic status update to "failed" with clear error message
+  - Comprehensive logging for monitoring and debugging
+- **Manual Timeout Endpoint**: POST /api/recordings/:id/timeout for admin manual interventions
+- **UI Enhancements**: 
+  - ProcessingRecordingsIndicator now displays elapsed time (e.g., "2m 34s" or "1h 5m")
+  - Real-time updates every second for accurate feedback
+  - Non-blocking user experience with background processing
+- **Cron Jobs**: System now runs 3 scheduled tasks:
+  - Daily task notifications (08:00 Europe/Rome)
+  - Nightly cost recalculation (23:59 Europe/Rome)
+  - Recording timeout sweep (every 10 minutes)
+- **Production Ready**: Architect-reviewed and confirmed safe for deployment
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
