@@ -50,14 +50,35 @@ const aiRewriteLimiter = rateLimit({
 const upload = multer({
   dest: "/tmp/uploads/",
   limits: {
-    fileSize: 100 * 1024 * 1024, // 100MB max file size
+    fileSize: 25 * 1024 * 1024, // 25MB max file size (Whisper API limit)
   },
   fileFilter: (req, file, cb) => {
-    // Accept audio files only
-    if (file.mimetype.startsWith("audio/") || file.mimetype === "video/webm") {
+    // Supported audio formats for Whisper API
+    const supportedFormats = [
+      'audio/webm',
+      'audio/mp3',
+      'audio/mpeg',
+      'audio/wav',
+      'audio/wave',
+      'audio/x-wav',
+      'audio/mp4',
+      'audio/m4a',
+      'audio/x-m4a',
+      'audio/ogg',
+      'audio/opus',
+      'video/webm' // WebM can contain audio
+    ];
+    
+    // Check file extension as fallback
+    const fileExtension = file.originalname.toLowerCase().split('.').pop();
+    const supportedExtensions = ['webm', 'mp3', 'wav', 'wave', 'm4a', 'mp4', 'mpeg', 'mpga', 'ogg', 'opus'];
+    
+    if (supportedFormats.includes(file.mimetype) || supportedExtensions.includes(fileExtension || '')) {
+      console.log(`[Upload] Accepted audio file: ${file.originalname}, mimetype: ${file.mimetype}`);
       cb(null, true);
     } else {
-      cb(new Error("Only audio files are allowed"));
+      console.error(`[Upload] Rejected file: ${file.originalname}, mimetype: ${file.mimetype}`);
+      cb(new Error(`Formato file non supportato. Formati accettati: ${supportedExtensions.join(', ')}`));
     }
   },
 });
@@ -1822,13 +1843,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } catch (error) {
           console.error(`Error processing recording ${recording.id}:`, error);
           
-          // Update status to failed
+          // Extract error message
+          let errorMessage = "Errore sconosciuto durante l'elaborazione";
+          if (error instanceof Error) {
+            errorMessage = error.message;
+            console.error(`[Recording ${recording.id}] Error message: ${errorMessage}`);
+          }
+          
+          // Update status to failed with error message
           await db.update(recordings)
             .set({
               status: "failed",
+              errorMessage: errorMessage,
               updatedAt: new Date(),
             })
             .where(eq(recordings.id, recording.id));
+            
+          console.error(`[Recording ${recording.id}] Marked as failed with error: ${errorMessage}`);
         } finally {
           // Clean up audio file
           await fs.unlink(audioFile.path).catch(() => {});
@@ -1856,6 +1887,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting recording:", error);
       res.status(500).json({ message: "Failed to delete recording" });
+    }
+  });
+
+  // POST retry failed recording processing (authenticated users)
+  app.post('/api/recordings/:id/retry', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user?.id;
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      
+      // Check if recording exists and is failed
+      const recording = await db.query.recordings.findFirst({
+        where: eq(recordings.id, id),
+      });
+      
+      if (!recording) {
+        return res.status(404).json({ message: "Registrazione non trovata" });
+      }
+      
+      // Check if user is admin or owner of the recording
+      if (recording.createdById !== userId && !req.user?.isAdmin) {
+        return res.status(403).json({ message: "Non autorizzato a riprovare questa registrazione" });
+      }
+      
+      if (recording.status !== 'failed') {
+        return res.status(400).json({ message: "Solo le registrazioni fallite possono essere riprovate" });
+      }
+      
+      // Check if we have transcription to reprocess
+      if (!recording.transcription) {
+        return res.status(400).json({ 
+          message: "Impossibile riprovare: trascrizione non disponibile. Caricare nuovamente il file audio." 
+        });
+      }
+      
+      console.log(`[Retry] Retrying recording ${id} processing`);
+      
+      // Update status to processing
+      await db.update(recordings)
+        .set({
+          status: "processing",
+          errorMessage: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(recordings.id, id));
+      
+      res.json({ message: "Elaborazione riavviata" });
+      
+      // Reprocess in background (summary generation only since we have transcription)
+      (async () => {
+        try {
+          console.log(`[Retry] Reprocessing recording ${id}: generating summary`);
+          
+          // Dynamic import to prevent crash if OPENAI_API_KEY is not set
+          const { generateMeetingSummary } = await import("./openai.js");
+          
+          // Generate summary from existing transcription
+          const { summary } = await generateMeetingSummary(
+            recording.transcription || "",
+            recording.title
+          );
+          
+          // Update recording with results
+          await db.update(recordings)
+            .set({
+              summary,
+              status: "completed",
+              errorMessage: null,
+              updatedAt: new Date(),
+            })
+            .where(eq(recordings.id, id));
+          
+          console.log(`[Retry] Recording ${id} reprocessed successfully`);
+        } catch (error) {
+          console.error(`[Retry] Error reprocessing recording ${id}:`, error);
+          
+          // Extract error message
+          let errorMessage = "Errore durante la rigenerazione del riassunto";
+          if (error instanceof Error) {
+            errorMessage = error.message;
+          }
+          
+          // Update status to failed with error message
+          await db.update(recordings)
+            .set({
+              status: "failed",
+              errorMessage: errorMessage,
+              updatedAt: new Date(),
+            })
+            .where(eq(recordings.id, id));
+            
+          console.error(`[Retry] Recording ${id} marked as failed: ${errorMessage}`);
+        }
+      })();
+      
+    } catch (error) {
+      console.error("Error retrying recording:", error);
+      res.status(500).json({ message: "Errore durante il riavvio dell'elaborazione" });
     }
   });
 

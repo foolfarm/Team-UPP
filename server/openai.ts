@@ -1,5 +1,7 @@
 import OpenAI from "openai";
 import fs from "fs";
+import { promises as fsPromises } from "fs";
+import { createReadStream } from "fs";
 
 // Reference: blueprint:javascript_openai
 // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
@@ -36,22 +38,58 @@ export interface MeetingSummary {
  * @returns Transcription text and duration
  */
 export async function transcribeAudio(audioFilePath: string): Promise<TranscriptionResult> {
+  console.log(`[OpenAI] Starting audio transcription for file: ${audioFilePath}`);
+  
   try {
-    const audioReadStream = fs.createReadStream(audioFilePath);
+    // Check file size (Whisper API has 25MB limit)
+    const stats = await fsPromises.stat(audioFilePath);
+    const fileSizeMB = stats.size / (1024 * 1024);
+    
+    if (fileSizeMB > 25) {
+      const error = `File size (${fileSizeMB.toFixed(2)}MB) exceeds Whisper API limit of 25MB`;
+      console.error(`[OpenAI] ${error}`);
+      throw new Error(error);
+    }
+    
+    console.log(`[OpenAI] File size: ${fileSizeMB.toFixed(2)}MB - within limits`);
+    
+    const audioReadStream = createReadStream(audioFilePath);
 
+    console.log(`[OpenAI] Sending file to Whisper API...`);
     const transcription = await getOpenAIClient().audio.transcriptions.create({
       file: audioReadStream,
       model: "whisper-1",
     });
 
+    console.log(`[OpenAI] Transcription successful, text length: ${transcription.text.length} characters`);
+    
     // Note: Whisper API doesn't return duration, we'll calculate it from file metadata
     return {
       text: transcription.text,
       duration: 0, // Duration will be calculated from audio file metadata
     };
-  } catch (error) {
-    const err = error as Error;
-    throw new Error(`Failed to transcribe audio: ${err.message}`);
+  } catch (error: any) {
+    console.error(`[OpenAI] Transcription error:`, error);
+    
+    // Handle specific OpenAI API errors
+    if (error.code === 'invalid_api_key' || error.message?.includes('Incorrect API key')) {
+      throw new Error('API key non valida. Verificare la configurazione OPENAI_API_KEY');
+    }
+    
+    if (error.code === 'rate_limit_exceeded' || error.status === 429) {
+      throw new Error('Limite di utilizzo API superato. Riprovare tra qualche minuto');
+    }
+    
+    if (error.message?.includes('format')) {
+      throw new Error('Formato file audio non supportato. Utilizzare: webm, mp3, wav, m4a, mp4, mpeg, mpga, ogg, opus');
+    }
+    
+    if (error.message?.includes('size')) {
+      throw new Error('File audio troppo grande. Il limite massimo è 25MB');
+    }
+    
+    // Default error message with original error details
+    throw new Error(`Errore durante la trascrizione: ${error.message || 'Errore sconosciuto'}`);
   }
 }
 
@@ -66,6 +104,9 @@ export async function generateMeetingSummary(
   transcription: string,
   meetingTitle: string
 ): Promise<MeetingSummary> {
+  console.log(`[OpenAI] Starting summary generation for meeting: ${meetingTitle}`);
+  console.log(`[OpenAI] Transcription length: ${transcription.length} characters`);
+  
   try {
     const prompt = `Sei un assistente esperto nella redazione di memo aziendali. Analizza la seguente trascrizione di una riunione e crea un riassunto professionale in italiano.
 
@@ -86,6 +127,7 @@ Rispondi in formato JSON con questa struttura:
   "actionItems": ["Azione 1", "Azione 2", ...]
 }`;
 
+    console.log(`[OpenAI] Sending transcription to GPT-5 for summary generation...`);
     const response = await getOpenAIClient().chat.completions.create({
       model: "gpt-5",
       messages: [
@@ -102,6 +144,7 @@ Rispondi in formato JSON con questa struttura:
       max_completion_tokens: 8192,
     });
 
+    console.log(`[OpenAI] Summary generated successfully`);
     const result = JSON.parse(response.choices[0].message.content || "{}");
 
     // Ensure summary doesn't exceed 5000 characters
@@ -130,16 +173,33 @@ Rispondi in formato JSON con questa struttura:
     // Truncate if necessary
     if (completeSummary.length > 5000) {
       completeSummary = completeSummary.substring(0, 4997) + "...";
+      console.log(`[OpenAI] Summary truncated to 5000 characters`);
     }
 
+    console.log(`[OpenAI] Final summary length: ${completeSummary.length} characters`);
     return {
       summary: completeSummary,
       keyPoints,
       actionItems,
     };
-  } catch (error) {
-    const err = error as Error;
-    throw new Error(`Failed to generate summary: ${err.message}`);
+  } catch (error: any) {
+    console.error(`[OpenAI] Summary generation error:`, error);
+    
+    // Handle specific OpenAI API errors
+    if (error.code === 'invalid_api_key' || error.message?.includes('Incorrect API key')) {
+      throw new Error('API key non valida per generare il riassunto');
+    }
+    
+    if (error.code === 'rate_limit_exceeded' || error.status === 429) {
+      throw new Error('Limite API raggiunto. Riprovare più tardi');
+    }
+    
+    if (error.message?.includes('context_length_exceeded')) {
+      throw new Error('Trascrizione troppo lunga per il riassunto. Contattare amministratore');
+    }
+    
+    // Default error message
+    throw new Error(`Errore nella generazione del riassunto: ${error.message || 'Errore sconosciuto'}`);
   }
 }
 

@@ -139,6 +139,7 @@ export const recordings = pgTable("recordings", {
   transcription: text("transcription"), // Full transcription from OpenAI
   summary: text("summary"), // AI-generated summary (max 5000 chars)
   status: varchar("status", { length: 50 }).default("pending").notNull(), // pending, processing, completed, failed
+  errorMessage: text("error_message"), // Detailed error message if processing fails
   createdById: varchar("created_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   recordedAt: timestamp("recorded_at").defaultNow(),
   createdAt: timestamp("created_at").defaultNow(),

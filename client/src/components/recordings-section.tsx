@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileAudio, Trash2, Clock, User, Loader2 } from "lucide-react";
+import { FileAudio, Trash2, Clock, User, Loader2, RefreshCw, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import { useState } from "react";
@@ -28,6 +28,7 @@ interface RecordingsSectionProps {
 export function RecordingsSection({ isAdmin }: RecordingsSectionProps) {
   const [selectedRecording, setSelectedRecording] = useState<RecordingWithCreator | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
   
   const { toast } = useToast();
 
@@ -72,6 +73,31 @@ export function RecordingsSection({ isAdmin }: RecordingsSectionProps) {
       });
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleRetry = async (id: string) => {
+    setRetryingId(id);
+    try {
+      const response = await apiRequest("POST", `/api/recordings/${id}/retry`, undefined);
+
+      toast({
+        title: "Elaborazione riavviata",
+        description: "La registrazione verrà elaborata nuovamente",
+      });
+
+      // Refresh recordings list to show updated status
+      queryClient.invalidateQueries({ queryKey: ["/api/recordings"] });
+    } catch (error: any) {
+      console.error("Error retrying recording:", error);
+      const errorMessage = error.message || "Impossibile riavviare l'elaborazione";
+      toast({
+        title: "Errore",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setRetryingId(null);
     }
   };
 
@@ -180,30 +206,56 @@ export function RecordingsSection({ isAdmin }: RecordingsSectionProps) {
               )}
               
               {recording.status === "failed" && (
-                <p className="text-sm text-destructive mt-3">
-                  Errore durante l'elaborazione della registrazione
-                </p>
+                <div className="mt-3 space-y-2">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-destructive mt-0.5" />
+                    <p className="text-sm text-destructive">
+                      {recording.errorMessage || "Errore durante l'elaborazione della registrazione"}
+                    </p>
+                  </div>
+                </div>
               )}
             </CardContent>
             
-            {isAdmin && (
+            {(isAdmin || recording.status === "failed") && (
               <CardFooter className="flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(recording.id);
-                  }}
-                  disabled={deletingId === recording.id}
-                  data-testid={`button-delete-recording-${recording.id}`}
-                >
-                  {deletingId === recording.id ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="w-4 h-4" />
-                  )}
-                </Button>
+                {recording.status === "failed" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRetry(recording.id);
+                    }}
+                    disabled={retryingId === recording.id}
+                    data-testid={`button-retry-recording-${recording.id}`}
+                  >
+                    {retryingId === recording.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-4 h-4" />
+                    )}
+                    <span className="ml-1">Riprova</span>
+                  </Button>
+                )}
+                {isAdmin && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDelete(recording.id);
+                    }}
+                    disabled={deletingId === recording.id}
+                    data-testid={`button-delete-recording-${recording.id}`}
+                  >
+                    {deletingId === recording.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-4 h-4" />
+                    )}
+                  </Button>
+                )}
               </CardFooter>
             )}
           </Card>
