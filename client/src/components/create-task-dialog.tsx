@@ -274,44 +274,6 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
               )}
             />
 
-            <div className="space-y-2">
-              <FormLabel>Allegato PDF (opzionale)</FormLabel>
-              <ObjectUploader
-                buttonVariant="outline"
-                buttonClassName="w-full"
-                allowedFileTypes={[".pdf", "application/pdf"]}
-                maxFileSize={10485760}
-                onGetUploadParameters={async () => {
-                  const response = await apiRequest("POST", "/api/objects/upload", {});
-                  const data = await response.json();
-                  return {
-                    method: "PUT" as const,
-                    url: data.uploadURL,
-                  };
-                }}
-                onComplete={(result) => {
-                  if (result.success && result.successful && result.successful[0]) {
-                    const uploaded = result.successful[0];
-                    setPdfUrl(uploaded.uploadURL || "");
-                    setPdfFilename(uploaded.name || "");
-                    setPdfFileSize(uploaded.size || 0);
-                    toast({
-                      title: "PDF caricato",
-                      description: `File "${uploaded.name || 'documento'}" caricato con successo`,
-                    });
-                  }
-                }}
-                data-testid="button-upload-pdf"
-              >
-                <FileText className="h-4 w-4 mr-2" />
-                {pdfFilename ? `PDF allegato: ${pdfFilename}` : "Allega PDF"}
-              </ObjectUploader>
-              {pdfFilename && (
-                <p className="text-sm text-muted-foreground">
-                  File: {pdfFilename} ({(pdfFileSize / 1024).toFixed(1)} KB)
-                </p>
-              )}
-            </div>
 
             {!projectId && (
               <>

@@ -75,11 +75,6 @@ export const tasks = pgTable("tasks", {
   deadline: timestamp("deadline"),
   priority: varchar("priority", { length: 50 }),
   status: varchar("status", { length: 50 }).default("pending"),
-  pdfUrl: text("pdf_url"), // URL to uploaded PDF file in object storage (optional, nullable)
-  pdfFilename: varchar("pdf_filename", { length: 255 }), // Original filename (optional, nullable for backwards compatibility)
-  pdfFileSize: integer("pdf_file_size"), // File size in bytes (optional, nullable)
-  pdfUploadedById: varchar("pdf_uploaded_by_id").references(() => users.id, { onDelete: "set null" }), // Who uploaded (optional, nullable)
-  pdfUploadedAt: timestamp("pdf_uploaded_at"), // When uploaded (optional, nullable)
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [
