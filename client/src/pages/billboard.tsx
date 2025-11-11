@@ -56,22 +56,14 @@ type TaskWithRelations = {
   deadline: Date | null;
   completed: boolean;
   projectId: string;
-  ownerId: string;
-  approverId: string | null;
-  createdById: string;
+  assignedToId: string | null;
+  createdById: string; // Added for compatibility with EditTaskDialog
   project: {
     id: string;
     title: string;
     description: string | null;
   };
-  owner: {
-    id: string;
-    email: string;
-    firstName: string | null;
-    lastName: string | null;
-    profileImageUrl: string | null;
-  };
-  approver: {
+  assignedTo: {
     id: string;
     email: string;
     firstName: string | null;
@@ -254,8 +246,9 @@ export default function Billboard() {
     
     switch (groupBy) {
       case "assignee":
-        // Group by owner (required field, always present)
-        key = getUserName(task.owner.firstName || null, task.owner.lastName || null, task.owner.email);
+        key = task.assignedTo 
+          ? getUserName(task.assignedTo.firstName || null, task.assignedTo.lastName || null, task.assignedTo.email)
+          : "Non assegnato";
         break;
       case "status":
         key = task.completed ? "Completato" : "Da completare";
@@ -699,8 +692,6 @@ export default function Billboard() {
                   {tasks.map((task) => {
                     const deadlineStatus = getDeadlineStatus(task.deadline);
                     const assignees = task.assignees || [];
-                    const owner = task.owner;
-                    const approver = task.approver;
                     const creator = task.createdBy;
                     const canEdit = user?.isAdmin || user?.id === task.createdBy.id;
                     
@@ -719,32 +710,47 @@ export default function Billboard() {
                         <CardHeader className="space-y-4 md:space-y-6 p-4 md:p-8">
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex items-center gap-4 flex-1 min-w-0">
-                              {/* Mostra avatar dell'owner */}
-                              <Avatar className="h-12 w-12 border-2 border-white/10">
-                                <AvatarImage src={owner.profileImageUrl || undefined} />
-                                <AvatarFallback className="text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
-                                  {getInitials(owner.firstName, owner.lastName, owner.email)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div className="flex-1 min-w-0 space-y-1">
-                                <p className="text-base font-semibold truncate text-white/95" data-testid={`task-owner-${task.id}`}>
-                                  {getUserName(owner.firstName, owner.lastName, owner.email)}
+                              {/* Mostra avatar multipli degli assignees */}
+                              {assignees.length > 0 ? (
+                                <div className="flex items-center -space-x-2">
+                                  {assignees.slice(0, 3).map((assignee, index) => (
+                                    <Avatar
+                                      key={assignee.id}
+                                      className="h-12 w-12 border-2 border-[#1a1a1a]"
+                                      style={{ zIndex: 10 - index }}
+                                    >
+                                      <AvatarImage src={assignee.user.profileImageUrl || undefined} />
+                                      <AvatarFallback className="text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
+                                        {getInitials(assignee.user.firstName, assignee.user.lastName, assignee.user.email)}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                  ))}
+                                  {assignees.length > 3 && (
+                                    <div className="h-12 w-12 rounded-full bg-white/10 border-2 border-[#1a1a1a] flex items-center justify-center text-xs font-semibold text-white/70">
+                                      +{assignees.length - 3}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <Avatar className="h-12 w-12 border-2 border-white/10">
+                                  <AvatarImage src={creator.profileImageUrl || undefined} />
+                                  <AvatarFallback className="text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
+                                    {getInitials(creator.firstName, creator.lastName, creator.email)}
+                                  </AvatarFallback>
+                                </Avatar>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <p className="text-base font-semibold truncate text-white/95">
+                                  {assignees.length > 0
+                                    ? assignees.length === 1
+                                      ? getUserName(assignees[0].user.firstName, assignees[0].user.lastName, assignees[0].user.email)
+                                      : `${assignees.length} membri assegnati`
+                                    : getUserName(creator.firstName, creator.lastName, creator.email)
+                                  }
                                 </p>
-                                <p className="text-sm text-white/60 truncate">
-                                  Owner
+                                <p className="text-sm text-white/60 truncate mt-0.5">
+                                  {assignees.length > 0 ? "Assegnato" : "Autore"}
                                 </p>
-                                {approver && (
-                                  <p className="text-sm text-white/50 truncate flex items-center gap-1" data-testid={`task-approver-${task.id}`}>
-                                    <span className="text-white/40">Approver:</span>
-                                    {getUserName(approver.firstName, approver.lastName, approver.email)}
-                                  </p>
-                                )}
-                                {assignees.length > 0 && (
-                                  <p className="text-sm text-white/50 truncate flex items-center gap-1" data-testid={`task-assignees-count-${task.id}`}>
-                                    <span className="text-white/40">Co-owners:</span>
-                                    {assignees.length}
-                                  </p>
-                                )}
                               </div>
                             </div>
                             

@@ -56,9 +56,7 @@ const createTaskFormSchema = (hasProjectId: boolean) => insertTaskSchema.extend(
   projectSelection: hasProjectId ? z.string().optional() : z.string().min(1, "Il progetto è obbligatorio"),
   newProjectName: z.string().optional(),
   assigneeIds: z.array(z.string()).optional(),
-  ownerId: z.string().min(1, "Il proprietario è obbligatorio"),
-  approverId: z.string().optional(),
-}).omit({ completed: true, projectId: true }).refine(
+}).omit({ completed: true, projectId: true, assignedToId: true }).refine(
   (data) => {
     if (data.projectSelection === "__new__") {
       return !!data.newProjectName && data.newProjectName.trim().length > 0;
@@ -100,8 +98,6 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
       description: "",
       projectSelection: projectId || "",
       newProjectName: "",
-      ownerId: user?.id || "",
-      approverId: "",
       assigneeIds: [],
       deadline: "",
       status: "pending",
@@ -133,8 +129,6 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
         title: data.title,
         description: data.description,
         projectId: targetProjectId,
-        ownerId: data.ownerId,
-        approverId: data.approverId || null,
         assigneeIds: data.assigneeIds || [],
         // Append T00:00:00Z to ensure date is stored at midnight UTC
         // This prevents timezone-related date shifts (e.g., selecting Nov 15 shows Nov 14 in UTC-5)
@@ -159,8 +153,6 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
         description: "",
         projectSelection: projectId || "",
         newProjectName: "",
-        ownerId: user?.id || "",
-        approverId: "",
         assigneeIds: [],
         deadline: "",
         status: "pending",
@@ -392,62 +384,6 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
                         />
                       </PopoverContent>
                     </Popover>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="ownerId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Owner *</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || undefined}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-owner">
-                          <SelectValue placeholder="Seleziona owner" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {users?.map((user) => (
-                          <SelectItem key={user.id} value={user.id}>
-                            {user.firstName} {user.lastName}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="approverId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Approvatore</FormLabel>
-                    <Select 
-                      onValueChange={(value) => field.onChange(value === "none" ? "" : value)} 
-                      value={field.value || "none"}
-                    >
-                      <FormControl>
-                        <SelectTrigger data-testid="select-approver">
-                          <SelectValue placeholder="Seleziona approvatore" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="none">Nessuno</SelectItem>
-                        {users?.map((user) => (
-                          <SelectItem key={user.id} value={user.id}>
-                            {user.firstName} {user.lastName}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
