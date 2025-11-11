@@ -28,6 +28,25 @@ Key capabilities include:
 
 ## Recent Changes
 
+### November 11, 2025 - Public Landing Page /info
+- **New Public Route**: Created dedicated landing page at `/info` accessible without authentication
+- **Target Audience**: Showcases TeamUpp for Startup, PMI (piccole e medie imprese), and Scaleup companies
+- **Design Consistency**: Apple-inspired dark premium design matching existing app theme
+- **Comprehensive Sections**:
+  - Hero section with AI-focused messaging and dual CTAs
+  - Social proof metrics (40% time savings, 5-50+ team members, 100% transparency)
+  - 6 feature cards (Billboard, AI Meeting Intelligence, Analytics, Events, Workflow, Security)
+  - Benefits section highlighting scalability, AI integration, productivity, and collaboration
+  - Visual showcase with stock images demonstrating team collaboration
+  - Tech stack section featuring OpenAI, Google Calendar, PostgreSQL integrations
+  - Final CTA with external link to foolfarm.com/richiedi-informazioni
+  - Footer with Foolfarm branding
+- **SEO Optimization**: Complete meta tags (title, description, Open Graph) managed via useEffect
+- **Fully Responsive**: Tested and verified on mobile (375x667), tablet (768x1024), desktop (1920x1080)
+- **External CTAs**: Multiple call-to-action buttons linking to foolfarm.com/richiedi-informazioni
+- **Stock Images**: 7 professional stock images showcasing team collaboration and modern workspaces
+- **Component Standards**: All shadcn Button and Badge components follow strict sizing guidelines without custom overrides
+
 ### November 11, 2025 - Recording Progress Indicator
 - **ProcessingRecordingsIndicator Component**: Global persistent indicator showing recording processing status
 - **Smart Polling System**: Monitors /api/recordings every 5 seconds to track status changes
