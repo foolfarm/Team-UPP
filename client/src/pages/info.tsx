@@ -80,7 +80,7 @@ export default function InfoPage() {
         
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-32">
           <div className="text-center space-y-8">
-            <Badge variant="outline" className="mb-4 text-sm px-4 py-1.5">
+            <Badge variant="outline" className="mb-4">
               <Sparkles className="w-4 h-4 mr-2 inline" />
               Powered by Artificial Intelligence
             </Badge>
@@ -98,7 +98,6 @@ export default function InfoPage() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-8">
               <Button 
                 size="lg" 
-                className="text-lg px-8 py-6 min-h-[56px]"
                 asChild
                 data-testid="button-cta-hero"
               >
@@ -110,7 +109,6 @@ export default function InfoPage() {
               <Button 
                 size="lg" 
                 variant="outline"
-                className="text-lg px-8 py-6 min-h-[56px]"
                 onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
                 data-testid="button-discover"
               >
@@ -492,7 +490,6 @@ export default function InfoPage() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <Button 
                 size="lg" 
-                className="text-lg px-8 py-6 min-h-[56px]"
                 asChild
                 data-testid="button-cta-final"
               >
@@ -504,7 +501,6 @@ export default function InfoPage() {
               <Button 
                 size="lg" 
                 variant="outline"
-                className="text-lg px-8 py-6 min-h-[56px]"
                 asChild
                 data-testid="button-login-final"
               >
