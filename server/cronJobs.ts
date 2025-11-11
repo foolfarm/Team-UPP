@@ -1,13 +1,39 @@
 import cron from 'node-cron';
+import { sendDailyTaskNotifications } from './notifications';
 
 /**
  * Initialize cron jobs for automatic tasks
  * 
  * Current jobs:
+ * - Daily task notifications (09:00 daily)
+ *   Sends email reminders for overdue, today's, and upcoming tasks
  * - Nightly cost recalculation (23:59 daily)
  *   Verifies absences and ensures analytics are up-to-date
  */
 export function initializeCronJobs() {
+  // Daily task notifications - Run every day at 09:00 AM
+  cron.schedule('0 9 * * *', async () => {
+    try {
+      console.log('[CRON] Starting daily task notifications at', new Date().toISOString());
+      
+      const result = await sendDailyTaskNotifications();
+      
+      if (result.success) {
+        console.log(`[CRON] Task notifications sent successfully to ${result.sentCount} users`);
+      } else {
+        console.log(`[CRON] Task notifications completed with errors. Sent: ${result.sentCount}, Errors: ${result.errors.length}`);
+        if (result.errors.length > 0) {
+          console.error('[CRON] Notification errors:', result.errors);
+        }
+      }
+    } catch (error) {
+      console.error('[CRON] Fatal error in daily task notifications:', error);
+    }
+  }, {
+    scheduled: true,
+    timezone: "Europe/Rome"
+  });
+
   // Run every day at 23:59
   cron.schedule('59 23 * * *', async () => {
     try {
@@ -36,5 +62,6 @@ export function initializeCronJobs() {
   });
   
   console.log('[CRON] Cron jobs initialized successfully');
+  console.log('[CRON] - Daily task notifications: 09:00 daily (Europe/Rome)');
   console.log('[CRON] - Nightly cost recalculation: 23:59 daily (Europe/Rome)');
 }

@@ -1895,6 +1895,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // TASK NOTIFICATIONS
+  // POST send task notifications manually (admin only)
+  app.post('/api/admin/send-task-notifications', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      console.log(`[Manual Notification] Admin ${req.user.id} triggered manual task notifications`);
+      
+      // Import the notification service
+      const { sendDailyTaskNotifications } = await import('./notifications');
+      
+      // Send notifications
+      const result = await sendDailyTaskNotifications();
+      
+      if (result.success) {
+        console.log(`[Manual Notification] Successfully sent notifications to ${result.sentCount} users`);
+        res.json({
+          success: true,
+          message: `Notifiche inviate con successo a ${result.sentCount} utenti`,
+          sentCount: result.sentCount,
+        });
+      } else {
+        console.log(`[Manual Notification] Sent with errors. Count: ${result.sentCount}, Errors: ${result.errors.length}`);
+        res.status(207).json({
+          success: false,
+          message: `Notifiche inviate parzialmente. Inviate: ${result.sentCount}, Errori: ${result.errors.length}`,
+          sentCount: result.sentCount,
+          errors: result.errors,
+        });
+      }
+    } catch (error) {
+      console.error("[Manual Notification] Error sending task notifications:", error);
+      const err = error as Error;
+      res.status(500).json({
+        success: false,
+        message: "Errore durante l'invio delle notifiche. " + err.message,
+      });
+    }
+  });
+
   // ANNOUNCEMENTS (POST-IT STYLE NOTES)
   
   // GET all announcements (authenticated users)

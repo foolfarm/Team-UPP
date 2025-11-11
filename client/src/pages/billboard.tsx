@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut, CalendarPlus } from "lucide-react";
+import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut, CalendarPlus, Mail } from "lucide-react";
 import { format, isPast, isWithinInterval, addDays, startOfToday, isBefore } from "date-fns";
 import { it } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -181,6 +181,25 @@ export default function Billboard() {
       toast({
         title: "Errore",
         description: error.message || "Impossibile creare l'invito",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const sendNotificationsMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("POST", "/api/admin/send-task-notifications");
+    },
+    onSuccess: (data: any) => {
+      toast({
+        title: "Notifiche inviate",
+        description: data.message || `Email inviate con successo a ${data.sentCount} utenti`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Errore",
+        description: error.message || "Impossibile inviare le notifiche",
         variant: "destructive",
       });
     },
@@ -508,6 +527,21 @@ export default function Billboard() {
             {user?.isAdmin && (
               <>
                 <AdminEventsDialog />
+                <Button 
+                  variant="outline" 
+                  size="default" 
+                  className="h-10 md:h-12 px-4 md:px-6 rounded-lg md:rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-white/90 text-sm md:text-base" 
+                  data-testid="button-send-notifications"
+                  onClick={() => {
+                    if (confirm("Inviare le notifiche email di riepilogo attività a tutti gli utenti?")) {
+                      sendNotificationsMutation.mutate();
+                    }
+                  }}
+                  disabled={sendNotificationsMutation.isPending}
+                >
+                  <Mail className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
+                  <span className="hidden sm:inline">Test </span>Notifiche
+                </Button>
                 <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
                   <DialogTrigger asChild>
                     <Button variant="outline" size="default" className="h-10 md:h-12 px-4 md:px-6 rounded-lg md:rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-white/90 text-sm md:text-base" data-testid="button-admin-invites">
