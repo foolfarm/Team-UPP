@@ -13,9 +13,6 @@ import rateLimit from "express-rate-limit";
 import multer from "multer";
 // NOTE: processRecording is imported dynamically in the route handler to prevent crash if OPENAI_API_KEY is not set
 import fs from "fs/promises";
-// Referenced from blueprint:javascript_object_storage integration
-import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
-import { ObjectPermission } from "./objectAcl";
 
 
 // Rate limiting for login attempts
@@ -2334,55 +2331,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error exporting analytics:", error);
       res.status(500).json({ message: "Failed to export analytics data" });
-    }
-  });
-
-  // ===== Object Storage Routes (PDF Upload for Tasks) =====
-  // Referenced from blueprint:javascript_object_storage integration
-  
-  // Get presigned URL for PDF upload (authenticated users only)
-  app.post('/api/objects/upload', isAuthenticated, async (req: any, res) => {
-    try {
-      const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      res.json({ uploadURL });
-    } catch (error: any) {
-      console.error("Error getting upload URL:", error);
-      if (error.message.includes("PRIVATE_OBJECT_DIR not set")) {
-        return res.status(503).json({ 
-          error: "Object storage not configured. Please contact an administrator." 
-        });
-      }
-      res.status(500).json({ error: "Failed to get upload URL" });
-    }
-  });
-
-  // Serve PDFs with ACL check (authenticated users with project membership)
-  app.get('/objects/:objectPath(*)', isAuthenticated, async (req: any, res) => {
-    const userId = req.user.id;
-    const objectStorageService = new ObjectStorageService();
-    
-    try {
-      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
-      
-      // Check if user can access this object
-      const canAccess = await objectStorageService.canAccessObjectEntity({
-        objectFile,
-        userId,
-        requestedPermission: ObjectPermission.READ,
-      });
-      
-      if (!canAccess) {
-        return res.status(403).json({ error: "Access denied" });
-      }
-      
-      objectStorageService.downloadObject(objectFile, res);
-    } catch (error) {
-      console.error("Error accessing PDF:", error);
-      if (error instanceof ObjectNotFoundError) {
-        return res.status(404).json({ error: "File not found" });
-      }
-      return res.status(500).json({ error: "Internal server error" });
     }
   });
 

@@ -5,7 +5,6 @@ Foolfarm Project Planning is an internal billboard-style task tracking applicati
 
 Key capabilities include:
 - **Hierarchical Task Numbering**: Tasks have a project-based identifier (e.g., "Fasteer-task 1") and a global progressive number (e.g., "#001").
-- **Task Ownership Model**: Each task has a required Owner (ownerId), an optional Approver (approverId), and supports multiple Co-owners through the taskAssignees junction table. The Owner is responsible for task completion, the Approver validates the work, and Co-owners collaborate on execution.
 - **Project & Task Management**: Admins can create, edit, and delete projects, while regular users submit project opening requests for admin approval. Projects support multi-user assignment. All authenticated users can democratically edit project tasks.
 - **Democratic Events Management**: Dedicated events page where all authenticated users can create, edit, and delete events. Features event registration, Google Calendar integration, and participant tracking. Events display with recurrence support and visual indicators for past events.
 - **Completion Confirmation System**: Democratic completion workflow where any authenticated user can mark tasks and projects as completed, followed by admin-only confirmation via sidebar thumbs-up buttons. Sidebar sections "Task Completati" and "Progetti Completati" display completed items awaiting admin confirmation. Timestamps track both completion (`completedAt`) and admin confirmation (`confirmedCompletedAt`).
@@ -22,21 +21,6 @@ Key capabilities include:
 - **Absence Management System**: Users can manage their absences, which are excluded from analytics cost calculations.
 - **Access Control**: Invitation-only registration system.
 - **Design**: Premium dark Apple-inspired design with mobile responsiveness.
-
-## Recent Changes
-
-### November 10, 2025 - Task Ownership Model Implementation
-- **Schema Update**: Renamed `assignedToId` to `ownerId` (required field) and added `approverId` (optional field)
-- **Three-tier Ownership**: 
-  - Owner: Required, responsible for task completion
-  - Approver: Optional, validates completed work
-  - Co-owners: Multiple users via taskAssignees junction table
-- **UI Improvements**: 
-  - Task cards display Owner with avatar, Approver when present, and Co-owners count
-  - Improved task card layout with badges on separate line from title for better readability
-  - Robust null handling prevents stale rendering when approver is removed
-- **Forms**: CreateTaskDialog and EditTaskDialog updated with Owner (required) and Approvatore (optional) select fields
-- **Migration**: Successfully updated 3 existing tasks from assignedToId to ownerId
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
@@ -57,11 +41,7 @@ Preferred communication style: Simple, everyday language.
 - **AI Integration**: OpenAI integration with GPT-5 for meeting summaries and GPT-4o-mini for text rewriting. Features dynamic import to prevent startup crashes, per-user rate limiting, and comprehensive cost monitoring logs.
 
 ### Database Schema
-- **Core Tables**: `sessions`, `users` (with `accessCode` and `dailyRate`), `projects` (with `completed`, `completedAt`, `confirmedCompletedAt`), `projectMembers`, `tasks` (with `taskNumber`, `projectTaskNumber`, `ownerId`, `approverId`, `completed`, `completedAt`, `confirmedCompletedAt`), `taskAssignees`, `invitations`, `events`, `registrations`, `recordings`, `announcements`, `projectRequests`, and `absences`.
-- **Task Ownership Relations**: 
-  - `ownerId` (required, NOT NULL) → `users.id` with CASCADE on delete
-  - `approverId` (optional, nullable) → `users.id` with SET NULL on delete
-  - `taskAssignees` junction table for many-to-many co-owner relationships
+- **Core Tables**: `sessions`, `users` (with `accessCode` and `dailyRate`), `projects` (with `completed`, `completedAt`, `confirmedCompletedAt`), `projectMembers`, `tasks` (with `taskNumber`, `projectTaskNumber`, `completed`, `completedAt`, `confirmedCompletedAt`), `invitations`, `events`, `registrations`, `recordings`, `announcements`, `projectRequests`, and `absences`.
 - **Relationships**: Extensive use of foreign keys with cascade deletes for maintaining data integrity.
 - **Configuration**: PostgreSQL via Neon serverless driver, Drizzle Kit for migrations.
 

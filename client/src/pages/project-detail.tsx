@@ -378,7 +378,7 @@ export default function ProjectDetail() {
                                   {task.owner.firstName} {task.owner.lastName}
                                 </span>
                               </div>
-                              {task.approverId && task.approver && (
+                              {task.approver && (
                                 <Badge variant="outline" className="text-xs">
                                   Approver: {task.approver.firstName} {task.approver.lastName}
                                 </Badge>
@@ -465,7 +465,7 @@ export default function ProjectDetail() {
                                   {task.owner.firstName} {task.owner.lastName}
                                 </span>
                               </div>
-                              {task.approverId && task.approver && (
+                              {task.approver && (
                                 <Badge variant="outline" className="text-xs">
                                   Approver: {task.approver.firstName} {task.approver.lastName}
                                 </Badge>

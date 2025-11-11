@@ -733,7 +733,7 @@ export default function Billboard() {
                                 <p className="text-sm text-white/60 truncate">
                                   Owner
                                 </p>
-                                {task.approverId && approver && (
+                                {approver && (
                                   <p className="text-sm text-white/50 truncate flex items-center gap-1" data-testid={`task-approver-${task.id}`}>
                                     <span className="text-white/40">Approver:</span>
                                     {getUserName(approver.firstName, approver.lastName, approver.email)}
@@ -758,7 +758,7 @@ export default function Billboard() {
                           </div>
 
                           <div className="space-y-3">
-                            <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex items-center gap-3 flex-wrap">
                               <Badge 
                                 variant="outline" 
                                 className="text-xs px-2 py-1 bg-[#0a84ff]/10 border-[#0a84ff]/30 text-[#0a84ff] font-mono"
@@ -773,10 +773,10 @@ export default function Billboard() {
                               >
                                 #{String(task.taskNumber).padStart(3, '0')}
                               </Badge>
+                              <h3 className="font-semibold text-xl leading-snug line-clamp-2 text-white/95 flex-1" data-testid={`task-title-${task.id}`}>
+                                {task.title}
+                              </h3>
                             </div>
-                            <h3 className="font-semibold text-xl leading-snug text-white/95" data-testid={`task-title-${task.id}`}>
-                              {task.title}
-                            </h3>
                             <p className="text-base text-white/60 line-clamp-2 leading-relaxed">
                               {task.description || task.project.description || "Nessuna descrizione"}
                             </p>
