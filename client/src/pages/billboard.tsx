@@ -143,6 +143,7 @@ export default function Billboard() {
   const [showRequestProjectDialog, setShowRequestProjectDialog] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [taskToEdit, setTaskToEdit] = useState<TaskWithRelations | null>(null);
+  const [taskToDuplicate, setTaskToDuplicate] = useState<TaskWithRelations | null>(null);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -441,7 +442,25 @@ export default function Billboard() {
               <>
                 <CreateTaskDialog 
                   open={showCreateTaskDialog} 
-                  onOpenChange={setShowCreateTaskDialog}
+                  onOpenChange={(open) => {
+                    setShowCreateTaskDialog(open);
+                    if (!open) {
+                      setTaskToDuplicate(null); // Clear duplicate task when dialog closes
+                    }
+                  }}
+                  initialTask={taskToDuplicate ? {
+                    title: taskToDuplicate.title + " (copia)",
+                    description: taskToDuplicate.description,
+                    projectId: taskToDuplicate.projectId,
+                    ownerId: taskToDuplicate.ownerId,
+                    approverId: taskToDuplicate.approverId,
+                    assigneeIds: taskToDuplicate.assignees?.map(a => a.userId) || [],
+                    status: "pending", // Reset to pending for duplicated tasks
+                    priority: taskToDuplicate.priority,
+                    deadline: taskToDuplicate.deadline,
+                    // PDF metadata is not duplicated by default
+                  } : undefined}
+                  mode={taskToDuplicate ? "duplicate" : "create"}
                 />
                 <CreateProjectDialog 
                   open={showCreateProjectDialog} 
@@ -845,7 +864,7 @@ export default function Billboard() {
                             </Button>
                             
                             {canEdit && (
-                              <div className="flex items-center gap-3">
+                              <div className="flex items-center gap-3 flex-wrap">
                                 <Button
                                   variant="ghost"
                                   size="default"
@@ -855,6 +874,19 @@ export default function Billboard() {
                                 >
                                   <Pencil className="w-4 h-4 mr-2" />
                                   Modifica
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="default"
+                                  className="flex-1 h-12 rounded-xl text-base hover:bg-white/10"
+                                  onClick={() => {
+                                    setTaskToDuplicate(task);
+                                    setShowCreateTaskDialog(true);
+                                  }}
+                                  data-testid={`button-duplicate-task-${task.id}`}
+                                >
+                                  <Copy className="w-4 h-4 mr-2" />
+                                  Duplica
                                 </Button>
                                 <Button
                                   variant="ghost"
