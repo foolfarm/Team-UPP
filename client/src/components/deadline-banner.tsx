@@ -57,6 +57,7 @@ type DeadlineBannerProps = {
 export function DeadlineBanner({ userId }: DeadlineBannerProps) {
   const [isDismissed, setIsDismissed] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [showAllTasks, setShowAllTasks] = useState(false);
 
   const { data: tasks } = useQuery<TaskWithRelations[]>({
     queryKey: ["/api/tasks"],
@@ -198,7 +199,7 @@ export function DeadlineBanner({ userId }: DeadlineBannerProps) {
 
               {isExpanded && (
                 <div className="space-y-3 mt-4">
-                  {sortedTasks.slice(0, 5).map((task) => (
+                  {(showAllTasks ? sortedTasks : sortedTasks.slice(0, 5)).map((task) => (
                     <div
                       key={task.id}
                       className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg bg-white/5 border border-white/10"
@@ -226,10 +227,31 @@ export function DeadlineBanner({ userId }: DeadlineBannerProps) {
                       </Badge>
                     </div>
                   ))}
-                  {sortedTasks.length > 5 && (
-                    <p className="text-sm text-white/60 text-center">
-                      e altri {sortedTasks.length - 5} task...
-                    </p>
+                  {sortedTasks.length > 5 && !showAllTasks && (
+                    <div className="text-center pt-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowAllTasks(true)}
+                        data-testid="button-show-all-tasks"
+                        className="text-white/70 hover:text-white/95"
+                      >
+                        Mostra tutti i {sortedTasks.length} task
+                      </Button>
+                    </div>
+                  )}
+                  {showAllTasks && sortedTasks.length > 5 && (
+                    <div className="text-center pt-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowAllTasks(false)}
+                        data-testid="button-show-less-tasks"
+                        className="text-white/70 hover:text-white/95"
+                      >
+                        Mostra meno
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}
