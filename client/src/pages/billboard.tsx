@@ -32,7 +32,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import AdminEventsDialog from "@/components/admin-events-dialog";
-import EventsSection from "@/components/events-section";
 import { CreateTaskDialog } from "@/components/create-task-dialog";
 import { CreateProjectDialog } from "@/components/create-project-dialog";
 import { RequestProjectDialog } from "@/components/request-project-dialog";
@@ -718,8 +717,6 @@ export default function Billboard() {
             )}
           </div>
         </div>
-
-        <EventsSection />
         
         {isLoadingTasks ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
