@@ -36,6 +36,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  phoneNumber: varchar("phone_number", { length: 20 }), // Optional phone number in E.164 format
   isAdmin: boolean("is_admin").default(false).notNull(),
   status: varchar("status", { length: 20 }).default("active").notNull(), // active, pending, suspended
   dailyRate: numeric("daily_rate", { precision: 10, scale: 2 }).default("0").notNull(), // Daily rate in euros (€/day)
@@ -474,6 +475,7 @@ export const updateUserSchema = z.object({
   email: z.string().email().optional().nullable(),
   firstName: z.string().optional().nullable(),
   lastName: z.string().optional().nullable(),
+  phoneNumber: z.string().regex(/^\+[1-9]\d{1,14}$/, "Phone must be in E.164 format").optional().nullable(),
   status: z.enum(["active", "suspended", "pending"]).optional(),
   isAdmin: z.boolean().optional(),
   dailyRate: z.string().optional(), // Daily rate as string from database numeric type
