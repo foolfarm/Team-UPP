@@ -134,7 +134,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
       if (mode === "duplicate" && initialTask) {
         // When duplicating, reset with initialTask data
         form.reset({
-          title: initialTask.title || "",
+          title: initialTask.title ? `${initialTask.title} (copia)` : "",
           description: initialTask.description || "",
           projectSelection: projectId || initialTask.projectId || "",
           newProjectName: "",
@@ -143,7 +143,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
           assigneeIds: initialTask.assigneeIds || [],
           // Convert Date deadline to "yyyy-MM-dd" string format
           deadline: initialTask.deadline ? format(new Date(initialTask.deadline), "yyyy-MM-dd") : "",
-          status: initialTask.status || "pending",
+          status: "pending",  // Always set to pending when duplicating
           priority: initialTask.priority || "medium",
         });
         // Clear PDF state when duplicating
