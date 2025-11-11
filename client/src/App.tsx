@@ -16,6 +16,7 @@ import Login from "@/pages/login";
 import Register from "@/pages/register";
 import InvitePage from "@/pages/invite";
 import InvitationRequired from "@/pages/invitation-required";
+import InfoPage from "@/pages/info";
 import MyTasks from "@/pages/my-tasks";
 import Projects from "@/pages/projects";
 import ProjectDetail from "@/pages/project-detail";
@@ -67,6 +68,7 @@ function Router() {
     return (
       <Switch>
         <Route path="/" component={Landing} />
+        <Route path="/info" component={InfoPage} />
         <Route path="/login" component={Login} />
         <Route path="/register" component={Register} />
         <Route path="/invite/:token" component={InvitePage} />
