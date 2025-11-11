@@ -27,17 +27,20 @@ import EventsPage from "@/pages/events";
 import NotFound from "@/pages/not-found";
 
 function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
+  // Default open only on desktop (screens >= 768px)
+  const defaultOpen = typeof window !== 'undefined' && window.innerWidth >= 768;
+  
   return (
-    <SidebarProvider defaultOpen={false}>
+    <SidebarProvider defaultOpen={defaultOpen}>
       <div className="flex h-screen w-full">
         <AppSidebar />
         <div className="flex flex-col flex-1 min-w-0">
-          {/* Mobile header with sidebar trigger */}
-          <header className="md:hidden flex items-center p-3 sm:p-4 border-b border-border sticky top-0 bg-background z-50">
+          {/* Header with sidebar trigger */}
+          <header className="flex items-center p-3 sm:p-4 border-b border-border sticky top-0 bg-background z-50">
             <SidebarTrigger className="min-h-[44px] min-w-[44px] p-0 flex items-center justify-center" data-testid="button-sidebar-trigger">
               <Menu className="w-5 h-5" />
             </SidebarTrigger>
-            <h1 className="text-base sm:text-lg font-semibold ml-2">TeamUpp</h1>
+            <h1 className="text-base sm:text-lg md:text-xl font-semibold ml-2">TeamUpp</h1>
           </header>
           
           <main className="flex-1 overflow-auto">
