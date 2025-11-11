@@ -41,6 +41,7 @@ import { RecordingsSection } from "@/components/recordings-section";
 import { AnnouncementsPanel } from "@/components/announcements-panel";
 import { RegistrationsPanel } from "@/components/registrations-panel";
 import { TaskDeadlineAlert } from "@/components/task-deadline-alert";
+import { DeadlineBanner } from "@/components/deadline-banner";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
 import foolFarmLogo from "@assets/Logo FF Usa_1762589317784.png";
 import { generateTaskGoogleCalendarUrl } from "@/lib/googleCalendar";
@@ -718,6 +719,9 @@ export default function Billboard() {
             )}
           </div>
         </div>
+        
+        {/* Deadline Banner - Alert visibile per task in scadenza */}
+        <DeadlineBanner userId={user?.id || null} />
         
         {isLoadingTasks ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
