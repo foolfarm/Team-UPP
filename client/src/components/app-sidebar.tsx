@@ -458,6 +458,7 @@ export function AppSidebar() {
                   <ObjectUploader
                     maxNumberOfFiles={1}
                     maxFileSize={50 * 1024 * 1024} // 50MB
+                    autoProceed={true}
                     onGetUploadParameters={handleFileUpload}
                     onComplete={handleUploadComplete}
                     buttonVariant="outline"

@@ -14,6 +14,7 @@ interface ObjectUploaderProps {
   maxNumberOfFiles?: number;
   maxFileSize?: number;
   allowedFileTypes?: string[];
+  autoProceed?: boolean;
   onGetUploadParameters: () => Promise<{
     method: "PUT";
     url: string;
@@ -30,6 +31,7 @@ export function ObjectUploader({
   maxNumberOfFiles = 1,
   maxFileSize = 10485760, // 10MB default
   allowedFileTypes,
+  autoProceed = false,
   onGetUploadParameters,
   onComplete,
   buttonClassName,
@@ -44,7 +46,7 @@ export function ObjectUploader({
         maxFileSize,
         allowedFileTypes,
       },
-      autoProceed: false,
+      autoProceed,
     })
       .use(AwsS3, {
         shouldUseMultipart: false,
