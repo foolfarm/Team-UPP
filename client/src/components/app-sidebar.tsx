@@ -207,19 +207,19 @@ export function AppSidebar() {
       const filename = `repository-file-${timestamp}`;
       
       // Get upload URL from the server
-      const response = await apiRequest('/api/object-storage/upload-url', {
-        method: 'POST',
-        body: JSON.stringify({ filename }),
+      const response = await apiRequest('POST', '/api/object-storage/upload-url', { 
+        filename 
       });
+      const data = await response.json();
       
       // Store the permanent object URL for later use
-      if (response.objectUrl) {
-        setUploadedObjectUrl(response.objectUrl);
+      if (data.objectUrl) {
+        setUploadedObjectUrl(data.objectUrl);
       }
       
       return {
         method: 'PUT' as const,
-        url: response.uploadUrl,
+        url: data.uploadUrl,
       };
     } catch (error) {
       console.error('Failed to get upload URL:', error);
@@ -255,14 +255,11 @@ export function AppSidebar() {
       }
       
       // Create repository file record with the permanent URL
-      await apiRequest('/api/repository-files', {
-        method: 'POST',
-        body: JSON.stringify({
-          filename: file.name,
-          fileUrl: permanentUrl,  // Use the permanent object URL instead of uploadURL
-          fileSize: file.size,
-          contentType: file.type,
-        }),
+      await apiRequest('POST', '/api/repository-files', {
+        filename: file.name,
+        fileUrl: permanentUrl,  // Use the permanent object URL instead of uploadURL
+        fileSize: file.size,
+        contentType: file.type,
       });
 
       // Clear the stored object URL for next upload
