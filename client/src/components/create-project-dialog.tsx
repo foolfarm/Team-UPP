@@ -56,9 +56,10 @@ type ProjectFormData = z.infer<typeof projectFormSchema>;
 interface CreateProjectDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  requestId?: string; // Optional: pre-select a specific request
 }
 
-export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogProps) {
+export function CreateProjectDialog({ open, onOpenChange, requestId }: CreateProjectDialogProps) {
   const { toast } = useToast();
   const { user } = useAuth();
   const isAdmin = user?.isAdmin || false;
@@ -84,6 +85,16 @@ export function CreateProjectDialog({ open, onOpenChange }: CreateProjectDialogP
     queryKey: ["/api/project-requests"],
     enabled: isAdmin && open,
   });
+
+  // Auto-select request if requestId is provided
+  useEffect(() => {
+    if (requestId && pendingRequests.length > 0 && !selectedRequest) {
+      const request = pendingRequests.find(r => r.id === requestId);
+      if (request) {
+        setSelectedRequest(request);
+      }
+    }
+  }, [requestId, pendingRequests, selectedRequest]);
 
   // Pre-fill form when request is selected
   useEffect(() => {

@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -41,9 +42,10 @@ import type { User } from "@shared/schema";
 import { z } from "zod";
 import { format, parse } from "date-fns";
 import { it } from "date-fns/locale";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AiRewriteButton } from "@/components/ai-rewrite-button";
+import { ObjectUploader } from "@/components/ObjectUploader";
 
 interface CreateTaskDialogProps {
   projectId?: string;
@@ -56,7 +58,9 @@ const createTaskFormSchema = (hasProjectId: boolean) => insertTaskSchema.extend(
   projectSelection: hasProjectId ? z.string().optional() : z.string().min(1, "Il progetto è obbligatorio"),
   newProjectName: z.string().optional(),
   assigneeIds: z.array(z.string()).optional(),
-}).omit({ completed: true, projectId: true, assignedToId: true }).refine(
+  ownerId: z.string().min(1, "Il proprietario è obbligatorio"),
+  approverId: z.string().optional(),
+}).omit({ completed: true, projectId: true }).refine(
   (data) => {
     if (data.projectSelection === "__new__") {
       return !!data.newProjectName && data.newProjectName.trim().length > 0;
@@ -81,6 +85,11 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
   const { toast } = useToast();
   const { user } = useAuth();
 
+  // State for PDF upload
+  const [pdfUrl, setPdfUrl] = useState<string>("");
+  const [pdfFilename, setPdfFilename] = useState<string>("");
+  const [pdfFileSize, setPdfFileSize] = useState<number>(0);
+
   const { data: users } = useQuery<User[]>({
     queryKey: ["/api/users"],
     enabled: open,
@@ -98,6 +107,8 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
       description: "",
       projectSelection: projectId || "",
       newProjectName: "",
+      ownerId: user?.id || "",
+      approverId: "",
       assigneeIds: [],
       deadline: "",
       status: "pending",
@@ -129,12 +140,19 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
         title: data.title,
         description: data.description,
         projectId: targetProjectId,
+        ownerId: data.ownerId,
+        approverId: data.approverId || null,
         assigneeIds: data.assigneeIds || [],
         // Append T00:00:00Z to ensure date is stored at midnight UTC
         // This prevents timezone-related date shifts (e.g., selecting Nov 15 shows Nov 14 in UTC-5)
         deadline: data.deadline ? `${data.deadline}T00:00:00Z` : null,
         status: data.status,
         priority: data.priority,
+        pdfUrl: pdfUrl || null,
+        pdfFilename: pdfFilename || null,
+        pdfFileSize: pdfFileSize || null,
+        pdfUploadedById: pdfUrl ? user?.id : null,
+        pdfUploadedAt: pdfUrl ? new Date().toISOString() : null,
       };
       return await apiRequest("POST", "/api/tasks", payload);
     },
@@ -153,11 +171,17 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
         description: "",
         projectSelection: projectId || "",
         newProjectName: "",
+        ownerId: user?.id || "",
+        approverId: "",
         assigneeIds: [],
         deadline: "",
         status: "pending",
         priority: "medium",
       });
+      // Reset PDF state
+      setPdfUrl("");
+      setPdfFilename("");
+      setPdfFileSize(0);
       onOpenChange(false);
     },
     onError: (error: Error) => {
@@ -244,6 +268,34 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
                 </FormItem>
               )}
             />
+
+            <div className="space-y-2">
+              <FormLabel>Allegato PDF (opzionale)</FormLabel>
+              <ObjectUploader
+                buttonVariant="outline"
+                buttonClassName="w-full"
+                onComplete={(result) => {
+                  if (result.success) {
+                    setPdfUrl(result.url);
+                    setPdfFilename(result.file.name);
+                    setPdfFileSize(result.file.size);
+                    toast({
+                      title: "PDF caricato",
+                      description: `File "${result.file.name}" caricato con successo`,
+                    });
+                  }
+                }}
+                data-testid="button-upload-pdf"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                {pdfFilename ? `PDF allegato: ${pdfFilename}` : "Allega PDF"}
+              </ObjectUploader>
+              {pdfFilename && (
+                <p className="text-sm text-muted-foreground">
+                  File: {pdfFilename} ({(pdfFileSize / 1024).toFixed(1)} KB)
+                </p>
+              )}
+            </div>
 
             {!projectId && (
               <>
@@ -384,6 +436,62 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
                         />
                       </PopoverContent>
                     </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="ownerId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Owner *</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || undefined}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-owner">
+                          <SelectValue placeholder="Seleziona owner" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {users?.map((user) => (
+                          <SelectItem key={user.id} value={user.id}>
+                            {user.firstName} {user.lastName}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="approverId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Approvatore</FormLabel>
+                    <Select 
+                      onValueChange={(value) => field.onChange(value === "none" ? "" : value)} 
+                      value={field.value || "none"}
+                    >
+                      <FormControl>
+                        <SelectTrigger data-testid="select-approver">
+                          <SelectValue placeholder="Seleziona approvatore" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">Nessuno</SelectItem>
+                        {users?.map((user) => (
+                          <SelectItem key={user.id} value={user.id}>
+                            {user.firstName} {user.lastName}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

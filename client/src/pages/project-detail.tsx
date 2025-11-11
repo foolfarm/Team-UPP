@@ -30,7 +30,15 @@ import { CreateTaskDialog } from "@/components/create-task-dialog";
 import { EditProjectDialog } from "@/components/edit-project-dialog";
 
 type ProjectWithDetails = Project & {
-  tasks: (Task & { assignedTo: User | null })[];
+  tasks: (Task & { 
+    owner: User;
+    approver: User | null;
+    assignees?: Array<{
+      id: string;
+      userId: string;
+      user: User;
+    }>;
+  })[];
   createdBy: User;
 };
 
@@ -359,18 +367,21 @@ export default function ProjectDetail() {
                               <p className="text-sm text-muted-foreground mb-2">{task.description}</p>
                             )}
                             <div className="flex items-center gap-3 flex-wrap">
-                              {task.assignedTo && (
-                                <div className="flex items-center gap-2">
-                                  <Avatar className="w-6 h-6">
-                                    <AvatarImage src={task.assignedTo.profileImageUrl || undefined} />
-                                    <AvatarFallback className="text-xs">
-                                      {task.assignedTo.firstName?.[0]}{task.assignedTo.lastName?.[0]}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <span className="text-sm text-muted-foreground">
-                                    {task.assignedTo.firstName} {task.assignedTo.lastName}
-                                  </span>
-                                </div>
+                              <div className="flex items-center gap-2">
+                                <Avatar className="w-6 h-6">
+                                  <AvatarImage src={task.owner.profileImageUrl || undefined} />
+                                  <AvatarFallback className="text-xs">
+                                    {task.owner.firstName?.[0]}{task.owner.lastName?.[0]}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span className="text-sm text-muted-foreground">
+                                  {task.owner.firstName} {task.owner.lastName}
+                                </span>
+                              </div>
+                              {task.approverId && task.approver && (
+                                <Badge variant="outline" className="text-xs">
+                                  Approver: {task.approver.firstName} {task.approver.lastName}
+                                </Badge>
                               )}
                               {task.deadline && (
                                 <Badge variant="outline">
@@ -443,18 +454,21 @@ export default function ProjectDetail() {
                               </p>
                             )}
                             <div className="flex items-center gap-3 flex-wrap">
-                              {task.assignedTo && (
-                                <div className="flex items-center gap-2">
-                                  <Avatar className="w-6 h-6">
-                                    <AvatarImage src={task.assignedTo.profileImageUrl || undefined} />
-                                    <AvatarFallback className="text-xs">
-                                      {task.assignedTo.firstName?.[0]}{task.assignedTo.lastName?.[0]}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <span className="text-sm text-muted-foreground">
-                                    {task.assignedTo.firstName} {task.assignedTo.lastName}
-                                  </span>
-                                </div>
+                              <div className="flex items-center gap-2">
+                                <Avatar className="w-6 h-6">
+                                  <AvatarImage src={task.owner.profileImageUrl || undefined} />
+                                  <AvatarFallback className="text-xs">
+                                    {task.owner.firstName?.[0]}{task.owner.lastName?.[0]}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span className="text-sm text-muted-foreground">
+                                  {task.owner.firstName} {task.owner.lastName}
+                                </span>
+                              </div>
+                              {task.approverId && task.approver && (
+                                <Badge variant="outline" className="text-xs">
+                                  Approver: {task.approver.firstName} {task.approver.lastName}
+                                </Badge>
                               )}
                               {task.deadline && (
                                 <Badge variant="outline">

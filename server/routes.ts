@@ -13,6 +13,9 @@ import rateLimit from "express-rate-limit";
 import multer from "multer";
 // NOTE: processRecording is imported dynamically in the route handler to prevent crash if OPENAI_API_KEY is not set
 import fs from "fs/promises";
+// Referenced from blueprint:javascript_object_storage integration
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { ObjectPermission } from "./objectAcl";
 
 
 // Rate limiting for login attempts
@@ -662,7 +665,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         with: {
           tasks: {
             with: {
-              assignedTo: true,
+              owner: true,
+              approver: true,
             },
           },
           createdBy: true,
@@ -965,7 +969,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allTasks = await db.query.tasks.findMany({
         with: {
           project: true,
-          assignedTo: true,
+          owner: true,
+          approver: true,
           createdBy: true,
           assignees: {
             with: {
@@ -993,7 +998,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           task: {
             with: {
               project: true,
-              assignedTo: true,
+              owner: true,
+              approver: true,
               createdBy: true,
               assignees: {
                 with: {
@@ -1028,7 +1034,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ),
         with: {
           project: true,
-          assignedTo: true,
+          owner: true,
+          approver: true,
           createdBy: true,
           assignees: {
             with: {
@@ -1056,7 +1063,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ),
         with: {
           project: true,
-          assignedTo: true,
+          owner: true,
+          approver: true,
           createdBy: true,
           assignees: {
             with: {
@@ -1110,11 +1118,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertTaskSchema.parse(payload);
       const { assigneeIds, ...taskData } = validatedData;
       
-      // Set assignedToId to first assignee for backward compatibility
-      const finalTaskData: any = {
-        ...taskData,
-        assignedToId: assigneeIds.length > 0 ? assigneeIds[0] : null,
-      };
+      // ownerId and approverId are already in taskData from the validated schema
+      const finalTaskData: any = taskData;
 
       // Use transaction with retry to create task and assignees atomically
       // Retry logic to handle concurrent inserts with unique constraint on (projectId, projectTaskNumber)
@@ -1162,12 +1167,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         
-        // Return task with assignees populated
+        // Return task with owner, approver and assignees populated
         const taskWithAssignees = await tx.query.tasks.findFirst({
           where: eq(tasks.id, createdTask.id),
           with: {
             project: true,
-            assignedTo: true,
+            owner: true,
+            approver: true,
             createdBy: true,
             assignees: {
               with: {
@@ -1233,14 +1239,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Use transaction to update task and assignees atomically
       const task = await db.transaction(async (tx) => {
-        // Update assignedToId for backward compatibility if assigneeIds is provided
+        // ownerId and approverId are already in taskData from the validated schema
         let finalTaskData = taskData;
-        if (assigneeIds !== undefined) {
-          finalTaskData = {
-            ...taskData,
-            assignedToId: assigneeIds.length > 0 ? assigneeIds[0] : null,
-          };
-        }
 
         // Set completedAt when task is marked as completed
         if (finalTaskData.completed === true && !existingTask.completed) {
@@ -1294,12 +1294,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         
-        // Return task with assignees populated
+        // Return task with owner, approver and assignees populated
         const taskWithAssignees = await tx.query.tasks.findFirst({
           where: eq(tasks.id, id),
           with: {
             project: true,
-            assignedTo: true,
+            owner: true,
+            approver: true,
             createdBy: true,
             assignees: {
               with: {
@@ -2094,12 +2095,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           createdBy: true,
           tasks: {
             with: {
+              owner: true,
+              approver: true,
               assignees: {
                 with: {
                   user: true,
                 },
               },
-              assignedTo: true,
             },
           },
           members: {
@@ -2203,12 +2205,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           createdBy: true,
           tasks: {
             with: {
+              owner: true,
+              approver: true,
               assignees: {
                 with: {
                   user: true,
                 },
               },
-              assignedTo: true,
             },
           },
           members: {
@@ -2331,6 +2334,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error exporting analytics:", error);
       res.status(500).json({ message: "Failed to export analytics data" });
+    }
+  });
+
+  // ===== Object Storage Routes (PDF Upload for Tasks) =====
+  // Referenced from blueprint:javascript_object_storage integration
+  
+  // Get presigned URL for PDF upload (authenticated users only)
+  app.post('/api/objects/upload', isAuthenticated, async (req: any, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error: any) {
+      console.error("Error getting upload URL:", error);
+      if (error.message.includes("PRIVATE_OBJECT_DIR not set")) {
+        return res.status(503).json({ 
+          error: "Object storage not configured. Please contact an administrator." 
+        });
+      }
+      res.status(500).json({ error: "Failed to get upload URL" });
+    }
+  });
+
+  // Serve PDFs with ACL check (authenticated users with project membership)
+  app.get('/objects/:objectPath(*)', isAuthenticated, async (req: any, res) => {
+    const userId = req.user.id;
+    const objectStorageService = new ObjectStorageService();
+    
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      
+      // Check if user can access this object
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile,
+        userId,
+        requestedPermission: ObjectPermission.READ,
+      });
+      
+      if (!canAccess) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error accessing PDF:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.status(404).json({ error: "File not found" });
+      }
+      return res.status(500).json({ error: "Internal server error" });
     }
   });
 
