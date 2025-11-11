@@ -28,6 +28,20 @@ Key capabilities include:
 
 ## Recent Changes
 
+### November 11, 2025 - Recording Progress Indicator
+- **ProcessingRecordingsIndicator Component**: Global persistent indicator showing recording processing status
+- **Smart Polling System**: Monitors /api/recordings every 5 seconds to track status changes
+- **Status Transition Detection**: Compares previous and current recording states to trigger appropriate notifications
+- **Dual Notifications**: 
+  - Success toast when recording completes (processing → completed)
+  - Error toast with detailed message when recording fails (processing → failed)
+- **Non-Blocking Experience**: Users can navigate freely while recordings are processed in background
+- **Visual Feedback**: 
+  - Animated spinner and progress bar during processing
+  - Recording title and status message
+  - Clear indication that processing continues in background
+- **Global Persistence**: Indicator appears below header on all authenticated pages
+
 ### November 11, 2025 - Enhanced Deadline Alert System
 - **Updated TaskDeadlineAlert**: Migrated to new ownership model (ownerId, approverId, taskAssignees) from deprecated assignedToId
 - **New DeadlineBanner Component**: Visible alert banner on billboard page showing tasks due within 7 days
