@@ -179,53 +179,22 @@ export default function EventsSection() {
                     Aggiungi a Google Calendar
                   </Button>
                   
-                  {event.registrations && event.registrations.length > 0 ? (
-                    <div className="space-y-2" data-testid={`event-participants-${event.id}`}>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-sm font-medium">
-                          <Users className="w-4 h-4" />
-                          <span>Partecipanti ({event.registrations.length})</span>
-                        </div>
-                      </div>
-                      <div className="space-y-1 max-h-32 overflow-y-auto">
-                        {event.registrations.map((registration) => (
-                          <div
-                            key={registration.id}
-                            className="text-sm text-muted-foreground py-1 px-2 bg-muted/50 rounded"
-                            data-testid={`participant-${registration.id}`}
-                          >
-                            {registration.firstName} {registration.lastName}
-                            <span className="text-xs ml-2">({registration.role})</span>
-                          </div>
-                        ))}
-                      </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full"
-                        onClick={() => {
-                          setSelectedEvent(event);
-                          setShowRegistrationDialog(true);
-                        }}
-                        data-testid={`button-add-registration-${event.id}`}
-                      >
-                        <UserPlus className="w-4 h-4 mr-2" />
-                        Aggiungi Registrazione
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      className="w-full"
-                      onClick={() => {
-                        setSelectedEvent(event);
-                        setShowRegistrationDialog(true);
-                      }}
-                      data-testid={`button-register-event-${event.id}`}
-                    >
-                      <UserPlus className="w-4 h-4 mr-2" />
-                      Registrati
-                    </Button>
-                  )}
+                  <Button
+                    className="w-full"
+                    onClick={() => {
+                      setSelectedEvent(event);
+                      setShowRegistrationDialog(true);
+                    }}
+                    data-testid={`button-register-event-${event.id}`}
+                  >
+                    <UserPlus className="w-4 h-4 mr-2" />
+                    Registrati all'evento
+                    {event.registrations && event.registrations.length > 0 && (
+                      <Badge variant="secondary" className="ml-2">
+                        {event.registrations.length}
+                      </Badge>
+                    )}
+                  </Button>
                 </div>
               </CardContent>
             </Card>
