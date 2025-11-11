@@ -316,9 +316,11 @@ function generateEmailTemplate(summary: UserTaskSummary): string {
   const hasOverdue = summary.overdueTasks.length > 0;
   const hasToday = summary.todayTasks.length > 0;
   const hasUpcoming = summary.upcomingTasks.length > 0;
+  const hasEvents = summary.todayEvents.length > 0;
+  const hasProjects = summary.userProjects.length > 0;
   
-  if (!hasOverdue && !hasToday && !hasUpcoming) {
-    // No tasks to report
+  if (!hasOverdue && !hasToday && !hasUpcoming && !hasEvents && !hasProjects) {
+    // Nothing to report
     return '';
   }
 
@@ -355,11 +357,47 @@ function generateEmailTemplate(summary: UserTaskSummary): string {
     `;
   };
 
-  let tasksHtml = '';
+  let contentHtml = '';
+
+  // Events section - at the top as they are time-sensitive
+  if (hasEvents) {
+    const formatEventRow = (event: EventWithDetails): string => {
+      const formattedTime = format(event.eventDate, 'HH:mm', { locale: it });
+      const location = event.location ? `📍 ${event.location}` : '';
+      
+      return `
+        <tr>
+          <td style="padding: 12px 15px; background-color: #fef3c7; border-bottom: 1px solid #e0e0e0;">
+            <div style="margin-bottom: 5px;">
+              <strong style="color: #000; font-size: 14px;">${event.title}</strong>
+            </div>
+            ${event.description ? `<div style="color: #555; font-size: 13px; margin-bottom: 3px;">${event.description}</div>` : ''}
+            <div style="color: #666; font-size: 12px;">
+              ${location}
+            </div>
+          </td>
+          <td style="padding: 12px 15px; background-color: #fef3c7; border-bottom: 1px solid #e0e0e0; text-align: right; white-space: nowrap;">
+            <span style="color: #333; font-size: 13px; font-weight: 600;">🕐 ${formattedTime}</span>
+          </td>
+        </tr>
+      `;
+    };
+    
+    contentHtml += `
+      <div style="margin-bottom: 30px;">
+        <h3 style="color: #f59e0b; font-size: 18px; margin-bottom: 15px; padding-left: 10px; border-left: 4px solid #f59e0b;">
+          🎯 Eventi di Oggi (${summary.todayEvents.length})
+        </h3>
+        <table style="width: 100%; border-collapse: collapse;">
+          ${summary.todayEvents.map(event => formatEventRow(event)).join('')}
+        </table>
+      </div>
+    `;
+  }
 
   // Overdue tasks section
   if (hasOverdue) {
-    tasksHtml += `
+    contentHtml += `
       <div style="margin-bottom: 30px;">
         <h3 style="color: #dc2626; font-size: 18px; margin-bottom: 15px; padding-left: 10px; border-left: 4px solid #dc2626;">
           ⚠️ Attività Scadute (${summary.overdueTasks.length})
@@ -373,7 +411,7 @@ function generateEmailTemplate(summary: UserTaskSummary): string {
 
   // Today's tasks section
   if (hasToday) {
-    tasksHtml += `
+    contentHtml += `
       <div style="margin-bottom: 30px;">
         <h3 style="color: #2563eb; font-size: 18px; margin-bottom: 15px; padding-left: 10px; border-left: 4px solid #2563eb;">
           📅 Attività di Oggi (${summary.todayTasks.length})
@@ -387,13 +425,47 @@ function generateEmailTemplate(summary: UserTaskSummary): string {
 
   // Upcoming tasks section
   if (hasUpcoming) {
-    tasksHtml += `
+    contentHtml += `
       <div style="margin-bottom: 30px;">
         <h3 style="color: #6b7280; font-size: 18px; margin-bottom: 15px; padding-left: 10px; border-left: 4px solid #6b7280;">
           📆 Prossimi 3 Giorni (${summary.upcomingTasks.length})
         </h3>
         <table style="width: 100%; border-collapse: collapse;">
           ${summary.upcomingTasks.map(task => formatTaskRow(task, '#f9fafb')).join('')}
+        </table>
+      </div>
+    `;
+  }
+
+  // Projects section
+  if (hasProjects) {
+    const formatProjectRow = (project: ProjectWithDetails): string => {
+      const deadlineText = project.deadline 
+        ? `Scadenza: ${format(project.deadline, 'dd MMM yyyy', { locale: it })}`
+        : 'Nessuna scadenza';
+      
+      return `
+        <tr>
+          <td style="padding: 12px 15px; background-color: #f0fdf4; border-bottom: 1px solid #e0e0e0;">
+            <div style="margin-bottom: 5px;">
+              <strong style="color: #000; font-size: 14px;">${project.title}</strong>
+            </div>
+            ${project.description ? `<div style="color: #555; font-size: 13px; margin-bottom: 3px;">${project.description}</div>` : ''}
+            <div style="color: #666; font-size: 12px;">
+              ${deadlineText}
+            </div>
+          </td>
+        </tr>
+      `;
+    };
+    
+    contentHtml += `
+      <div style="margin-bottom: 30px;">
+        <h3 style="color: #10b981; font-size: 18px; margin-bottom: 15px; padding-left: 10px; border-left: 4px solid #10b981;">
+          📂 I Tuoi Progetti Attivi (${summary.userProjects.length})
+        </h3>
+        <table style="width: 100%; border-collapse: collapse;">
+          ${summary.userProjects.map(project => formatProjectRow(project)).join('')}
         </table>
       </div>
     `;
@@ -426,10 +498,10 @@ function generateEmailTemplate(summary: UserTaskSummary): string {
           </h2>
           
           <p style="color: #555; font-size: 14px; line-height: 1.6; margin-bottom: 30px;">
-            Ecco il riepilogo delle tue attività per oggi, ${format(new Date(), 'EEEE d MMMM yyyy', { locale: it })}.
+            Ecco il riepilogo completo per oggi, ${format(new Date(), 'EEEE d MMMM yyyy', { locale: it })}.
           </p>
 
-          ${tasksHtml}
+          ${contentHtml}
 
           <!-- Call to Action -->
           <div style="text-align: center; margin-top: 40px; padding-top: 30px; border-top: 1px solid #e0e0e0;">
