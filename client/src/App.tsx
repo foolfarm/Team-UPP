@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Footer } from "@/components/footer";
+import { ProcessingRecordingsIndicator } from "@/components/processing-recordings-indicator";
 import { useAuth } from "@/hooks/useAuth";
 import { Menu } from "lucide-react";
 import Landing from "@/pages/landing";
@@ -42,6 +43,8 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
             </SidebarTrigger>
             <h1 className="text-base sm:text-lg md:text-xl font-semibold ml-2">TeamUpp</h1>
           </header>
+          
+          <ProcessingRecordingsIndicator />
           
           <main className="flex-1 overflow-auto">
             {children}
