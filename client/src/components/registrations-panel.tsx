@@ -5,6 +5,7 @@ import { UserPlus, Calendar, MapPin, Users } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { RecordingButton } from "./recording-button";
 
 type Registration = {
   id: string;
@@ -51,11 +52,7 @@ export function RegistrationsPanel() {
           <Users className="w-6 h-6 text-primary" />
           Registrazioni Riunioni
         </h2>
-        {totalRegistrations > 0 && (
-          <Badge variant="secondary">
-            {totalRegistrations} {totalRegistrations === 1 ? 'partecipante' : 'partecipanti'}
-          </Badge>
-        )}
+        <RecordingButton />
       </div>
 
       {isLoading ? (

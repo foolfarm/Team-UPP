@@ -955,17 +955,6 @@ export default function Billboard() {
           </div>
         )}
 
-        {/* Recordings Section - Moved below tasks */}
-        <section className="mb-12 mt-12">
-          <div className="flex items-center justify-between mb-8">
-            <h2 className="text-2xl font-semibold flex items-center gap-3">
-              <Calendar className="w-6 h-6 text-primary" />
-              Registrazioni Riunioni
-            </h2>
-            <RecordingButton />
-          </div>
-          <RecordingsSection isAdmin={user?.isAdmin || false} />
-        </section>
         </main>
 
         {/* Right Column - Announcements and Registrations */}
