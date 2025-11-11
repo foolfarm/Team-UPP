@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,54 @@ import teamImage2 from "@assets/stock_images/business_meeting_sma_70548e6d.jpg";
 import workspaceImage from "@assets/stock_images/modern_tech_startup__2fa11055.jpg";
 
 export default function InfoPage() {
+  useEffect(() => {
+    document.title = "TeamUpp - Piattaforma di Collaborazione Team con AI per Startup e PMI | Foolfarm";
+    
+    const metaDescription = document.querySelector('meta[name="description"]');
+    if (metaDescription) {
+      metaDescription.setAttribute('content', 'TeamUpp: la soluzione completa per la gestione progetti e collaborazione team per Startup, PMI e Scaleup. Task tracking visivo, AI meeting intelligence, analytics avanzata. By Foolfarm.');
+    } else {
+      const meta = document.createElement('meta');
+      meta.name = 'description';
+      meta.content = 'TeamUpp: la soluzione completa per la gestione progetti e collaborazione team per Startup, PMI e Scaleup. Task tracking visivo, AI meeting intelligence, analytics avanzata. By Foolfarm.';
+      document.head.appendChild(meta);
+    }
+
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) {
+      ogTitle.setAttribute('content', 'TeamUpp - Piattaforma di Collaborazione Team con AI');
+    } else {
+      const meta = document.createElement('meta');
+      meta.setAttribute('property', 'og:title');
+      meta.content = 'TeamUpp - Piattaforma di Collaborazione Team con AI';
+      document.head.appendChild(meta);
+    }
+
+    const ogDescription = document.querySelector('meta[property="og:description"]');
+    if (ogDescription) {
+      ogDescription.setAttribute('content', 'Gestisci il tuo team con l\'intelligenza artificiale. Ideale per Startup, PMI e Scaleup.');
+    } else {
+      const meta = document.createElement('meta');
+      meta.setAttribute('property', 'og:description');
+      meta.content = 'Gestisci il tuo team con l\'intelligenza artificiale. Ideale per Startup, PMI e Scaleup.';
+      document.head.appendChild(meta);
+    }
+
+    const ogType = document.querySelector('meta[property="og:type"]');
+    if (ogType) {
+      ogType.setAttribute('content', 'website');
+    } else {
+      const meta = document.createElement('meta');
+      meta.setAttribute('property', 'og:type');
+      meta.content = 'website';
+      document.head.appendChild(meta);
+    }
+
+    return () => {
+      document.title = 'TeamUpp';
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-background">
       {/* Hero Section */}
