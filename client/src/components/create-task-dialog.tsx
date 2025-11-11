@@ -53,14 +53,19 @@ interface CreateTaskDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const createTaskFormSchema = (hasProjectId: boolean) => insertTaskSchema.extend({
+// Create a clean UI schema without PDF fields (managed separately via React state)
+const createTaskFormSchema = (hasProjectId: boolean) => z.object({
+  title: z.string().min(1, "Il titolo è obbligatorio"),
+  description: z.string().optional(),
+  ownerId: z.string().min(1, "Il proprietario è obbligatorio"),
+  approverId: z.string().optional(),
+  assigneeIds: z.array(z.string()).optional(),
+  status: z.string().optional(),
+  priority: z.string().optional(),
   deadline: z.string().optional(),
   projectSelection: hasProjectId ? z.string().optional() : z.string().min(1, "Il progetto è obbligatorio"),
   newProjectName: z.string().optional(),
-  assigneeIds: z.array(z.string()).optional(),
-  ownerId: z.string().min(1, "Il proprietario è obbligatorio"),
-  approverId: z.string().optional(),
-}).omit({ completed: true, projectId: true }).refine(
+}).refine(
   (data) => {
     if (data.projectSelection === "__new__") {
       return !!data.newProjectName && data.newProjectName.trim().length > 0;
@@ -274,14 +279,25 @@ export function CreateTaskDialog({ projectId, open, onOpenChange }: CreateTaskDi
               <ObjectUploader
                 buttonVariant="outline"
                 buttonClassName="w-full"
+                allowedFileTypes={[".pdf", "application/pdf"]}
+                maxFileSize={10485760}
+                onGetUploadParameters={async () => {
+                  const response = await apiRequest("POST", "/api/objects/upload", {});
+                  const data = await response.json();
+                  return {
+                    method: "PUT" as const,
+                    url: data.uploadURL,
+                  };
+                }}
                 onComplete={(result) => {
-                  if (result.success) {
-                    setPdfUrl(result.url);
-                    setPdfFilename(result.file.name);
-                    setPdfFileSize(result.file.size);
+                  if (result.success && result.successful && result.successful[0]) {
+                    const uploaded = result.successful[0];
+                    setPdfUrl(uploaded.uploadURL || "");
+                    setPdfFilename(uploaded.name || "");
+                    setPdfFileSize(uploaded.size || 0);
                     toast({
                       title: "PDF caricato",
-                      description: `File "${result.file.name}" caricato con successo`,
+                      description: `File "${uploaded.name || 'documento'}" caricato con successo`,
                     });
                   }
                 }}
