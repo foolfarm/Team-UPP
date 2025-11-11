@@ -1723,6 +1723,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // GET upcoming event registrations (for sidebar)
+  app.get('/api/registrations/upcoming', isAuthenticated, async (req, res) => {
+    try {
+      const now = new Date();
+      
+      // Get all upcoming events with their registrations
+      const upcomingEvents = await db.query.events.findMany({
+        where: gte(events.eventDate, now),
+        with: {
+          registrations: true,
+        },
+        orderBy: (events, { asc }) => [asc(events.eventDate)],
+      });
+      
+      // Flatten registrations with event details
+      const upcomingRegistrations = upcomingEvents.flatMap(event => 
+        event.registrations.map(reg => ({
+          ...reg,
+          event: {
+            id: event.id,
+            title: event.title,
+            eventDate: event.eventDate,
+            location: event.location,
+          }
+        }))
+      );
+      
+      // Sort by registration date (most recent first)
+      upcomingRegistrations.sort((a, b) => {
+        const dateA = a.registeredAt ? new Date(a.registeredAt).getTime() : 0;
+        const dateB = b.registeredAt ? new Date(b.registeredAt).getTime() : 0;
+        return dateB - dateA;
+      });
+      
+      res.json(upcomingRegistrations);
+    } catch (error) {
+      console.error("Error fetching upcoming registrations:", error);
+      res.status(500).json({ message: "Failed to fetch upcoming registrations" });
+    }
+  });
+
   // Recordings endpoints
   // GET all recordings (authenticated users)
   app.get('/api/recordings', isAuthenticated, async (req, res) => {
