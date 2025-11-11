@@ -361,44 +361,44 @@ export default function Billboard() {
       {user && allTasks && (
         <div className="border-b border-white/[0.06] bg-gradient-to-b from-[#0a0a0a] to-[#080808]">
           <div className="mx-auto max-w-[1600px] px-12 py-8">
-            <div className="grid grid-cols-4 gap-6">
-              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-3xl p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm font-medium text-white/50 uppercase tracking-wider mb-2">Totale Task</p>
-                    <p className="text-5xl font-bold text-white/95">{allTasks.length}</p>
+                    <p className="text-xs sm:text-sm font-medium text-white/50 uppercase tracking-wider mb-1 sm:mb-2">Totale Task</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white/95">{allTasks.length}</p>
                   </div>
-                  <CheckCircle2 className="w-10 h-10 text-[#0a84ff]/40" />
+                  <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-[#0a84ff]/40" />
                 </div>
               </div>
               
-              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-3xl p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm font-medium text-white/50 uppercase tracking-wider mb-2">Completati</p>
-                    <p className="text-5xl font-bold text-[#32d74b]">{allTasks.filter(t => t.completed).length}</p>
+                    <p className="text-xs sm:text-sm font-medium text-white/50 uppercase tracking-wider mb-1 sm:mb-2">Completati</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#32d74b]">{allTasks.filter(t => t.completed).length}</p>
                   </div>
-                  <CheckCircle2 className="w-10 h-10 text-[#32d74b]/40" />
+                  <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-[#32d74b]/40" />
                 </div>
               </div>
               
-              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-3xl p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm font-medium text-white/50 uppercase tracking-wider mb-2">In Corso</p>
-                    <p className="text-5xl font-bold text-[#ffd60a]">{allTasks.filter(t => !t.completed).length}</p>
+                    <p className="text-xs sm:text-sm font-medium text-white/50 uppercase tracking-wider mb-1 sm:mb-2">In Corso</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#ffd60a]">{allTasks.filter(t => !t.completed).length}</p>
                   </div>
-                  <Clock className="w-10 h-10 text-[#ffd60a]/40" />
+                  <Clock className="w-8 h-8 sm:w-10 sm:h-10 text-[#ffd60a]/40" />
                 </div>
               </div>
               
-              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-3xl p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm font-medium text-white/50 uppercase tracking-wider mb-2">Progetti</p>
-                    <p className="text-5xl font-bold text-white/95">{new Set(allTasks.map(t => t.projectId)).size}</p>
+                    <p className="text-xs sm:text-sm font-medium text-white/50 uppercase tracking-wider mb-1 sm:mb-2">Progetti</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white/95">{new Set(allTasks.map(t => t.projectId)).size}</p>
                   </div>
-                  <Calendar className="w-10 h-10 text-[#0a84ff]/40" />
+                  <Calendar className="w-8 h-8 sm:w-10 sm:h-10 text-[#0a84ff]/40" />
                 </div>
               </div>
             </div>
@@ -732,24 +732,24 @@ export default function Billboard() {
                     return (
                       <Card 
                         key={task.id} 
-                        className="group relative overflow-hidden rounded-3xl border-white/[0.08] bg-[#1a1a1a] hover-elevate transition-all duration-300 shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
+                        className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border-white/[0.08] bg-[#1a1a1a] hover-elevate transition-all duration-300 shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
                         data-testid={`task-card-${task.id}`}
                       >
-                        <CardHeader className="space-y-4 md:space-y-6 p-4 md:p-8">
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex items-center gap-4 flex-1 min-w-0">
+                        <CardHeader className="space-y-3 sm:space-y-4 md:space-y-6 p-4 sm:p-6 md:p-8">
+                          <div className="flex items-start justify-between gap-3 sm:gap-4">
+                            <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
                               {/* Mostra avatar dell'owner */}
-                              <Avatar className="h-12 w-12 border-2 border-white/10">
+                              <Avatar className="h-10 w-10 sm:h-12 sm:w-12 border-2 border-white/10 flex-shrink-0">
                                 <AvatarImage src={owner.profileImageUrl || undefined} />
-                                <AvatarFallback className="text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
+                                <AvatarFallback className="text-xs sm:text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
                                   {getInitials(owner.firstName, owner.lastName, owner.email)}
                                 </AvatarFallback>
                               </Avatar>
                               <div className="flex-1 min-w-0 space-y-1">
-                                <p className="text-base font-semibold truncate text-white/95" data-testid={`task-owner-${task.id}`}>
+                                <p className="text-sm sm:text-base font-semibold truncate text-white/95" data-testid={`task-owner-${task.id}`}>
                                   {getUserName(owner.firstName, owner.lastName, owner.email)}
                                 </p>
-                                <p className="text-sm text-white/60 truncate">
+                                <p className="text-xs sm:text-sm text-white/60 truncate">
                                   Owner
                                 </p>
                                 {task.approverId && approver && (
@@ -793,16 +793,16 @@ export default function Billboard() {
                                 #{String(task.taskNumber).padStart(3, '0')}
                               </Badge>
                             </div>
-                            <h3 className="font-semibold text-xl leading-snug text-white/95" data-testid={`task-title-${task.id}`}>
+                            <h3 className="font-semibold text-lg sm:text-xl leading-snug text-white/95" data-testid={`task-title-${task.id}`}>
                               {task.title}
                             </h3>
-                            <p className="text-base text-white/60 line-clamp-2 leading-relaxed">
+                            <p className="text-sm sm:text-base text-white/60 line-clamp-2 leading-relaxed">
                               {task.description || task.project.description || "Nessuna descrizione"}
                             </p>
                           </div>
                         </CardHeader>
 
-                        <CardContent className="space-y-3 md:space-y-4 p-4 md:p-8 pt-0">
+                        <CardContent className="space-y-3 md:space-y-4 p-4 sm:p-6 md:p-8 pt-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="text-sm px-3 py-1 bg-white/5 border-white/10">
                               {task.project.title}
@@ -843,11 +843,11 @@ export default function Billboard() {
                             </p>
                           </div>
 
-                          <div className="flex flex-col gap-3 pt-6 border-t border-white/[0.08]">
+                          <div className="flex flex-col gap-2 sm:gap-3 pt-4 sm:pt-6 border-t border-white/[0.08]">
                             <Button
                               variant="outline"
                               size="default"
-                              className="w-full h-12 rounded-xl text-base bg-[#0a84ff]/10 border-[#0a84ff]/30 text-[#0a84ff] hover:bg-[#0a84ff]/20 hover:text-[#0a84ff]"
+                              className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base bg-[#0a84ff]/10 border-[#0a84ff]/30 text-[#0a84ff] hover:bg-[#0a84ff]/20 hover:text-[#0a84ff]"
                               onClick={() => {
                                 const url = generateTaskGoogleCalendarUrl({
                                   title: task.title,
@@ -860,15 +860,15 @@ export default function Billboard() {
                               data-testid={`button-add-to-calendar-${task.id}`}
                             >
                               <CalendarPlus className="w-4 h-4 mr-2" />
-                              Aggiungi a Google Calendar
+                              <span className="truncate">Aggiungi a Calendar</span>
                             </Button>
                             
                             {canEdit && (
-                              <div className="flex items-center gap-3 flex-wrap">
+                              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                                 <Button
                                   variant="ghost"
                                   size="default"
-                                  className="flex-1 h-12 rounded-xl text-base hover:bg-white/10"
+                                  className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base hover:bg-white/10"
                                   onClick={() => setTaskToEdit(task)}
                                   data-testid={`button-edit-task-${task.id}`}
                                 >
@@ -878,7 +878,7 @@ export default function Billboard() {
                                 <Button
                                   variant="ghost"
                                   size="default"
-                                  className="flex-1 h-12 rounded-xl text-base hover:bg-white/10"
+                                  className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base hover:bg-white/10"
                                   onClick={() => {
                                     setTaskToDuplicate(task);
                                     setShowCreateTaskDialog(true);
@@ -891,7 +891,7 @@ export default function Billboard() {
                                 <Button
                                   variant="ghost"
                                   size="default"
-                                  className="flex-1 h-12 rounded-xl text-base text-red-400 hover:text-red-400 hover:bg-red-500/10"
+                                  className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base text-red-400 hover:text-red-400 hover:bg-red-500/10"
                                   onClick={() => setTaskToDelete(task.id)}
                                   data-testid={`button-delete-task-${task.id}`}
                                 >

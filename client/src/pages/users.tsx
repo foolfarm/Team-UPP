@@ -213,26 +213,26 @@ export default function Users() {
   }
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold" data-testid="heading-users">Gestione Utenti</h1>
-        <p className="text-muted-foreground mt-2">
+        <h1 className="text-2xl sm:text-3xl font-bold" data-testid="heading-users">Gestione Utenti</h1>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1 sm:mt-2">
           Gestisci gli utenti registrati nel sistema
         </p>
       </div>
 
-      <div className="bg-card rounded-xl border">
-        <Table>
+      <div className="bg-card rounded-xl border overflow-x-auto">
+        <Table className="min-w-[640px]">
           <TableHeader>
             <TableRow>
-              <TableHead>Username</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Nome</TableHead>
-              <TableHead>Codice Accesso</TableHead>
-              <TableHead>Ruolo</TableHead>
-              <TableHead>Stato</TableHead>
-              <TableHead>Ultimo Accesso</TableHead>
-              <TableHead className="text-right">Azioni</TableHead>
+              <TableHead className="min-w-[120px]">Username</TableHead>
+              <TableHead className="hidden sm:table-cell">Email</TableHead>
+              <TableHead className="hidden md:table-cell">Nome</TableHead>
+              <TableHead className="hidden lg:table-cell">Codice Accesso</TableHead>
+              <TableHead className="min-w-[80px]">Ruolo</TableHead>
+              <TableHead className="min-w-[80px]">Stato</TableHead>
+              <TableHead className="hidden xl:table-cell">Ultimo Accesso</TableHead>
+              <TableHead className="text-right min-w-[100px]">Azioni</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -241,13 +241,13 @@ export default function Users() {
                 <TableCell className="font-medium" data-testid={`text-username-${user.id}`}>
                   {user.username}
                 </TableCell>
-                <TableCell data-testid={`text-email-${user.id}`}>{user.email || "-"}</TableCell>
-                <TableCell>
+                <TableCell className="hidden sm:table-cell" data-testid={`text-email-${user.id}`}>{user.email || "-"}</TableCell>
+                <TableCell className="hidden md:table-cell">
                   {user.firstName || user.lastName
                     ? `${user.firstName || ""} ${user.lastName || ""}`.trim()
                     : "-"}
                 </TableCell>
-                <TableCell>
+                <TableCell className="hidden lg:table-cell">
                   {user.accessCode ? (
                     <Badge variant="outline" className="font-mono tracking-wider" data-testid={`badge-access-code-${user.id}`}>
                       {user.accessCode}
@@ -277,7 +277,7 @@ export default function Users() {
                     {user.status}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-muted-foreground">
+                <TableCell className="hidden xl:table-cell text-muted-foreground">
                   {user.lastLoginAt
                     ? new Date(user.lastLoginAt).toLocaleString("it-IT")
                     : "Mai"}

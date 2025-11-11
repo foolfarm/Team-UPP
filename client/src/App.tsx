@@ -28,16 +28,16 @@ import NotFound from "@/pages/not-found";
 
 function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={false}>
       <div className="flex h-screen w-full">
         <AppSidebar />
-        <div className="flex flex-col flex-1">
+        <div className="flex flex-col flex-1 min-w-0">
           {/* Mobile header with sidebar trigger */}
-          <header className="md:hidden flex items-center p-4 border-b border-border sticky top-0 bg-background z-10">
-            <SidebarTrigger className="mr-auto" data-testid="button-sidebar-trigger">
+          <header className="md:hidden flex items-center p-3 sm:p-4 border-b border-border sticky top-0 bg-background z-50">
+            <SidebarTrigger className="min-h-[44px] min-w-[44px] p-0 flex items-center justify-center" data-testid="button-sidebar-trigger">
               <Menu className="w-5 h-5" />
             </SidebarTrigger>
-            <h1 className="text-lg font-semibold">TeamUpp</h1>
+            <h1 className="text-base sm:text-lg font-semibold ml-2">TeamUpp</h1>
           </header>
           
           <main className="flex-1 overflow-auto">

@@ -266,13 +266,13 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto w-[calc(100vw-2rem)] sm:w-full">
         <DialogHeader>
-          <DialogTitle>{mode === "duplicate" ? "Duplica Task" : "Nuovo Task"}</DialogTitle>
+          <DialogTitle className="text-lg sm:text-xl">{mode === "duplicate" ? "Duplica Task" : "Nuovo Task"}</DialogTitle>
         </DialogHeader>
         
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
             <FormField
               control={form.control}
               name="title"
@@ -618,11 +618,12 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
               )}
             </div>
 
-            <div className="flex gap-3 justify-end">
+            <div className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-3 sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                className="w-full sm:w-auto min-h-[44px]"
                 data-testid="button-cancel-task"
               >
                 Annulla
@@ -630,6 +631,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
               <Button
                 type="submit"
                 disabled={createMutation.isPending}
+                className="w-full sm:w-auto min-h-[44px]"
                 data-testid="button-create-task"
               >
                 {createMutation.isPending 

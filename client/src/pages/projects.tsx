@@ -66,19 +66,19 @@ export default function Projects() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 md:py-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4 md:mb-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4 md:mb-6">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold">Tutti i Progetti</h1>
-            <p className="text-muted-foreground mt-1">Gestisci tutti i progetti del team</p>
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold">Tutti i Progetti</h1>
+            <p className="text-sm sm:text-base text-muted-foreground mt-0.5 sm:mt-1">Gestisci tutti i progetti del team</p>
           </div>
           {user?.isAdmin ? (
-            <Button onClick={() => setIsCreateDialogOpen(true)} data-testid="button-new-project">
+            <Button onClick={() => setIsCreateDialogOpen(true)} className="w-full sm:w-auto min-h-[44px]" data-testid="button-new-project">
               <Plus className="w-4 h-4 mr-2" />
               Nuovo Progetto
             </Button>
           ) : (
-            <Button onClick={() => setIsRequestDialogOpen(true)} data-testid="button-request-project">
+            <Button onClick={() => setIsRequestDialogOpen(true)} className="w-full sm:w-auto min-h-[44px]" data-testid="button-request-project">
               <Plus className="w-4 h-4 mr-2" />
               Apri Progetto
             </Button>
