@@ -35,10 +35,14 @@ export interface MeetingSummary {
 /**
  * Transcribe audio file using OpenAI Whisper API
  * @param audioFilePath Path to audio file on disk
+ * @param originalFilename Original filename with extension (e.g., "recording.webm")
  * @returns Transcription text and duration
  */
-export async function transcribeAudio(audioFilePath: string): Promise<TranscriptionResult> {
+export async function transcribeAudio(audioFilePath: string, originalFilename?: string): Promise<TranscriptionResult> {
   console.log(`[OpenAI] Starting audio transcription for file: ${audioFilePath}`);
+  if (originalFilename) {
+    console.log(`[OpenAI] Original filename: ${originalFilename}`);
+  }
   
   try {
     // Check file size (Whisper API has 25MB limit)
@@ -53,9 +57,20 @@ export async function transcribeAudio(audioFilePath: string): Promise<Transcript
     
     console.log(`[OpenAI] File size: ${fileSizeMB.toFixed(2)}MB - within limits`);
     
-    const audioReadStream = createReadStream(audioFilePath);
+    // Create a read stream with the original filename
+    // OpenAI SDK expects a File-like object with a 'name' property for format detection
+    const audioReadStream: any = createReadStream(audioFilePath);
+    
+    // Add the 'name' property to help OpenAI detect the format
+    // This is how the OpenAI SDK determines the file type
+    Object.defineProperty(audioReadStream, 'name', {
+      value: originalFilename || 'audio.webm',
+      configurable: true,
+      writable: true,
+      enumerable: true
+    });
 
-    console.log(`[OpenAI] Sending file to Whisper API...`);
+    console.log(`[OpenAI] Sending file to Whisper API with filename: ${originalFilename || 'audio.webm'}...`);
     const transcription = await getOpenAIClient().audio.transcriptions.create({
       file: audioReadStream,
       model: "whisper-1",
@@ -211,14 +226,15 @@ Rispondi in formato JSON con questa struttura:
  */
 export async function processRecording(
   audioFilePath: string,
-  meetingTitle: string
+  meetingTitle: string,
+  originalFilename?: string
 ): Promise<{
   transcription: string;
   summary: string;
   duration: number;
 }> {
   // Step 1: Transcribe audio
-  const { text, duration } = await transcribeAudio(audioFilePath);
+  const { text, duration } = await transcribeAudio(audioFilePath, originalFilename);
 
   // Step 2: Generate summary from transcription
   const { summary } = await generateMeetingSummary(text, meetingTitle);

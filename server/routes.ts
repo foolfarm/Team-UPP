@@ -1825,7 +1825,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Transcribe and generate summary
           const { transcription, summary, duration: calculatedDuration } = await processRecording(
             audioFile.path,
-            title
+            title,
+            audioFile.originalname  // Pass original filename to determine audio format
           );
 
           // Update recording with results
@@ -2076,6 +2077,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({
         success: false,
         message: "Errore durante l'invio delle notifiche. " + err.message,
+      });
+    }
+  });
+
+  // POST send test email (admin only)
+  app.post('/api/admin/test-email', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { to } = req.body;
+      const recipient = to || req.user.email || 'ac@foolfarm.com';
+      
+      console.log(`[Test Email] Admin ${req.user.id} sending test email to ${recipient}`);
+      
+      // Import SendGrid service
+      const { getUncachableSendGridClient } = await import('./sendgrid');
+      const { client, fromEmail } = await getUncachableSendGridClient();
+      
+      // Send test email
+      const result = await client.send({
+        to: recipient,
+        from: fromEmail,
+        subject: 'TeamUpp - Email di Test',
+        html: `
+          <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 600px; margin: 0 auto; background: #000000; color: #ffffff; padding: 40px;">
+            <div style="text-align: center; margin-bottom: 40px;">
+              <h1 style="color: #3B82F6; font-size: 28px; margin: 0;">TeamUpp</h1>
+              <p style="color: #9CA3AF; margin-top: 8px;">Sistema di Project Planning Foolfarm</p>
+            </div>
+            
+            <div style="background: #111111; border: 1px solid #1F2937; border-radius: 8px; padding: 24px;">
+              <h2 style="color: #ffffff; font-size: 20px; margin-top: 0;">✅ Email di Test</h2>
+              <p style="color: #D1D5DB; line-height: 1.6;">
+                Questa è un'email di test inviata da TeamUpp.
+              </p>
+              <p style="color: #D1D5DB; line-height: 1.6;">
+                <strong>SendGrid funziona correttamente!</strong><br>
+                I crediti sono stati ricaricati e il servizio email è attivo.
+              </p>
+              <p style="color: #9CA3AF; font-size: 14px; margin-top: 24px;">
+                Data invio: ${new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome' })}
+              </p>
+            </div>
+            
+            <div style="text-align: center; margin-top: 40px; padding-top: 24px; border-top: 1px solid #1F2937;">
+              <p style="color: #6B7280; font-size: 12px;">
+                © ${new Date().getFullYear()} Foolfarm. Tutti i diritti riservati.
+              </p>
+            </div>
+          </div>
+        `,
+      });
+      
+      console.log(`[Test Email] Email sent successfully to ${recipient}`);
+      res.json({
+        success: true,
+        message: `Email di test inviata con successo a ${recipient}`,
+        to: recipient,
+        subject: 'TeamUpp - Email di Test',
+      });
+      
+    } catch (error) {
+      console.error("[Test Email] Error sending test email:", error);
+      const err = error as Error;
+      res.status(500).json({
+        success: false,
+        message: "Errore durante l'invio dell'email di test",
+        error: err.message,
       });
     }
   });
