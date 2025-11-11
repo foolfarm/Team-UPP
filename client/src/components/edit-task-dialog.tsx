@@ -3,7 +3,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -35,8 +34,6 @@ import { insertTaskSchema } from "@shared/schema";
 import type { User } from "@shared/schema";
 import { z } from "zod";
 import { AiRewriteButton } from "@/components/ai-rewrite-button";
-import { ObjectUploader } from "@/components/ObjectUploader";
-import { FileText, X } from "lucide-react";
 
 type Task = {
   id: string;
@@ -49,9 +46,6 @@ type Task = {
   ownerId: string;
   approverId: string | null;
   createdById: string;
-  pdfUrl: string | null;
-  pdfFilename: string | null;
-  pdfFileSize: number | null;
   owner?: {
     id: string;
     firstName: string | null;
@@ -94,22 +88,6 @@ interface EditTaskDialogProps {
 export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps) {
   const { user } = useAuth();
   const { toast } = useToast();
-
-  // State for PDF upload
-  const [pdfUrl, setPdfUrl] = useState<string>("");
-  const [pdfFilename, setPdfFilename] = useState<string>("");
-  const [pdfFileSize, setPdfFileSize] = useState<number>(0);
-  const [removePdf, setRemovePdf] = useState(false);
-
-  // Initialize PDF state when task changes
-  useEffect(() => {
-    if (task) {
-      setPdfUrl(task.pdfUrl || "");
-      setPdfFilename(task.pdfFilename || "");
-      setPdfFileSize(task.pdfFileSize || 0);
-      setRemovePdf(false);
-    }
-  }, [task]);
 
   const { data: users } = useQuery<User[]>({
     queryKey: ["/api/users"],
@@ -155,11 +133,6 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
         approverId: data.approverId || null,
         assigneeIds: data.assigneeIds || [],
         deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
-        pdfUrl: removePdf ? null : (pdfUrl || task.pdfUrl || null),
-        pdfFilename: removePdf ? null : (pdfFilename || task.pdfFilename || null),
-        pdfFileSize: removePdf ? null : (pdfFileSize || task.pdfFileSize || null),
-        pdfUploadedById: (pdfUrl && pdfUrl !== task.pdfUrl) ? user?.id : (removePdf ? null : task.pdfUploadedById),
-        pdfUploadedAt: (pdfUrl && pdfUrl !== task.pdfUrl) ? new Date().toISOString() : (removePdf ? null : task.pdfUploadedAt),
       };
       return await apiRequest("PATCH", `/api/tasks/${task.id}`, payload);
     },
@@ -258,69 +231,6 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
                 </FormItem>
               )}
             />
-
-            <div className="space-y-2">
-              <FormLabel>Allegato PDF (opzionale)</FormLabel>
-              {task?.pdfUrl && !removePdf && !pdfUrl ? (
-                <div className="flex items-center justify-between p-3 border rounded-md bg-muted/50">
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <FileText className="h-4 w-4 shrink-0" />
-                    <span className="text-sm truncate">{task.pdfFilename || "file.pdf"}</span>
-                    <span className="text-xs text-muted-foreground shrink-0">
-                      ({((task.pdfFileSize || 0) / 1024).toFixed(1)} KB)
-                    </span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setRemovePdf(true)}
-                    data-testid="button-remove-pdf"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : removePdf ? (
-                <div className="flex items-center justify-between p-3 border rounded-md border-destructive/50 bg-destructive/10">
-                  <span className="text-sm text-destructive">PDF sarà rimosso al salvataggio</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setRemovePdf(false)}
-                    data-testid="button-undo-remove-pdf"
-                  >
-                    Annulla
-                  </Button>
-                </div>
-              ) : (
-                <ObjectUploader
-                  buttonVariant="outline"
-                  buttonClassName="w-full"
-                  onComplete={(result) => {
-                    if (result.success) {
-                      setPdfUrl(result.url);
-                      setPdfFilename(result.file.name);
-                      setPdfFileSize(result.file.size);
-                      setRemovePdf(false);
-                      toast({
-                        title: "PDF caricato",
-                        description: `File "${result.file.name}" caricato con successo`,
-                      });
-                    }
-                  }}
-                  data-testid="button-upload-pdf-edit"
-                >
-                  <FileText className="h-4 w-4 mr-2" />
-                  {pdfUrl ? `PDF allegato: ${pdfFilename}` : task?.pdfUrl ? "Sostituisci PDF" : "Allega PDF"}
-                </ObjectUploader>
-              )}
-              {pdfUrl && pdfFilename && (
-                <p className="text-sm text-muted-foreground">
-                  Nuovo file: {pdfFilename} ({(pdfFileSize / 1024).toFixed(1)} KB)
-                </p>
-              )}
-            </div>
 
             <FormField
               control={form.control}

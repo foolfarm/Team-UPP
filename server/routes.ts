@@ -2344,8 +2344,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/objects/upload', isAuthenticated, async (req: any, res) => {
     try {
       const objectStorageService = new ObjectStorageService();
-      const { uploadURL, objectPath } = await objectStorageService.getObjectEntityUploadURL();
-      res.json({ uploadURL, objectPath });
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
     } catch (error: any) {
       console.error("Error getting upload URL:", error);
       if (error.message.includes("PRIVATE_OBJECT_DIR not set")) {
