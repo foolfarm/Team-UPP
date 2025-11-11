@@ -23,14 +23,21 @@ type TaskWithRelations = {
   deadline: Date | string | null;
   completed: boolean;
   projectId: string;
-  assignedToId: string | null;
+  ownerId: string;
+  approverId: string | null;
   createdById: string;
   project: {
     id: string;
     title: string;
     description: string | null;
   };
-  assignedTo: {
+  owner: {
+    id: string;
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+  };
+  approver: {
     id: string;
     email: string;
     firstName: string | null;
@@ -42,6 +49,17 @@ type TaskWithRelations = {
     firstName: string | null;
     lastName: string | null;
   };
+  assignees?: Array<{
+    id: string;
+    taskId: string;
+    userId: string;
+    user: {
+      id: string;
+      email: string;
+      firstName: string | null;
+      lastName: string | null;
+    };
+  }>;
 };
 
 type TaskDeadlineAlertProps = {
@@ -69,7 +87,16 @@ export function TaskDeadlineAlert({ userId }: TaskDeadlineAlertProps) {
 
     const userTasks = tasks.filter(
       (task) => {
-        if (!task.deadline || task.completed || task.assignedToId !== userId) {
+        if (!task.deadline || task.completed) {
+          return false;
+        }
+
+        // Check if user is Owner, Approver, or Co-owner
+        const isOwner = task.ownerId === userId;
+        const isApprover = task.approverId === userId;
+        const isCoOwner = task.assignees?.some(a => a.userId === userId) || false;
+
+        if (!isOwner && !isApprover && !isCoOwner) {
           return false;
         }
 
