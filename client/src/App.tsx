@@ -80,6 +80,7 @@ function Router() {
 
   return (
     <Switch>
+      <Route path="/info" component={InfoPage} />
       <Route path="/invite/:token" component={InvitePage} />
       <Route>
         {() => (
