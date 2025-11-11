@@ -74,6 +74,24 @@ export default function InfoPage() {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex h-14 items-center justify-between">
+            <div className="flex items-center gap-2 font-semibold">
+              <span className="text-xl">TeamUpp</span>
+            </div>
+            <Button 
+              variant="ghost" 
+              asChild
+              data-testid="button-signin"
+            >
+              <a href="/login">Sign In</a>
+            </Button>
+          </div>
+        </div>
+      </header>
+
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-border">
         <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-background to-background" />
