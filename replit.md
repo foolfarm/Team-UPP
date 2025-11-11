@@ -28,6 +28,15 @@ Key capabilities include:
 
 ## Recent Changes
 
+### November 11, 2025 - Event Registrations Relocated to Right Column
+- **UI Reorganization**: Moved event registrations from left sidebar to right column panel on billboard page
+- **RegistrationsPanel Component**: New component displaying registrations grouped by event with scrollable list
+- **Removed Components**: 
+  - Removed RegistrationsSidebarSection from left sidebar
+  - Removed EventsSection participant display from billboard main content
+- **API Enhancement**: Created `/api/registrations/upcoming` endpoint for future event registrations
+- **Layout Consistency**: RegistrationsPanel styled consistently with AnnouncementsPanel above it
+
 ### November 10, 2025 - Task Ownership Model Implementation
 - **Schema Update**: Renamed `assignedToId` to `ownerId` (required field) and added `approverId` (optional field)
 - **Three-tier Ownership**: 
