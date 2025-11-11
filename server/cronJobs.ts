@@ -1,5 +1,9 @@
 import cron from 'node-cron';
 import { sendDailyTaskNotifications } from './notifications';
+import { markRecordingTimeout } from './routes';
+import { db } from './db';
+import { recordings } from '@shared/schema';
+import { eq, and, lt, sql } from 'drizzle-orm';
 
 /**
  * Initialize cron jobs for automatic tasks
@@ -9,6 +13,8 @@ import { sendDailyTaskNotifications } from './notifications';
  *   Sends email reminders for tasks, events, and projects for the day
  * - Nightly cost recalculation (23:59 daily)
  *   Verifies absences and ensures analytics are up-to-date
+ * - Recording timeout sweep (every 10 minutes)
+ *   Marks stale recordings (>60 minutes in processing) as failed
  */
 export function initializeCronJobs() {
   // Daily task notifications - Run every day at 08:00 AM
@@ -58,8 +64,72 @@ export function initializeCronJobs() {
   }, {
     timezone: "Europe/Rome"
   });
+
+  // Recording timeout sweep - Run every 10 minutes
+  cron.schedule('*/10 * * * *', async () => {
+    try {
+      console.log('[CRON] Starting recording timeout sweep at', new Date().toISOString());
+      
+      // Find all recordings stuck in processing for more than 60 minutes
+      // Use raw SQL for the time comparison to ensure correct behavior
+      const staleRecordings = await db
+        .select({ id: recordings.id, title: recordings.title, updatedAt: recordings.updatedAt })
+        .from(recordings)
+        .where(
+          and(
+            eq(recordings.status, 'processing'),
+            sql`${recordings.updatedAt} < NOW() - INTERVAL '60 minutes'`
+          )
+        );
+      
+      if (staleRecordings.length === 0) {
+        console.log('[CRON] No stale recordings found');
+        return;
+      }
+      
+      console.log(`[CRON] Found ${staleRecordings.length} stale recording(s) to timeout`);
+      
+      let successCount = 0;
+      let errorCount = 0;
+      const errors: Array<{ id: string; error: string }> = [];
+      
+      // Process each stale recording
+      for (const recording of staleRecordings) {
+        // Safety check: skip if updatedAt is null (shouldn't happen but defensive coding)
+        if (!recording.updatedAt) {
+          console.warn(`[CRON] Skipping recording ${recording.id} - no updatedAt timestamp`);
+          continue;
+        }
+        
+        const timeElapsed = Math.round((Date.now() - new Date(recording.updatedAt).getTime()) / 1000 / 60);
+        console.log(`[CRON] Processing timeout for recording ${recording.id} ("${recording.title}") - stuck for ${timeElapsed} minutes`);
+        
+        const result = await markRecordingTimeout(recording.id);
+        
+        if (result.success) {
+          successCount++;
+          console.log(`[CRON] Successfully timed out recording ${recording.id}`);
+        } else {
+          errorCount++;
+          errors.push({ id: recording.id, error: result.error || 'Unknown error' });
+          console.error(`[CRON] Failed to timeout recording ${recording.id}: ${result.error}`);
+        }
+      }
+      
+      console.log(`[CRON] Recording timeout sweep completed: ${successCount} successful, ${errorCount} errors`);
+      
+      if (errors.length > 0) {
+        console.error('[CRON] Timeout sweep errors:', errors);
+      }
+    } catch (error) {
+      console.error('[CRON] Fatal error in recording timeout sweep:', error);
+    }
+  }, {
+    timezone: "Europe/Rome"
+  });
   
   console.log('[CRON] Cron jobs initialized successfully');
   console.log('[CRON] - Daily task notifications: 08:00 daily (Europe/Rome)');
   console.log('[CRON] - Nightly cost recalculation: 23:59 daily (Europe/Rome)');
+  console.log('[CRON] - Recording timeout sweep: every 10 minutes (Europe/Rome)');
 }

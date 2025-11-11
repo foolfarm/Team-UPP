@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -11,17 +11,48 @@ type Recording = {
   status: "processing" | "completed" | "failed";
   errorMessage?: string | null;
   recordedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
 };
+
+/**
+ * Format elapsed time for display
+ * @param milliseconds - Time elapsed in milliseconds
+ * @returns Formatted string like "5m 30s" or "1h 15m"
+ */
+function formatElapsedTime(milliseconds: number): string {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const totalMinutes = Math.floor(totalSeconds / 60);
+  const totalHours = Math.floor(totalMinutes / 60);
+  
+  if (totalHours > 0) {
+    const minutes = totalMinutes % 60;
+    return `${totalHours}h ${minutes}m`;
+  } else {
+    const seconds = totalSeconds % 60;
+    return `${totalMinutes}m ${seconds}s`;
+  }
+}
 
 export function ProcessingRecordingsIndicator() {
   const { toast } = useToast();
   const previousRecordingsRef = useRef<Map<string, Recording>>(new Map());
+  const [currentTime, setCurrentTime] = useState(Date.now());
 
   // Poll for all recordings every 5 seconds
   const { data: allRecordings = [] } = useQuery<Recording[]>({
     queryKey: ["/api/recordings"],
     refetchInterval: 5000, // Poll every 5 seconds
   });
+
+  // Update current time every second to refresh elapsed time display
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 1000);
+    
+    return () => clearInterval(interval);
+  }, []);
 
   // Check for status changes and show notifications
   useEffect(() => {
@@ -76,19 +107,24 @@ export function ProcessingRecordingsIndicator() {
               </AlertDescription>
               
               <div className="space-y-2">
-                {processingRecordings.map((recording) => (
-                  <div key={recording.id} className="space-y-1.5" data-testid={`processing-recording-${recording.id}`}>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground truncate max-w-[300px]">
-                        {recording.title}
-                      </span>
-                      <span className="text-primary font-medium flex-shrink-0 ml-2">
-                        Trascrizione e riassunto AI...
-                      </span>
+                {processingRecordings.map((recording) => {
+                  const elapsedTime = currentTime - new Date(recording.updatedAt).getTime();
+                  const formattedElapsedTime = formatElapsedTime(elapsedTime);
+                  
+                  return (
+                    <div key={recording.id} className="space-y-1.5" data-testid={`processing-recording-${recording.id}`}>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground truncate max-w-[250px]">
+                          {recording.title} <span className="text-muted-foreground/70">({formattedElapsedTime})</span>
+                        </span>
+                        <span className="text-primary font-medium flex-shrink-0 ml-2">
+                          Trascrizione e riassunto AI...
+                        </span>
+                      </div>
+                      <Progress value={undefined} className="h-1.5" />
                     </div>
-                    <Progress value={undefined} className="h-1.5" />
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               
               <p className="text-xs text-muted-foreground">

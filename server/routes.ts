@@ -83,6 +83,50 @@ const upload = multer({
   },
 });
 
+/**
+ * Helper function to mark a recording as failed due to timeout.
+ * Reusable by both the manual timeout endpoint and the automatic cron job.
+ * 
+ * @param recordingId - ID of the recording to mark as timed out
+ * @returns Object with success status and optional error message
+ */
+export async function markRecordingTimeout(recordingId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    // Check if recording exists and is still processing
+    const recording = await db.query.recordings.findFirst({
+      where: eq(recordings.id, recordingId),
+    });
+    
+    if (!recording) {
+      console.warn(`[Timeout] Recording ${recordingId} not found`);
+      return { success: false, error: "Registrazione non trovata" };
+    }
+    
+    if (recording.status !== 'processing') {
+      console.warn(`[Timeout] Recording ${recordingId} is not in processing status (current: ${recording.status})`);
+      return { success: false, error: "Solo le registrazioni in elaborazione possono avere timeout" };
+    }
+    
+    console.log(`[Timeout] Marking recording ${recordingId} as failed due to timeout`);
+    
+    // Update status to failed with timeout message
+    await db.update(recordings)
+      .set({
+        status: "failed",
+        errorMessage: "Timeout: elaborazione interrotta dopo 60 minuti",
+        updatedAt: new Date(),
+      })
+      .where(eq(recordings.id, recordingId));
+    
+    console.log(`[Timeout] Recording ${recordingId} marked as failed due to timeout`);
+    return { success: true };
+    
+  } catch (error) {
+    console.error(`[Timeout] Error marking recording ${recordingId} as timed out:`, error);
+    return { success: false, error: "Errore durante il timeout della registrazione" };
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Setup local authentication (passport-local)
   await setupLocalAuth(app);
@@ -2030,6 +2074,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error retrying recording:", error);
       res.status(500).json({ message: "Errore durante il riavvio dell'elaborazione" });
+    }
+  });
+
+  // POST mark recording as failed due to timeout (authenticated users)
+  app.post('/api/recordings/:id/timeout', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      
+      const result = await markRecordingTimeout(id);
+      
+      if (!result.success) {
+        return res.status(400).json({ message: result.error || "Impossibile marcare la registrazione come fallita" });
+      }
+      
+      res.json({ message: "Registrazione marcata come fallita per timeout" });
+      
+    } catch (error) {
+      console.error("Error in timeout endpoint:", error);
+      res.status(500).json({ message: "Errore durante il timeout della registrazione" });
     }
   });
 
