@@ -1,4 +1,4 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, FileText, UserIcon, Upload, Download, File, Trash2 } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, FileText, UserIcon, Upload, Download, File, Trash2, UserPlus } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -23,6 +23,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import { useToast } from "@/hooks/use-toast";
+import { RegistrationsSidebarSection } from "@/components/registrations-sidebar-section";
 
 const menuItems = [
   {
@@ -578,6 +579,17 @@ export function AppSidebar() {
                 </div>
               )}
             </ScrollArea>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* Registrazioni Eventi Section */}
+        <SidebarGroup>
+          <SidebarGroupLabel className="flex items-center gap-2">
+            <UserPlus className="w-4 h-4" />
+            Registrazioni Eventi
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <RegistrationsSidebarSection />
           </SidebarGroupContent>
         </SidebarGroup>
 
