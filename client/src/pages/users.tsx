@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, Pencil, Trash2, UserCog, Shield, ShieldOff, AlertCircle, ShieldAlert, Phone, PhoneOff, Send } from "lucide-react";
+import { Loader2, Pencil, Trash2, UserCog, Shield, ShieldOff, AlertCircle, ShieldAlert } from "lucide-react";
 import type { User } from "@shared/schema";
 
 export default function Users() {
@@ -59,7 +59,6 @@ export default function Users() {
     email: "",
     firstName: "",
     lastName: "",
-    phoneNumber: "",
     status: "",
     isAdmin: false,
     dailyRate: "0",
@@ -87,30 +86,6 @@ export default function Users() {
         variant: "destructive",
         title: "Errore",
         description: error.message || "Impossibile aggiornare l'utente",
-      });
-    },
-  });
-
-  const testSMSMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/test-sms");
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to send test SMS");
-      }
-      return response.json();
-    },
-    onSuccess: (data) => {
-      toast({
-        title: "SMS di test inviato",
-        description: `Il messaggio è stato inviato con successo. Tasks inclusi: ${data.tasksCount}`,
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        variant: "destructive",
-        title: "Errore SMS",
-        description: error.message || "Impossibile inviare SMS di test",
       });
     },
   });
@@ -144,7 +119,6 @@ export default function Users() {
       email: user.email || "",
       firstName: user.firstName || "",
       lastName: user.lastName || "",
-      phoneNumber: user.phoneNumber || "",
       status: user.status,
       isAdmin: user.isAdmin,
       dailyRate: user.dailyRate || "0",
@@ -171,19 +145,6 @@ export default function Users() {
         description: "L'email non è valida",
       });
       return;
-    }
-    
-    // Validate phone number if provided
-    if (editForm.phoneNumber && editForm.phoneNumber.trim()) {
-      const phoneRegex = /^\+[1-9]\d{1,14}$/;
-      if (!phoneRegex.test(editForm.phoneNumber.trim())) {
-        toast({
-          variant: "destructive",
-          title: "Errore di validazione",
-          description: "Il numero di telefono deve essere in formato E.164 (es. +39123456789)",
-        });
-        return;
-      }
     }
     
     updateUserMutation.mutate({
@@ -253,31 +214,11 @@ export default function Users() {
 
   return (
     <div className="p-8 space-y-6">
-      <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold" data-testid="heading-users">Gestione Utenti</h1>
-          <p className="text-muted-foreground mt-2">
-            Gestisci gli utenti registrati nel sistema
-          </p>
-        </div>
-        <Button
-          onClick={() => testSMSMutation.mutate()}
-          disabled={testSMSMutation.isPending || !currentUser?.phoneNumber}
-          variant="outline"
-          data-testid="button-test-sms"
-        >
-          {testSMSMutation.isPending ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Invio in corso...
-            </>
-          ) : (
-            <>
-              <Send className="mr-2 h-4 w-4" />
-              Test SMS
-            </>
-          )}
-        </Button>
+      <div>
+        <h1 className="text-3xl font-bold" data-testid="heading-users">Gestione Utenti</h1>
+        <p className="text-muted-foreground mt-2">
+          Gestisci gli utenti registrati nel sistema
+        </p>
       </div>
 
       <div className="bg-card rounded-xl border">
@@ -287,7 +228,6 @@ export default function Users() {
               <TableHead>Username</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Nome</TableHead>
-              <TableHead>Telefono</TableHead>
               <TableHead>Codice Accesso</TableHead>
               <TableHead>Ruolo</TableHead>
               <TableHead>Stato</TableHead>
@@ -306,18 +246,6 @@ export default function Users() {
                   {user.firstName || user.lastName
                     ? `${user.firstName || ""} ${user.lastName || ""}`.trim()
                     : "-"}
-                </TableCell>
-                <TableCell>
-                  {user.phoneNumber ? (
-                    <Badge variant="outline" className="gap-1" data-testid={`badge-phone-${user.id}`}>
-                      <Phone className="h-3 w-3" />
-                      SMS
-                    </Badge>
-                  ) : (
-                    <span className="text-muted-foreground">
-                      <PhoneOff className="h-4 w-4" />
-                    </span>
-                  )}
                 </TableCell>
                 <TableCell>
                   {user.accessCode ? (
@@ -412,22 +340,6 @@ export default function Users() {
                 }
                 data-testid="input-edit-email"
               />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="edit-phoneNumber">Numero di Telefono</Label>
-              <Input
-                id="edit-phoneNumber"
-                type="tel"
-                placeholder="+39123456789"
-                value={editForm.phoneNumber}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, phoneNumber: e.target.value })
-                }
-                data-testid="input-edit-phoneNumber"
-              />
-              <p className="text-xs text-muted-foreground">
-                Formato E.164 (es. +39123456789) per notifiche SMS giornaliere
-              </p>
             </div>
             {editingUser?.accessCode && (
               <div className="space-y-2">

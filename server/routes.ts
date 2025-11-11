@@ -5,7 +5,7 @@ import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
 import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
 import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles } from "@shared/schema";
-import { eq, and, or, gte, lte, sql, isNull } from "drizzle-orm";
+import { eq, and, gte, lte, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
 import bcrypt from "bcrypt";
@@ -454,7 +454,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const now = new Date();
       const pendingInvitations = await db.query.invitations.findMany({
         where: and(
-          isNull(invitations.usedAt),
+          eq(invitations.usedAt, null),
           gte(invitations.expiresAt, now)
         ),
       });
@@ -723,29 +723,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...req.body,
         deadline: req.body.deadline ? new Date(req.body.deadline) : undefined,
       };
-      
-      // Parse the data without the completed field
-      const { completed: requestCompleted, ...payloadWithoutCompleted } = payload;
-      let data = insertProjectSchema.partial().parse(payloadWithoutCompleted);
-      
-      // Prepare the update data with completion fields handled separately
-      let updateData: any = { ...data };
-      
-      // Handle completion status changes
-      if (requestCompleted !== undefined) {
-        updateData.completed = requestCompleted;
-        
-        // Set completedAt when project is marked as completed
-        if (requestCompleted === true && !existingProject.completed) {
-          updateData.completedAt = new Date();
-        } else if (requestCompleted === false && existingProject.completed) {
-          // Clear completedAt and confirmedCompletedAt if project is uncompleted
-          updateData.completedAt = null;
-          updateData.confirmedCompletedAt = null;
-        }
+      let data = insertProjectSchema.partial().parse(payload);
+
+      // Set completedAt when project is marked as completed
+      if (data.completed === true && !existingProject.completed) {
+        data.completedAt = new Date();
+      } else if (data.completed === false && existingProject.completed) {
+        // Clear completedAt and confirmedCompletedAt if project is uncompleted
+        data.completedAt = null;
+        data.confirmedCompletedAt = null;
       }
 
-      const project = await storage.updateProject(id, updateData);
+      const project = await storage.updateProject(id, data);
 
       res.json(project);
     } catch (error) {
@@ -1245,29 +1234,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         assigneeIds: req.body.assigneeIds,
         deadline: req.body.deadline ? new Date(req.body.deadline) : undefined,
       };
-      
-      // Extract completed field before parsing
-      const { completed: requestCompleted, assigneeIds, ...payloadWithoutCompletedAndAssignees } = payload;
-      const validatedData = insertTaskSchema.partial().parse(payloadWithoutCompletedAndAssignees);
-      const taskData = validatedData;
+      const validatedData = insertTaskSchema.partial().parse(payload);
+      const { assigneeIds, ...taskData } = validatedData;
 
       // Use transaction to update task and assignees atomically
       const task = await db.transaction(async (tx) => {
         // ownerId and approverId are already in taskData from the validated schema
-        let finalTaskData: any = { ...taskData };
+        let finalTaskData = taskData;
 
-        // Handle completion status changes
-        if (requestCompleted !== undefined) {
-          finalTaskData.completed = requestCompleted;
-          
-          // Set completedAt when task is marked as completed
-          if (requestCompleted === true && !existingTask.completed) {
-            finalTaskData.completedAt = new Date();
-          } else if (requestCompleted === false && existingTask.completed) {
-            // Clear completedAt if task is uncompleted
-            finalTaskData.completedAt = null;
-            finalTaskData.confirmedCompletedAt = null;
-          }
+        // Set completedAt when task is marked as completed
+        if (finalTaskData.completed === true && !existingTask.completed) {
+          finalTaskData.completedAt = new Date();
+        } else if (finalTaskData.completed === false && existingTask.completed) {
+          // Clear completedAt if task is uncompleted
+          finalTaskData.completedAt = null;
         }
 
         // Update task directly in transaction (not via storage)
@@ -2158,27 +2138,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const projectEndDate = project.deadline || 
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
-        // Prepare tasks data for cost calculation (handle nullable fields)
-        const tasksForCost = project.tasks.map(task => ({
-          ...task,
-          assignees: task.assignees.map(a => ({
-            userId: a.userId,
-            user: {
-              id: a.user.id,
-              firstName: a.user.firstName || '',
-              lastName: a.user.lastName || '',
-              email: a.user.email || '',
-              dailyRate: a.user.dailyRate || '0',
-            }
-          }))
-        }));
-
         // Use new proportional cost calculation with absences
         const {
           userBreakdown,
           totalProjectWorkingDays,
           totalProjectCost,
-        } = calculateProportionalTaskCosts(tasksForCost, allAbsences);
+        } = calculateProportionalTaskCosts(project.tasks, allAbsences);
 
         return {
           id: project.id,
@@ -2306,27 +2271,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const projectEndDate = project.deadline || 
           (taskDates.length > 0 ? new Date(Math.max(...taskDates.filter(t => t.deadline).map(t => t.deadline!.getTime()))) : null);
 
-        // Prepare tasks data for cost calculation (handle nullable fields)
-        const tasksForCost = project.tasks.map(task => ({
-          ...task,
-          assignees: task.assignees.map(a => ({
-            userId: a.userId,
-            user: {
-              id: a.user.id,
-              firstName: a.user.firstName || '',
-              lastName: a.user.lastName || '',
-              email: a.user.email || '',
-              dailyRate: a.user.dailyRate || '0',
-            }
-          }))
-        }));
-
         // Use new proportional cost calculation with absences
         const {
           userBreakdown,
           totalProjectWorkingDays,
           totalProjectCost,
-        } = calculateProportionalTaskCosts(tasksForCost, allAbsences);
+        } = calculateProportionalTaskCosts(project.tasks, allAbsences);
 
         // Build user days map for Excel display
         const userDaysMap: Record<string, { name: string; days: number }> = {};
@@ -2426,84 +2376,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Test SMS endpoint for admins (send test SMS to themselves)
-  app.post('/api/test-sms', isAuthenticated, isAdmin, async (req: any, res) => {
-    try {
-      const twilioService = await import('./twilio');
-      
-      // Check if Twilio is configured
-      if (!twilioService.isTwilioConfigured()) {
-        return res.status(503).json({ 
-          message: "Twilio service non configurato. Aggiungi le variabili TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN e TWILIO_PHONE_NUMBER." 
-        });
-      }
-      
-      // Get current user
-      const currentUserId = req.user?.id;
-      if (!currentUserId) {
-        return res.status(401).json({ message: "User not authenticated" });
-      }
-      
-      // Get user details
-      const user = await storage.getUser(currentUserId);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      // Check if user has phone number
-      if (!user.phoneNumber) {
-        return res.status(400).json({ 
-          message: "Il tuo account non ha un numero di telefono configurato. Aggiornalo dalla pagina Gestione Utenti." 
-        });
-      }
-      
-      // Get user's pending tasks for testing
-      const userTasks = await db.query.tasks.findMany({
-        where: and(
-          eq(tasks.ownerId, user.id),
-          eq(tasks.completed, false),
-          or(
-            eq(tasks.status, 'pending'),
-            eq(tasks.status, 'in-progress')
-          )
-        ),
-      });
-      
-      console.log(`[Test SMS] Sending test SMS to ${user.firstName} ${user.lastName} (${user.phoneNumber})`);
-      
-      // Format and send test SMS
-      const message = twilioService.formatTasksSMS(userTasks.map(task => ({
-        title: task.title,
-        priority: task.priority,
-        deadline: task.deadline,
-      })));
-      
-      const result = await twilioService.sendSMS({
-        to: user.phoneNumber,
-        body: message,
-      });
-      
-      if (result.success) {
-        res.json({
-          success: true,
-          message: `SMS di test inviato con successo a ${user.phoneNumber}`,
-          messageId: result.messageId,
-          tasksCount: userTasks.length,
-        });
-      } else {
-        res.status(500).json({
-          success: false,
-          message: `Errore nell'invio SMS: ${result.error}`,
-        });
-      }
-    } catch (error: any) {
-      console.error("[Test SMS] Error:", error);
-      res.status(500).json({ 
-        message: error.message || "Errore durante l'invio dell'SMS di test" 
-      });
-    }
-  });
-
   // Get presigned URL for repository file upload (admin only)
   app.post('/api/object-storage/upload-url', isAuthenticated, isAdmin, async (req: any, res) => {
     try {
