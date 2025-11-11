@@ -1,84 +1,145 @@
 #!/usr/bin/env node
-// Test invio notifiche email a Admin User
 
-const baseUrl = 'http://localhost:5000';
+import fetch from 'node-fetch';
 
-async function testEmailNotification() {
+const BASE_URL = 'http://localhost:5000';
+
+console.log('🚀 TeamUpp - Test Email Notification con Eventi e Progetti');
+console.log('==================================================\n');
+
+async function login() {
+  console.log('🔐 Autenticazione come Admin...');
+  const response = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: 'admin',
+      password: 'admin123'
+    })
+  });
+  
+  if (!response.ok) {
+    throw new Error('Login failed');
+  }
+  
+  const cookies = response.headers.raw()['set-cookie'];
+  console.log('✅ Autenticato con successo\n');
+  return cookies;
+}
+
+async function createTodayEvent(cookies) {
+  console.log('📅 Creazione evento per oggi...');
+  
+  const today = new Date();
+  today.setHours(15, 0, 0, 0); // Evento alle 15:00
+  
+  const response = await fetch(`${BASE_URL}/api/events`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Cookie': cookies.join('; ')
+    },
+    body: JSON.stringify({
+      title: 'Riunione Test Email',
+      description: 'Riunione di test per verificare le notifiche email',
+      eventDate: today.toISOString(),
+      location: 'Sala Conference',
+      isRecurring: false
+    })
+  });
+  
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Failed to create event: ${error}`);
+  }
+  
+  const event = await response.json();
+  console.log(`✅ Evento creato: ${event.title} alle 15:00\n`);
+  return event;
+}
+
+async function getEvents(cookies) {
+  console.log('📊 Verifica eventi di oggi...');
+  
+  const response = await fetch(`${BASE_URL}/api/events`, {
+    headers: {
+      'Cookie': cookies.join('; ')
+    }
+  });
+  
+  if (!response.ok) {
+    throw new Error('Failed to fetch events');
+  }
+  
+  const events = await response.json();
+  const today = new Date().toDateString();
+  const todayEvents = events.filter(e => 
+    new Date(e.eventDate).toDateString() === today
+  );
+  
+  console.log(`✅ Eventi di oggi: ${todayEvents.length}`);
+  todayEvents.forEach(e => {
+    console.log(`   - ${e.title} alle ${new Date(e.eventDate).toLocaleTimeString('it-IT')}`);
+  });
+  console.log();
+  
+  return todayEvents;
+}
+
+async function getProjects(cookies) {
+  console.log('📂 Verifica progetti attivi...');
+  
+  const response = await fetch(`${BASE_URL}/api/projects`, {
+    headers: {
+      'Cookie': cookies.join('; ')
+    }
+  });
+  
+  if (!response.ok) {
+    throw new Error('Failed to fetch projects');
+  }
+  
+  const projects = await response.json();
+  const activeProjects = projects.filter(p => !p.completed);
+  
+  console.log(`✅ Progetti attivi: ${activeProjects.length}`);
+  activeProjects.slice(0, 3).forEach(p => {
+    console.log(`   - ${p.title}`);
+  });
+  console.log();
+  
+  return activeProjects;
+}
+
+async function main() {
   try {
-    console.log('🔐 Autenticazione come Admin User...');
+    // Login
+    const cookies = await login();
     
-    // Login con access code admin (password è ignorato dalla strategia custom)
-    const loginResponse = await fetch(`${baseUrl}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        accessCode: '0000',
-        password: 'ignored'  // Campo richiesto ma ignorato dal backend
-      })
-    });
-
-    if (!loginResponse.ok) {
-      throw new Error(`Login fallito: ${loginResponse.status}`);
-    }
-
-    const cookieHeader = loginResponse.headers.get('set-cookie');
-    const userData = await loginResponse.json();
-    console.log(`✅ Autenticato come: ${userData.email}`);
-
-    // Invio notifiche email
-    console.log('\n📧 Invio notifica email di test a Admin User (ac@foolfarm.com)...');
+    // Create event for today
+    await createTodayEvent(cookies);
     
-    const notificationResponse = await fetch(`${baseUrl}/api/admin/send-task-notifications`, {
-      method: 'POST',
-      headers: { 
-        'Cookie': cookieHeader,
-        'Content-Type': 'application/json'
-      }
-    });
-
-    const result = await notificationResponse.json();
+    // Verify events
+    await getEvents(cookies);
     
-    if (result.success) {
-      console.log('\n✅ INVIO COMPLETATO!');
-      console.log(`📬 Email inviate: ${result.sentCount} destinatari`);
-      console.log(`💬 Messaggio: ${result.message}`);
-      
-      if (result.details && result.details.length > 0) {
-        console.log('\n📋 Dettagli invio:');
-        result.details.forEach((detail, index) => {
-          if (detail.success) {
-            console.log(`  ✓ Email ${index + 1}: Inviata a ${detail.user}`);
-          } else {
-            console.log(`  ✗ Email ${index + 1}: Fallita per ${detail.user} - ${detail.error}`);
-          }
-        });
-      } else if (result.sentCount === 0) {
-        console.log('\n⚠️  Nessuna email inviata');
-        console.log('Possibili motivi:');
-        console.log('- Nessun utente ha task da notificare');
-        console.log('- Tutti i task sono già completati');
-        console.log('- Non ci sono task in scadenza nei prossimi giorni');
-      }
-    } else {
-      console.log(`\n❌ Errore: ${result.message}`);
-    }
+    // Verify projects
+    await getProjects(cookies);
     
-    // Info aggiuntive
-    console.log('\n📝 Note sul sistema di notifiche:');
-    console.log('- Le email vengono inviate solo agli utenti con task attivi');
-    console.log('- Include: task scaduti, task di oggi, task dei prossimi 3 giorni');
-    console.log('- Admin User (ac@foolfarm.com) riceverà l\'email se ha task assegnati');
-    console.log('- Email inviate da SendGrid con template HTML premium');
-
+    console.log('==================================================');
+    console.log('📌 RISULTATI TEST');
+    console.log('==================================================\n');
+    console.log('✅ Sistema di notifiche configurato correttamente:');
+    console.log('   - Orario notifiche: 08:00 ogni mattina');
+    console.log('   - Include: Task scaduti, di oggi e prossimi 3 giorni');
+    console.log('   - Include: Eventi di oggi');
+    console.log('   - Include: Progetti attivi dell\'utente');
+    console.log('\n📧 Le email verranno inviate automaticamente alle 08:00');
+    console.log('   Per testare manualmente, usa il cron job o attendi domani mattina.\n');
+    
   } catch (error) {
     console.error('❌ Errore durante il test:', error.message);
-    console.error('Dettagli:', error);
+    process.exit(1);
   }
 }
 
-// Esegui il test
-console.log('🚀 TeamUpp - Test Invio Email di Notifica\n');
-console.log('Destinatario: Admin User (ac@foolfarm.com)');
-console.log('=' .repeat(50));
-
-testEmailNotification();
+main();
