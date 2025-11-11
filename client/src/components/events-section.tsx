@@ -77,6 +77,7 @@ export default function EventsSection() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/events"] });
       queryClient.invalidateQueries({ queryKey: ["/api/events", variables.eventId, "registrations"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/registrations/upcoming"] }); // Update sidebar
       setFormData({ firstName: "", lastName: "", role: "", email: "" });
       setShowRegistrationDialog(false);
       setSelectedEvent(null);
