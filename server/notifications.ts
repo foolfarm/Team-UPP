@@ -1,8 +1,8 @@
 import { db } from "./db";
-import { users, tasks, projects, taskAssignees } from "@shared/schema";
+import { users, tasks, projects, taskAssignees, events, projectMembers } from "@shared/schema";
 import { eq, and, lte, gte, lt, or, isNull, inArray } from "drizzle-orm";
 import { getUncachableSendGridClient } from "./sendgrid";
-import { format, startOfDay, endOfDay, addDays } from "date-fns";
+import { format, startOfDay, endOfDay, addDays, isWithinInterval } from "date-fns";
 import { it } from "date-fns/locale";
 
 interface TaskWithDetails {
@@ -22,6 +22,23 @@ interface TaskWithDetails {
   coOwners: { id: string; name: string }[];
 }
 
+interface EventWithDetails {
+  id: string;
+  title: string;
+  description: string | null;
+  eventDate: Date;
+  location: string | null;
+  createdBy: string;
+}
+
+interface ProjectWithDetails {
+  id: string;
+  title: string;
+  description: string | null;
+  deadline: Date | null;
+  completed: boolean;
+}
+
 interface UserTaskSummary {
   user: {
     id: string;
@@ -32,6 +49,8 @@ interface UserTaskSummary {
   overdueTasks: TaskWithDetails[];
   todayTasks: TaskWithDetails[];
   upcomingTasks: TaskWithDetails[];
+  todayEvents: EventWithDetails[];
+  userProjects: ProjectWithDetails[];
 }
 
 /**
@@ -159,6 +178,92 @@ async function getUserTasks(userId: string): Promise<TaskWithDetails[]> {
   );
 
   return tasksWithDetails;
+}
+
+/**
+ * Get today's events (public events, available to all)
+ */
+async function getTodayEvents(): Promise<EventWithDetails[]> {
+  const todayStart = startOfDay(new Date());
+  const todayEnd = endOfDay(new Date());
+  
+  const todayEventsList = await db
+    .select({
+      id: events.id,
+      title: events.title,
+      description: events.description,
+      eventDate: events.eventDate,
+      location: events.location,
+      createdBy: users.firstName,
+    })
+    .from(events)
+    .innerJoin(users, eq(events.createdById, users.id))
+    .where(
+      and(
+        gte(events.eventDate, todayStart),
+        lte(events.eventDate, todayEnd)
+      )
+    )
+    .orderBy(events.eventDate);
+  
+  return todayEventsList.map(event => ({
+    ...event,
+    createdBy: event.createdBy || 'Unknown',
+  }));
+}
+
+/**
+ * Get user's active projects (as member or creator)
+ */
+async function getUserProjects(userId: string): Promise<ProjectWithDetails[]> {
+  // Get projects where user is a member
+  const memberProjects = await db
+    .select({
+      id: projects.id,
+      title: projects.title,
+      description: projects.description,
+      deadline: projects.deadline,
+      completed: projects.completed,
+    })
+    .from(projects)
+    .innerJoin(projectMembers, eq(projects.id, projectMembers.projectId))
+    .where(
+      and(
+        eq(projectMembers.userId, userId),
+        eq(projects.completed, false)
+      )
+    );
+  
+  // Get projects where user is creator (might not be in projectMembers)
+  const createdProjects = await db
+    .select({
+      id: projects.id,
+      title: projects.title,
+      description: projects.description,
+      deadline: projects.deadline,
+      completed: projects.completed,
+    })
+    .from(projects)
+    .where(
+      and(
+        eq(projects.createdById, userId),
+        eq(projects.completed, false)
+      )
+    );
+  
+  // Combine and remove duplicates
+  const allProjects = [...memberProjects, ...createdProjects];
+  const uniqueProjects = Array.from(
+    new Map(allProjects.map(project => [project.id, project])).values()
+  );
+  
+  // Sort by deadline (soonest first, null deadlines last)
+  return uniqueProjects.sort((a, b) => {
+    if (!a.deadline && !b.deadline) return 0;
+    if (!a.deadline) return 1;
+    if (!b.deadline) return -1;
+    return a.deadline.getTime() - b.deadline.getTime();
+  });
 }
 
 /**
@@ -411,11 +516,19 @@ export async function sendDailyTaskNotifications(): Promise<{
         const userTasks = await getUserTasks(user.id);
         const categorizedTasks = categorizeTasks(userTasks);
         
+        // Get today's events (same for all users)
+        const todayEvents = await getTodayEvents();
+        
+        // Get user's projects
+        const userProjects = await getUserProjects(user.id);
+        
         const summary: UserTaskSummary = {
           user,
           overdueTasks: categorizedTasks.overdue,
           todayTasks: categorizedTasks.today,
           upcomingTasks: categorizedTasks.upcoming,
+          todayEvents,
+          userProjects,
         };
 
         // Skip if user has no tasks
