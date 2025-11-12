@@ -515,34 +515,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get all registered users
       const allUsers = await storage.getAllUsers();
       
-      // Get pending invitations (not used and not expired) to include as "virtual users"
-      const now = new Date();
-      const pendingInvitations = await db.query.invitations.findMany({
-        where: and(
-          isNull(invitations.usedAt),
-          gte(invitations.expiresAt, now)
-        ),
-      });
+      // Check if caller wants to include invited users (for assignee selection)
+      // By default, only return real users (for owner/approver selection)
+      const includeInvited = req.query.includeInvited === 'true';
       
-      // Create virtual users from pending invitations
-      const virtualUsers = pendingInvitations.map(inv => ({
-        id: `invitation-${inv.id}`, // Special ID format to identify invitations
-        username: `${inv.firstName} ${inv.lastName} (Invitato)`,
-        email: inv.email || `${inv.firstName.toLowerCase()}.${inv.lastName.toLowerCase()}@pending.local`,
-        firstName: inv.firstName,
-        lastName: inv.lastName,
-        isAdmin: false,
-        status: 'pending' as const,
-        profileImageUrl: null,
-        accessCode: null,
-        passwordHash: null,
-        lastLoginAt: null,
-        createdAt: inv.createdAt,
-        updatedAt: inv.updatedAt,
-      }));
+      let combinedUsers = allUsers;
       
-      // Combine real users and virtual users
-      const combinedUsers = [...allUsers, ...virtualUsers];
+      if (includeInvited) {
+        // Get pending invitations (not used and not expired) to include as "virtual users"
+        const now = new Date();
+        const pendingInvitations = await db.query.invitations.findMany({
+          where: and(
+            isNull(invitations.usedAt),
+            gte(invitations.expiresAt, now)
+          ),
+        });
+        
+        // Create virtual users from pending invitations
+        const virtualUsers = pendingInvitations.map(inv => ({
+          id: `invitation-${inv.id}`, // Special ID format to identify invitations
+          username: `${inv.firstName} ${inv.lastName} (Invitato)`,
+          email: inv.email || `${inv.firstName.toLowerCase()}.${inv.lastName.toLowerCase()}@pending.local`,
+          firstName: inv.firstName,
+          lastName: inv.lastName,
+          isAdmin: false,
+          status: 'pending' as const,
+          profileImageUrl: null,
+          accessCode: null,
+          passwordHash: null,
+          lastLoginAt: null,
+          dailyRate: null,
+          createdAt: inv.createdAt,
+          updatedAt: inv.updatedAt,
+        }));
+        
+        // Combine real users and virtual users
+        combinedUsers = [...allUsers, ...virtualUsers];
+      }
       
       // Sanitize response based on user role
       // Admins get full user data, regular users get only assignment-necessary fields
@@ -1194,6 +1203,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // ownerId and approverId are already in taskData from the validated schema
       const finalTaskData: any = taskData;
+
+      // CRITICAL: Validate that ownerId and approverId are real user IDs (not invitation IDs)
+      // Owner/Approver require confirmed accounts, only assignees can be invited users
+      if (finalTaskData.ownerId && finalTaskData.ownerId.startsWith('invitation-')) {
+        return res.status(400).json({ 
+          message: "Owner must be a confirmed user. Invited users cannot be set as task owners." 
+        });
+      }
+      
+      if (finalTaskData.approverId && finalTaskData.approverId.startsWith('invitation-')) {
+        return res.status(400).json({ 
+          message: "Approver must be a confirmed user. Invited users cannot be set as approvers." 
+        });
+      }
+
+      // Verify owner exists in users table
+      const ownerExists = await db.query.users.findFirst({
+        where: eq(users.id, finalTaskData.ownerId),
+      });
+      
+      if (!ownerExists) {
+        return res.status(400).json({ 
+          message: `Owner with ID ${finalTaskData.ownerId} not found in users.` 
+        });
+      }
+
+      // Verify approver exists if provided
+      if (finalTaskData.approverId) {
+        const approverExists = await db.query.users.findFirst({
+          where: eq(users.id, finalTaskData.approverId),
+        });
+        
+        if (!approverExists) {
+          return res.status(400).json({ 
+            message: `Approver with ID ${finalTaskData.approverId} not found in users.` 
+          });
+        }
+      }
 
       // Use transaction with retry to create task and assignees atomically
       // Retry logic to handle concurrent inserts with unique constraint on (projectId, projectTaskNumber)

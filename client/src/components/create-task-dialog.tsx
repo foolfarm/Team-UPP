@@ -118,9 +118,22 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
   const [pdfFilename, setPdfFilename] = useState<string>("");
   const [pdfFileSize, setPdfFileSize] = useState<number>(0);
 
-  const { data: users } = useQuery<User[]>({
+  // Fetch real users only (for Owner/Approver selection)
+  const { data: realUsers } = useQuery<User[]>({
     queryKey: ["/api/users"],
     enabled: open,
+  });
+
+  // Fetch all users including invited (for Assignee/Co-owner selection)
+  const { data: allUsersIncludingInvited } = useQuery<User[]>({
+    queryKey: ["/api/users", "includeInvited"],
+    queryFn: async () => {
+      const response = await fetch("/api/users?includeInvited=true");
+      if (!response.ok) throw new Error("Failed to fetch users");
+      return response.json();
+    },
+    enabled: open,
+    staleTime: 0,
   });
 
   const { data: projects } = useQuery<Project[]>({
@@ -401,7 +414,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Stato</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value || "pending"}>
                       <FormControl>
                         <SelectTrigger data-testid="select-status">
                           <SelectValue />
@@ -424,7 +437,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Priorità</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value || "medium"}>
                       <FormControl>
                         <SelectTrigger data-testid="select-priority">
                           <SelectValue />
@@ -500,7 +513,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {users?.map((user) => (
+                        {realUsers?.map((user) => (
                           <SelectItem key={user.id} value={user.id}>
                             {user.firstName} {user.lastName}
                           </SelectItem>
@@ -529,7 +542,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="none">Nessuno</SelectItem>
-                        {users?.map((user) => (
+                        {realUsers?.map((user) => (
                           <SelectItem key={user.id} value={user.id}>
                             {user.firstName} {user.lastName}
                           </SelectItem>
@@ -549,7 +562,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                 <FormItem>
                   <FormLabel>Assegna a (opzionale)</FormLabel>
                   <div className="space-y-3 border rounded-md p-4 max-h-60 overflow-y-auto">
-                    {users?.map((user) => (
+                    {allUsersIncludingInvited?.map((user) => (
                       <FormField
                         key={user.id}
                         control={form.control}
@@ -575,7 +588,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                                 />
                               </FormControl>
                               <FormLabel className="text-sm font-normal cursor-pointer">
-                                {user.firstName} {user.lastName}
+                                {user.username || `${user.firstName} ${user.lastName}`}
                               </FormLabel>
                             </FormItem>
                           );
@@ -597,7 +610,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                 maxFileSize={10485760} // 10MB
                 allowedFileTypes={[".pdf", "application/pdf"]}
                 onGetUploadParameters={async () => {
-                  const result = await apiRequest<{ url: string; objectUrl: string }>("/api/objects/upload", {
+                  const result = await apiRequest("/api/objects/upload", {
                     method: "POST",
                     body: JSON.stringify({
                       type: "task-pdf",

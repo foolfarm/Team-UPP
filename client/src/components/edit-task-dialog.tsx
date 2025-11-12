@@ -89,9 +89,22 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const { data: users } = useQuery<User[]>({
+  // Fetch real users only (for Owner/Approver selection)
+  const { data: realUsers } = useQuery<User[]>({
     queryKey: ["/api/users"],
     enabled: open,
+  });
+
+  // Fetch all users including invited (for Assignee/Co-owner selection)
+  const { data: allUsersIncludingInvited } = useQuery<User[]>({
+    queryKey: ["/api/users", "includeInvited"],
+    queryFn: async () => {
+      const response = await fetch("/api/users?includeInvited=true");
+      if (!response.ok) throw new Error("Failed to fetch users");
+      return response.json();
+    },
+    enabled: open,
+    staleTime: 0,
   });
 
   const { data: projects } = useQuery<{ id: string; title: string }[]>({
@@ -338,7 +351,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {users?.map((user) => (
+                        {realUsers?.map((user) => (
                           <SelectItem key={user.id} value={user.id}>
                             {user.firstName} {user.lastName}
                           </SelectItem>
@@ -367,7 +380,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="none">Nessuno</SelectItem>
-                        {users?.map((user) => (
+                        {realUsers?.map((user) => (
                           <SelectItem key={user.id} value={user.id}>
                             {user.firstName} {user.lastName}
                           </SelectItem>
@@ -387,7 +400,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
                 <FormItem>
                   <FormLabel>Assegna a (opzionale)</FormLabel>
                   <div className="space-y-3 border rounded-md p-4 max-h-60 overflow-y-auto">
-                    {users?.map((user) => (
+                    {allUsersIncludingInvited?.map((user) => (
                       <FormField
                         key={user.id}
                         control={form.control}
@@ -413,7 +426,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
                                 />
                               </FormControl>
                               <FormLabel className="text-sm font-normal cursor-pointer">
-                                {user.firstName} {user.lastName}
+                                {user.username || `${user.firstName} ${user.lastName}`}
                               </FormLabel>
                             </FormItem>
                           );
