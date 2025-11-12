@@ -791,9 +791,9 @@ export default function InfoPage() {
                 size="lg" 
                 variant="outline"
                 asChild
-                data-testid="button-login-final"
+                data-testid="button-demo-final"
               >
-                <a href="/login">
+                <a href="/demo">
                   Accedi alla Piattaforma
                 </a>
               </Button>
