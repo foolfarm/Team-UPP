@@ -228,6 +228,25 @@ export const repositoryFiles = pgTable("repository_files", {
   index("repository_files_uploader_idx").on(table.uploadedById),
 ]);
 
+// Leads table (lead acquisition from info page)
+export const leads = pgTable("leads", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  firstName: varchar("first_name", { length: 255 }).notNull(),
+  lastName: varchar("last_name", { length: 255 }).notNull(),
+  email: varchar("email", { length: 255 }).notNull(),
+  phone: varchar("phone", { length: 50 }),
+  company: varchar("company", { length: 255 }),
+  plan: varchar("plan", { length: 50 }).notNull(), // Team Piccolo, Team Medio, Team Grande
+  message: text("message"),
+  status: varchar("status", { length: 50 }).default("new").notNull(), // new, contacted, converted
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("leads_email_idx").on(table.email),
+  index("leads_status_idx").on(table.status),
+  index("leads_created_at_idx").on(table.createdAt),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
@@ -470,6 +489,23 @@ export const insertRepositoryFileSchema = createInsertSchema(repositoryFiles).om
   uploadedById: true,
 });
 
+export const insertLeadSchema = createInsertSchema(leads).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  status: true,
+}).extend({
+  firstName: z.string().min(2, "Il nome deve contenere almeno 2 caratteri"),
+  lastName: z.string().min(2, "Il cognome deve contenere almeno 2 caratteri"),
+  email: z.string().email("Email non valida"),
+  phone: z.string().optional(),
+  company: z.string().optional(),
+  plan: z.enum(["Team Piccolo", "Team Medio", "Team Grande"], {
+    required_error: "Seleziona un piano",
+  }),
+  message: z.string().optional(),
+});
+
 export const updateUserSchema = z.object({
   username: z.string().min(3).optional(),
   email: z.string().email().optional().nullable(),
@@ -507,3 +543,5 @@ export type InsertProjectRequest = z.infer<typeof insertProjectRequestSchema>;
 export type ProjectRequest = typeof projectRequests.$inferSelect;
 export type InsertRepositoryFile = z.infer<typeof insertRepositoryFileSchema>;
 export type RepositoryFile = typeof repositoryFiles.$inferSelect;
+export type InsertLead = z.infer<typeof insertLeadSchema>;
+export type Lead = typeof leads.$inferSelect;
