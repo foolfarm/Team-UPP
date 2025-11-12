@@ -26,6 +26,37 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### November 12, 2025 - Quick Task Completion Button
+- **Feature Implemented**: One-click task completion functionality for improved UX
+  - Added "Completa" button directly on task cards for instant task completion
+  - Replaced 3-step process (Edit → Change Status → Save) with 1-click completion
+  - Green visual theme with CheckCircle2 icon for completion semantics
+- **Frontend Implementation** (client/src/pages/billboard.tsx):
+  - **completeTaskMutation**: PATCH `/api/tasks/:id` with `{ completed: true }`
+    - Invalidates queries: `/api/tasks`, `/api/projects`, `/api/gamification/leaderboard`
+    - Toast notifications: "Task completato" (success) / "Errore" (failure)
+    - Loading state: "Completamento..." during mutation
+  - **"Completa" Button** (linee 937-951):
+    - Visible only if: `canEdit && !task.completed`
+    - Permission: admin OR task creator (canEdit = user.isAdmin || user.id === task.createdById)
+    - Style: green bg/border (`bg-green-500/10 border-green-500/30 text-green-500`)
+    - Positioned BEFORE edit/duplicate/delete buttons (prominent placement)
+    - Data-testid: `button-complete-task-{taskId}`
+  - **"Completato" Badge** (linee 857-865):
+    - Green badge visible only when `task.completed === true`
+    - Positioned after task number badges in card header
+    - Data-testid: `task-completed-badge-{taskId}`
+  - **CheckCircle2 Icon**: Already present in card header, turns green when completed (existing behavior)
+- **Integration with Gamification**:
+  - Mutation invalidates `/api/gamification/leaderboard` → triggers leaderboard refresh
+  - Backend awards points to task OWNER in fire-and-forget pattern (existing behavior)
+  - Points immediately reflected in weekly leaderboard after completion
+- **User Flow**:
+  - **Before**: Click "Modifica" → Change status dropdown → Save (3 interactions + form)
+  - **After**: Click "Completa" → Task instantly completed (1 click)
+- **Testing**: E2E playwright test verified complete flow - button visible for non-completed tasks, completion triggers backend PATCH, badge appears, button disappears, leaderboard updates, gamification points awarded
+- **Architect Review**: PASS - mutation logic correct, visual indicators appropriate, permission model matches requirements, integration with gamification working
+
 ### November 12, 2025 - Gamification System "Top Tasker" (Leaderboard & Badges)
 - **Feature Implemented**: Complete gamification system to reward task completion performance
   - Automated scoring based on deadline adherence (early completion earns bonus points)
