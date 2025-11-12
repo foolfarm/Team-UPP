@@ -65,14 +65,15 @@ interface CreateTaskDialogProps {
   mode?: "create" | "duplicate";
 }
 
-const createTaskFormSchema = (hasProjectId: boolean) => insertTaskSchema.extend({
-  deadline: z.string().optional(),
-  projectSelection: hasProjectId ? z.string().optional() : z.string().min(1, "Il progetto è obbligatorio"),
-  newProjectName: z.string().optional(),
-  assigneeIds: z.array(z.string()).optional(),
-  ownerId: z.string().min(1, "Il proprietario è obbligatorio"),
-  approverId: z.string().optional(),
-}).omit({ completed: true, projectId: true }).refine(
+const createTaskFormSchemaBase = insertTaskSchema
+  .omit({ projectId: true })
+  .extend({
+    deadline: z.string().optional(),
+    projectSelection: z.string().optional(),
+    newProjectName: z.string().optional(),
+  });
+
+const createTaskFormSchemaWithProject = createTaskFormSchemaBase.refine(
   (data) => {
     if (data.projectSelection === "__new__") {
       return !!data.newProjectName && data.newProjectName.trim().length > 0;
@@ -85,7 +86,22 @@ const createTaskFormSchema = (hasProjectId: boolean) => insertTaskSchema.extend(
   }
 );
 
-type TaskFormData = z.infer<ReturnType<typeof createTaskFormSchema>>;
+const createTaskFormSchemaWithoutProject = createTaskFormSchemaBase.extend({
+  projectSelection: z.string().min(1, "Il progetto è obbligatorio"),
+}).refine(
+  (data) => {
+    if (data.projectSelection === "__new__") {
+      return !!data.newProjectName && data.newProjectName.trim().length > 0;
+    }
+    return true;
+  },
+  {
+    message: "Il nome del nuovo progetto è obbligatorio",
+    path: ["newProjectName"],
+  }
+);
+
+type TaskFormData = z.infer<typeof createTaskFormSchemaBase>;
 
 type Project = {
   id: string;
@@ -113,7 +129,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
   });
 
   const form = useForm<TaskFormData>({
-    resolver: zodResolver(createTaskFormSchema(!!projectId)),
+    resolver: zodResolver(projectId ? createTaskFormSchemaWithProject : createTaskFormSchemaWithoutProject),
     defaultValues: {
       title: "",
       description: "",
@@ -599,7 +615,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                     // Get the object URL from the response
                     setPdfUrl(file.uploadURL || "");
                     setPdfFilename(file.name);
-                    setPdfFileSize(file.size);
+                    setPdfFileSize(file.size || 0);
                     toast({
                       title: "PDF caricato",
                       description: `File "${file.name}" caricato con successo`,
