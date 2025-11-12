@@ -78,14 +78,14 @@ export function DemoAIAssistant() {
       const lowerText = messageText.toLowerCase();
       let response = mockConversations.default;
 
-      if (lowerText.includes("migliora") || lowerText.includes("ai") || lowerText.includes("testo") || lowerText.includes("rewriting")) {
+      if (lowerText.includes("aiuto") || lowerText.includes("help") || lowerText.includes("completo")) {
+        response = mockConversations.aiuto;
+      } else if (lowerText.includes("migliora") || lowerText.includes("testo") || lowerText.includes("rewriting")) {
         response = mockConversations.migliora;
       } else if (lowerText.includes("task") || lowerText.includes("crea")) {
         response = mockConversations["crea task"];
       } else if (lowerText.includes("progett")) {
         response = mockConversations.progetti;
-      } else if (lowerText.includes("aiuto") || lowerText.includes("help")) {
-        response = mockConversations.aiuto;
       }
 
       const assistantMessage: Message = {
@@ -118,7 +118,12 @@ export function DemoAIAssistant() {
   }
 
   return (
-    <Card className="fixed bottom-6 right-6 w-[380px] h-[600px] shadow-[0_20px_60px_rgba(0,0,0,0.5)] border-white/10 bg-gradient-to-br from-[#111111] to-[#0d0d0d] z-50 flex flex-col">
+    <Card 
+      role="dialog" 
+      aria-labelledby="ai-assistant-title"
+      aria-modal="true"
+      className="fixed bottom-6 right-6 w-[380px] h-[600px] shadow-[0_20px_60px_rgba(0,0,0,0.5)] border-white/10 bg-gradient-to-br from-[#111111] to-[#0d0d0d] z-50 flex flex-col"
+    >
       <CardHeader className="border-b border-white/10 pb-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -126,7 +131,7 @@ export function DemoAIAssistant() {
               <Bot className="w-5 h-5 text-white" />
             </div>
             <div>
-              <CardTitle className="text-base text-white/95">Assistente AI</CardTitle>
+              <CardTitle id="ai-assistant-title" className="text-base text-white/95">Assistente AI</CardTitle>
               <div className="flex items-center gap-1.5 mt-1">
                 <div className="w-2 h-2 rounded-full bg-[#32d74b] animate-pulse" />
                 <span className="text-xs text-white/60">Online</span>
