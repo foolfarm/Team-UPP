@@ -17,6 +17,7 @@ import fs from "fs/promises";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { sendNewTaskNotification } from "./notifications";
+import { getLeaderboard, getUserBadges, getUserTaskScores, awardPointsForTask, checkAndAwardBadges } from "./gamification";
 
 
 // Rate limiting for login attempts
@@ -550,8 +551,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           updatedAt: inv.updatedAt,
         }));
         
-        // Combine real users and virtual users
-        combinedUsers = [...allUsers, ...virtualUsers];
+        // Combine real users and virtual users (cast to match type)
+        combinedUsers = [...allUsers, ...(virtualUsers as unknown as typeof allUsers)];
       }
       
       // Sanitize response based on user role
@@ -1445,6 +1446,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         return taskWithAssignees;
       });
+
+      // Gamification: Award points and check badges when task is completed for the first time
+      if (completed === true && !existingTask.completed && task) {
+        // Award points to task owner (fire-and-forget, don't block response)
+        const ownerId = task.ownerId;
+        const completedAt = task.completedAt || new Date();
+        const deadline = task.deadline;
+
+        awardPointsForTask(ownerId, id, completedAt, deadline)
+          .then(({ points, daysFromDeadline }) => {
+            console.log(`[Gamification] Awarded ${points} points to user ${ownerId} for task ${id} (days from deadline: ${daysFromDeadline})`);
+            // Check and award badges after scoring
+            return checkAndAwardBadges(ownerId);
+          })
+          .then(() => {
+            console.log(`[Gamification] Badge check completed for user ${ownerId}`);
+          })
+          .catch((error) => {
+            console.error(`[Gamification] Error processing gamification for task ${id}:`, error);
+          });
+      }
 
       res.json(task);
     } catch (error: any) {
@@ -2992,6 +3014,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating lead:", error);
       res.status(500).json({ message: "Failed to update lead" });
+    }
+  });
+
+  // ==================== GAMIFICATION ENDPOINTS ====================
+
+  // GET /api/gamification/leaderboard - Get Top N users leaderboard
+  app.get('/api/gamification/leaderboard', isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 3;
+      const weekStart = req.query.weekStart ? new Date(req.query.weekStart as string) : undefined;
+      const weekEnd = req.query.weekEnd ? new Date(req.query.weekEnd as string) : undefined;
+
+      const leaderboard = await getLeaderboard(limit, weekStart, weekEnd);
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch leaderboard" });
+    }
+  });
+
+  // GET /api/gamification/user-badges/:userId - Get user badges with progress
+  app.get('/api/gamification/user-badges/:userId', isAuthenticated, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const badges = await getUserBadges(userId);
+      res.json(badges);
+    } catch (error) {
+      console.error("Error fetching user badges:", error);
+      res.status(500).json({ message: "Failed to fetch user badges" });
+    }
+  });
+
+  // GET /api/gamification/user-scores/:userId - Get detailed task scores for user
+  app.get('/api/gamification/user-scores/:userId', isAuthenticated, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const scores = await getUserTaskScores(userId, limit);
+      res.json(scores);
+    } catch (error) {
+      console.error("Error fetching user scores:", error);
+      res.status(500).json({ message: "Failed to fetch user scores" });
     }
   });
 
