@@ -349,7 +349,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Progetto *</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value || undefined}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger data-testid="select-project">
                             <SelectValue placeholder="Seleziona un progetto" />
@@ -401,7 +401,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Stato</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || undefined}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-status">
                           <SelectValue />
@@ -424,7 +424,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Priorità</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || undefined}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-priority">
                           <SelectValue />
@@ -493,7 +493,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Owner *</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || undefined}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-owner">
                           <SelectValue placeholder="Seleziona owner" />

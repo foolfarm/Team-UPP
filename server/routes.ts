@@ -1281,7 +1281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         throw new Error("Failed to create task after retries");
       }
 
-      res.json(task);
+      res.status(201).json(task);
     } catch (error: any) {
       console.error("Error creating task:", error);
       if (error.message?.includes("not found")) {
