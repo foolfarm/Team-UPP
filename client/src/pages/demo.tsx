@@ -6,7 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { Calendar, CheckCircle2, Clock, User, Plus, Eye, ArrowRight, Sparkles, LayoutDashboard, Users, CalendarDays } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Calendar, CheckCircle2, Clock, User, Plus, Eye, ArrowRight, Sparkles, LayoutDashboard, Users, CalendarDays, FileAudio, Mic, BarChart3, TrendingUp, ChevronDown, Euro } from "lucide-react";
 import { format, addDays } from "date-fns";
 import { it } from "date-fns/locale";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
@@ -47,6 +49,35 @@ type MockEvent = {
   endDate: Date;
   location: string;
   registrations: number;
+};
+
+type MockRecording = {
+  id: string;
+  title: string;
+  duration: number;
+  recordedAt: Date;
+  status: "completed" | "processing" | "failed";
+  createdBy: string;
+  summary: string;
+  transcription: string;
+};
+
+type MockAnalyticsProject = {
+  id: string;
+  title: string;
+  description: string;
+  totalWorkingDays: number;
+  totalCost: number;
+  tasksCount: number;
+  completedTasksCount: number;
+  userBreakdown: {
+    userName: string;
+    userEmail: string;
+    dailyRate: number;
+    totalDays: number;
+    totalCost: number;
+    tasksCount: number;
+  }[];
 };
 
 const mockProjects: MockProject[] = [
@@ -208,6 +239,139 @@ const mockEvents: MockEvent[] = [
   }
 ];
 
+const mockRecordings: MockRecording[] = [
+  {
+    id: "1",
+    title: "Riunione Progetto Website Redesign",
+    duration: 1847,
+    recordedAt: addDays(new Date(), -3),
+    status: "completed",
+    createdBy: "Laura Bianchi",
+    summary: "Durante la riunione sono stati discussi i seguenti punti chiave:\n\n1. Approvazione finale della palette colori e typography del nuovo design system\n2. Review dei wireframe della homepage con feedback positivi dal team\n3. Definizione timeline per la fase di sviluppo frontend\n4. Assegnazione task per l'implementazione dei componenti UI\n5. Prossimo meeting fissato per il 20 novembre per la review del primo prototipo",
+    transcription: "Laura: Buongiorno a tutti, grazie per essere presenti. Oggi discuteremo l'avanzamento del progetto website redesign. Mario, puoi darci un update sulla palette colori?\n\nMario: Certo Laura. Abbiamo finalizzato la palette con i colori brand principali: blu #0a84ff per gli elementi primari, grigio scuro #1a1a1a per gli sfondi, e bianco #ffffff per i testi. Abbiamo anche selezionato Inter come font principale.\n\nAndrea: Perfetto, ho già iniziato a creare i wireframe della homepage usando queste linee guida. Li condivido ora sullo schermo..."
+  },
+  {
+    id: "2",
+    title: "Planning Sprint Lancio Prodotto Q1",
+    duration: 2156,
+    recordedAt: addDays(new Date(), -7),
+    status: "completed",
+    createdBy: "Giuseppe Neri",
+    summary: "Riunione di planning per il lancio del prodotto nel Q1 2025:\n\n1. Analisi competitor completata con insights chiave sul posizionamento\n2. Strategia di pricing definita con tre tier: Basic, Pro, Enterprise\n3. Piano marketing approvato con focus su social media e content marketing\n4. Timeline di lancio confermata per fine marzo 2025\n5. Budget allocato per campagne advertising e PR\n6. KPI definiti: 500 early adopters nei primi 30 giorni, 10% conversion rate",
+    transcription: "Giuseppe: Iniziamo con l'analisi competitor. Francesca, quali sono i principali insight?\n\nFrancesca: Abbiamo identificato 5 competitor diretti. Il loro pricing medio è €49/mese per il tier base. Noi puntiamo a €39/mese per essere più competitivi.\n\nLaura: Ottima strategia. Per il marketing, propongo di concentrarci su LinkedIn e Instagram con contenuti educativi..."
+  },
+  {
+    id: "3",
+    title: "Standup Team - Aggiornamento Settimanale",
+    duration: 892,
+    recordedAt: addDays(new Date(), -1),
+    status: "completed",
+    createdBy: "Mario Rossi",
+    summary: "Standup settimanale del team:\n\n1. Andrea ha completato i wireframe della homepage, pronti per review\n2. Laura sta lavorando alla definizione della typography, completamento previsto domani\n3. Giuseppe ha finalizzato l'analisi competitor con report dettagliato\n4. Francesca ha iniziato la preparazione dei materiali marketing\n5. Nessun blocker segnalato\n6. Prossimo standup venerdì prossimo alle 10:00",
+    transcription: "Mario: Buongiorno team, facciamo il punto veloce. Andrea, come procede con i wireframe?\n\nAndrea: Ho completato tutti i wireframe della homepage ieri sera. Li ho condivisi su Figma per la review.\n\nLaura: Ottimo lavoro Andrea. Io sto definendo gli ultimi dettagli della typography, dovrei finire entro domani..."
+  }
+];
+
+const mockAnalytics: MockAnalyticsProject[] = [
+  {
+    id: "1",
+    title: "Redesign Website Aziendale",
+    description: "Rinnovamento completo del sito web corporate con nuovo design system",
+    totalWorkingDays: 42.5,
+    totalCost: 18750,
+    tasksCount: 12,
+    completedTasksCount: 7,
+    userBreakdown: [
+      {
+        userName: "Laura Bianchi",
+        userEmail: "laura.bianchi@foolfarm.com",
+        dailyRate: 450,
+        totalDays: 18.5,
+        totalCost: 8325,
+        tasksCount: 5
+      },
+      {
+        userName: "Andrea Verdi",
+        userEmail: "andrea.verdi@foolfarm.com",
+        dailyRate: 420,
+        totalDays: 15.0,
+        totalCost: 6300,
+        tasksCount: 4
+      },
+      {
+        userName: "Mario Rossi",
+        userEmail: "mario.rossi@foolfarm.com",
+        dailyRate: 480,
+        totalDays: 9.0,
+        totalCost: 4320,
+        tasksCount: 3
+      }
+    ]
+  },
+  {
+    id: "2",
+    title: "Lancio Prodotto Q1 2025",
+    description: "Pianificazione e esecuzione del lancio del nuovo prodotto per il primo trimestre",
+    totalWorkingDays: 67.0,
+    totalCost: 29850,
+    tasksCount: 18,
+    completedTasksCount: 5,
+    userBreakdown: [
+      {
+        userName: "Giuseppe Neri",
+        userEmail: "giuseppe.neri@foolfarm.com",
+        dailyRate: 460,
+        totalDays: 22.0,
+        totalCost: 10120,
+        tasksCount: 7
+      },
+      {
+        userName: "Laura Bianchi",
+        userEmail: "laura.bianchi@foolfarm.com",
+        dailyRate: 450,
+        totalDays: 25.0,
+        totalCost: 11250,
+        tasksCount: 6
+      },
+      {
+        userName: "Francesca Gialli",
+        userEmail: "francesca.gialli@foolfarm.com",
+        dailyRate: 430,
+        totalDays: 20.0,
+        totalCost: 8600,
+        tasksCount: 5
+      }
+    ]
+  },
+  {
+    id: "3",
+    title: "Ottimizzazione SEO",
+    description: "Miglioramento posizionamento organico sui motori di ricerca",
+    totalWorkingDays: 28.0,
+    totalCost: 12180,
+    tasksCount: 8,
+    completedTasksCount: 8,
+    userBreakdown: [
+      {
+        userName: "Andrea Verdi",
+        userEmail: "andrea.verdi@foolfarm.com",
+        dailyRate: 420,
+        totalDays: 18.0,
+        totalCost: 7560,
+        tasksCount: 5
+      },
+      {
+        userName: "Mario Rossi",
+        userEmail: "mario.rossi@foolfarm.com",
+        dailyRate: 480,
+        totalDays: 10.0,
+        totalCost: 4800,
+        tasksCount: 3
+      }
+    ]
+  }
+];
+
 const priorityColors = {
   bassa: "bg-blue-500/20 text-blue-400 border-blue-500/30",
   media: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
@@ -223,7 +387,9 @@ const statusLabels = {
 
 export default function Demo() {
   const [groupBy, setGroupBy] = useState<"status" | "project" | "deadline">("status");
-  const [selectedView, setSelectedView] = useState<"tasks" | "projects" | "events">("tasks");
+  const [selectedView, setSelectedView] = useState<"tasks" | "projects" | "events" | "recordings" | "analytics">("tasks");
+  const [selectedRecording, setSelectedRecording] = useState<MockRecording | null>(null);
+  const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
 
   const groupedTasks = mockTasks.reduce((acc, task) => {
     let key: string;
@@ -387,11 +553,11 @@ export default function Demo() {
       <div className="mx-auto max-w-[1800px] px-4 py-6 md:px-8 md:py-8 lg:px-12 lg:py-12">
         {/* View Selector */}
         <div className="mb-6 md:mb-8">
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-gradient-to-r from-[#111111] to-[#0d0d0d] rounded-2xl md:rounded-3xl p-4 md:p-6 border border-white/[0.08]">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 bg-gradient-to-r from-[#111111] to-[#0d0d0d] rounded-2xl md:rounded-3xl p-4 md:p-6 border border-white/[0.08]">
             <Button
               onClick={() => setSelectedView("tasks")}
               variant={selectedView === "tasks" ? "default" : "ghost"}
-              className={`flex-1 gap-2 h-10 md:h-12 text-sm md:text-base ${
+              className={`gap-2 h-10 md:h-12 text-sm md:text-base ${
                 selectedView === "tasks" 
                   ? "bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white" 
                   : "text-white/70 hover:text-white/95 hover:bg-white/10"
@@ -399,12 +565,12 @@ export default function Demo() {
               data-testid="button-view-tasks"
             >
               <LayoutDashboard className="w-4 h-4 md:w-5 md:h-5" />
-              Task Management
+              <span className="hidden sm:inline">Task</span>
             </Button>
             <Button
               onClick={() => setSelectedView("projects")}
               variant={selectedView === "projects" ? "default" : "ghost"}
-              className={`flex-1 gap-2 h-10 md:h-12 text-sm md:text-base ${
+              className={`gap-2 h-10 md:h-12 text-sm md:text-base ${
                 selectedView === "projects" 
                   ? "bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white" 
                   : "text-white/70 hover:text-white/95 hover:bg-white/10"
@@ -412,12 +578,12 @@ export default function Demo() {
               data-testid="button-view-projects"
             >
               <Users className="w-4 h-4 md:w-5 md:h-5" />
-              Progetti
+              <span className="hidden sm:inline">Progetti</span>
             </Button>
             <Button
               onClick={() => setSelectedView("events")}
               variant={selectedView === "events" ? "default" : "ghost"}
-              className={`flex-1 gap-2 h-10 md:h-12 text-sm md:text-base ${
+              className={`gap-2 h-10 md:h-12 text-sm md:text-base ${
                 selectedView === "events" 
                   ? "bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white" 
                   : "text-white/70 hover:text-white/95 hover:bg-white/10"
@@ -425,7 +591,33 @@ export default function Demo() {
               data-testid="button-view-events"
             >
               <CalendarDays className="w-4 h-4 md:w-5 md:h-5" />
-              Eventi
+              <span className="hidden sm:inline">Eventi</span>
+            </Button>
+            <Button
+              onClick={() => setSelectedView("recordings")}
+              variant={selectedView === "recordings" ? "default" : "ghost"}
+              className={`gap-2 h-10 md:h-12 text-sm md:text-base ${
+                selectedView === "recordings" 
+                  ? "bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white" 
+                  : "text-white/70 hover:text-white/95 hover:bg-white/10"
+              }`}
+              data-testid="button-view-recordings"
+            >
+              <FileAudio className="w-4 h-4 md:w-5 md:h-5" />
+              <span className="hidden sm:inline">Riunioni</span>
+            </Button>
+            <Button
+              onClick={() => setSelectedView("analytics")}
+              variant={selectedView === "analytics" ? "default" : "ghost"}
+              className={`gap-2 h-10 md:h-12 text-sm md:text-base ${
+                selectedView === "analytics" 
+                  ? "bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white" 
+                  : "text-white/70 hover:text-white/95 hover:bg-white/10"
+              }`}
+              data-testid="button-view-analytics"
+            >
+              <BarChart3 className="w-4 h-4 md:w-5 md:h-5" />
+              <span className="hidden sm:inline">Analytics</span>
             </Button>
           </div>
         </div>
@@ -614,6 +806,261 @@ export default function Demo() {
                   <h4 className="text-sm md:text-base font-semibold text-white/95 mb-1">Gestione Progetti Democratica</h4>
                   <p className="text-xs md:text-sm text-white/70">
                     Tutti gli utenti autenticati possono gestire task all'interno dei progetti. Gli admin possono creare e gestire i progetti.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Recordings View */}
+        {selectedView === "recordings" && (
+          <div>
+            <div className="flex items-center gap-3 md:gap-4 mb-6 md:mb-8">
+              <FileAudio className="w-5 h-5 md:w-6 md:h-6 text-[#0a84ff]" />
+              <h2 className="text-lg md:text-xl font-bold text-white/95">Registrazioni Riunioni con AI</h2>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
+              {mockRecordings.map((recording) => {
+                const formatDuration = (seconds: number): string => {
+                  const hours = Math.floor(seconds / 3600);
+                  const minutes = Math.floor((seconds % 3600) / 60);
+                  const secs = seconds % 60;
+                  if (hours > 0) return `${hours}h ${minutes}m`;
+                  if (minutes > 0) return `${minutes}m ${secs}s`;
+                  return `${secs}s`;
+                };
+
+                return (
+                  <Card 
+                    key={recording.id} 
+                    className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] border-white/[0.08] shadow-[0_4px_12px_rgba(0,0,0,0.4)] hover-elevate cursor-pointer"
+                    onClick={() => setSelectedRecording(recording)}
+                    data-testid={`card-recording-${recording.id}`}
+                  >
+                    <CardHeader>
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="text-base md:text-lg font-bold text-white/95 flex-1">{recording.title}</h3>
+                        <Badge className="bg-[#32d74b]/20 text-[#32d74b] border-[#32d74b]/30 text-xs">
+                          Completato
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-4 mt-3">
+                        <div className="flex items-center gap-1.5 text-xs text-white/60">
+                          <Clock className="w-3 h-3" />
+                          {formatDuration(recording.duration)}
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-white/60">
+                          <User className="w-3 h-3" />
+                          {recording.createdBy}
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="text-xs text-white/50">
+                        {format(recording.recordedAt, "d MMMM yyyy 'alle' HH:mm", { locale: it })}
+                      </div>
+                      
+                      <div className="pt-3 border-t border-white/[0.06]">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Sparkles className="w-4 h-4 text-[#0a84ff]" />
+                          <span className="text-xs font-semibold text-white/90">Riassunto AI (GPT-4)</span>
+                        </div>
+                        <p className="text-xs md:text-sm text-white/70 line-clamp-4">
+                          {recording.summary.split("\n")[0]}
+                        </p>
+                      </div>
+
+                      <Button 
+                        disabled
+                        className="w-full gap-2 bg-white/10 text-white/50 cursor-not-allowed h-9"
+                        data-testid={`button-view-recording-${recording.id}`}
+                      >
+                        Visualizza Dettagli
+                        <Eye className="w-3 h-3 md:w-4 md:h-4" />
+                      </Button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 md:mt-8 p-4 md:p-6 bg-gradient-to-r from-[#0a84ff]/10 to-[#007aff]/10 border border-[#0a84ff]/20 rounded-2xl md:rounded-3xl">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+                <Sparkles className="w-5 h-5 md:w-6 md:h-6 text-[#0a84ff]" />
+                <div className="flex-1">
+                  <h4 className="text-sm md:text-base font-semibold text-white/95 mb-1">Registrazioni con AI Integrata</h4>
+                  <p className="text-xs md:text-sm text-white/70">
+                    Tutti gli utenti autenticati possono registrare riunioni. Trascrizione automatica con Whisper-1 e riassunti AI generati con GPT-4o per ogni meeting.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Analytics View */}
+        {selectedView === "analytics" && (
+          <div>
+            <div className="flex items-center gap-3 md:gap-4 mb-6 md:mb-8">
+              <BarChart3 className="w-5 h-5 md:w-6 md:h-6 text-[#0a84ff]" />
+              <h2 className="text-lg md:text-xl font-bold text-white/95">Analytics Progetti e Costi</h2>
+            </div>
+
+            {/* KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6 mb-8">
+              <Card className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] border-white/[0.08]">
+                <CardHeader className="pb-3">
+                  <p className="text-xs text-white/50 uppercase tracking-wider">Progetti Totali</p>
+                  <p className="text-2xl md:text-3xl font-bold text-white/95">{mockAnalytics.length}</p>
+                </CardHeader>
+              </Card>
+              
+              <Card className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] border-white/[0.08]">
+                <CardHeader className="pb-3">
+                  <p className="text-xs text-white/50 uppercase tracking-wider">Giorni Lavorativi</p>
+                  <p className="text-2xl md:text-3xl font-bold text-[#0a84ff]">
+                    {mockAnalytics.reduce((sum, p) => sum + p.totalWorkingDays, 0).toFixed(1)}
+                  </p>
+                </CardHeader>
+              </Card>
+              
+              <Card className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] border-white/[0.08]">
+                <CardHeader className="pb-3">
+                  <p className="text-xs text-white/50 uppercase tracking-wider">Costo Totale</p>
+                  <p className="text-2xl md:text-3xl font-bold text-[#32d74b]">
+                    €{mockAnalytics.reduce((sum, p) => sum + p.totalCost, 0).toLocaleString()}
+                  </p>
+                </CardHeader>
+              </Card>
+              
+              <Card className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] border-white/[0.08]">
+                <CardHeader className="pb-3">
+                  <p className="text-xs text-white/50 uppercase tracking-wider">Task Totali</p>
+                  <p className="text-2xl md:text-3xl font-bold text-white/95">
+                    {mockAnalytics.reduce((sum, p) => sum + p.tasksCount, 0)}
+                  </p>
+                </CardHeader>
+              </Card>
+              
+              <Card className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] border-white/[0.08]">
+                <CardHeader className="pb-3">
+                  <p className="text-xs text-white/50 uppercase tracking-wider">Task Completati</p>
+                  <p className="text-2xl md:text-3xl font-bold text-[#ffd60a]">
+                    {mockAnalytics.reduce((sum, p) => sum + p.completedTasksCount, 0)}
+                  </p>
+                </CardHeader>
+              </Card>
+            </div>
+
+            {/* Project Breakdown */}
+            <div className="space-y-4">
+              {mockAnalytics.map((project) => {
+                const isExpanded = expandedProjects.has(project.id);
+                const toggleExpand = () => {
+                  const newExpanded = new Set(expandedProjects);
+                  if (isExpanded) {
+                    newExpanded.delete(project.id);
+                  } else {
+                    newExpanded.add(project.id);
+                  }
+                  setExpandedProjects(newExpanded);
+                };
+
+                return (
+                  <Collapsible key={project.id} open={isExpanded} onOpenChange={toggleExpand}>
+                    <Card className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] border-white/[0.08] hover-elevate">
+                      <CollapsibleTrigger className="w-full" data-testid={`collapsible-project-${project.id}`}>
+                        <CardHeader>
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 text-left">
+                              <h3 className="text-base md:text-lg font-bold text-white/95 mb-2">{project.title}</h3>
+                              <p className="text-xs md:text-sm text-white/60">{project.description}</p>
+                            </div>
+                            <ChevronDown 
+                              className={`w-5 h-5 text-white/60 transition-transform ${isExpanded ? "rotate-180" : ""}`} 
+                            />
+                          </div>
+                          
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                            <div>
+                              <p className="text-xs text-white/50 mb-1">Giorni Lavorativi</p>
+                              <p className="text-lg font-bold text-[#0a84ff]">{project.totalWorkingDays.toFixed(1)}</p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-white/50 mb-1">Costo Totale</p>
+                              <p className="text-lg font-bold text-[#32d74b]">€{project.totalCost.toLocaleString()}</p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-white/50 mb-1">Task</p>
+                              <p className="text-lg font-bold text-white/90">{project.tasksCount}</p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-white/50 mb-1">Completati</p>
+                              <p className="text-lg font-bold text-[#ffd60a]">{project.completedTasksCount}</p>
+                            </div>
+                          </div>
+                        </CardHeader>
+                      </CollapsibleTrigger>
+                      
+                      <CollapsibleContent>
+                        <CardContent className="pt-0">
+                          <div className="border-t border-white/[0.06] pt-4">
+                            <h4 className="text-sm font-semibold text-white/90 mb-3">Breakdown per Utente</h4>
+                            <div className="overflow-x-auto">
+                              <Table>
+                                <TableHeader>
+                                  <TableRow className="border-white/[0.06] hover:bg-white/[0.02]">
+                                    <TableHead className="text-white/70">Utente</TableHead>
+                                    <TableHead className="text-right text-white/70">Tariffa (€/g)</TableHead>
+                                    <TableHead className="text-right text-white/70">Giorni</TableHead>
+                                    <TableHead className="text-right text-white/70">Costo</TableHead>
+                                    <TableHead className="text-right text-white/70">Task</TableHead>
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {project.userBreakdown.map((user, idx) => (
+                                    <TableRow key={idx} className="border-white/[0.06] hover:bg-white/[0.02]">
+                                      <TableCell>
+                                        <div>
+                                          <p className="font-medium text-white/90 text-sm">{user.userName}</p>
+                                          <p className="text-xs text-white/50">{user.userEmail}</p>
+                                        </div>
+                                      </TableCell>
+                                      <TableCell className="text-right text-white/70 text-sm">
+                                        €{user.dailyRate}
+                                      </TableCell>
+                                      <TableCell className="text-right font-medium text-white/90 text-sm">
+                                        {user.totalDays.toFixed(1)}
+                                      </TableCell>
+                                      <TableCell className="text-right font-semibold text-[#32d74b] text-sm">
+                                        €{user.totalCost.toLocaleString()}
+                                      </TableCell>
+                                      <TableCell className="text-right text-white/70 text-sm">
+                                        {user.tasksCount}
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </CollapsibleContent>
+                    </Card>
+                  </Collapsible>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 md:mt-8 p-4 md:p-6 bg-gradient-to-r from-[#0a84ff]/10 to-[#007aff]/10 border border-[#0a84ff]/20 rounded-2xl md:rounded-3xl">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+                <TrendingUp className="w-5 h-5 md:w-6 md:h-6 text-[#0a84ff]" />
+                <div className="flex-1">
+                  <h4 className="text-sm md:text-base font-semibold text-white/95 mb-1">Analytics Avanzate con Export Excel</h4>
+                  <p className="text-xs md:text-sm text-white/70">
+                    Dashboard analytics completa per admin con metriche dettagliate per progetto, calcolo automatico dei costi basato su tariffe giornaliere, giorni lavorativi (esclusi weekend e festività italiane), e export in formato Excel.
                   </p>
                 </div>
               </div>
