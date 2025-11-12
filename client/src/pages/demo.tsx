@@ -8,11 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Calendar, CheckCircle2, Clock, User, Plus, Eye, ArrowRight, Sparkles, LayoutDashboard, Users, CalendarDays, FileAudio, Mic, BarChart3, TrendingUp, ChevronDown, Euro } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Calendar, CheckCircle2, Clock, User, Plus, Eye, ArrowRight, Sparkles, LayoutDashboard, Users, CalendarDays, FileAudio, Mic, BarChart3, TrendingUp, ChevronDown, Euro, Upload, Loader2 } from "lucide-react";
 import { format, addDays } from "date-fns";
 import { it } from "date-fns/locale";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
 import foolFarmLogo from "@assets/Logo FF Usa_1762589317784.png";
+import { DemoAIAssistant } from "@/components/demo-ai-assistant";
 
 type MockTask = {
   id: string;
@@ -390,6 +392,33 @@ export default function Demo() {
   const [selectedView, setSelectedView] = useState<"tasks" | "projects" | "events" | "recordings" | "analytics">("tasks");
   const [selectedRecording, setSelectedRecording] = useState<MockRecording | null>(null);
   const [expandedProjects, setExpandedProjects] = useState<Set<string>>(new Set());
+  const [uploadingFile, setUploadingFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [showUploadForm, setShowUploadForm] = useState(false);
+  
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    setUploadingFile(file);
+    setUploadProgress(0);
+    
+    // Simulate upload progress
+    const interval = setInterval(() => {
+      setUploadProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          setTimeout(() => {
+            setUploadingFile(null);
+            setShowUploadForm(false);
+            setUploadProgress(0);
+          }, 1000);
+          return 100;
+        }
+        return prev + 10;
+      });
+    }, 300);
+  };
 
   const groupedTasks = mockTasks.reduce((acc, task) => {
     let key: string;
@@ -816,10 +845,94 @@ export default function Demo() {
         {/* Recordings View */}
         {selectedView === "recordings" && (
           <div>
-            <div className="flex items-center gap-3 md:gap-4 mb-6 md:mb-8">
-              <FileAudio className="w-5 h-5 md:w-6 md:h-6 text-[#0a84ff]" />
-              <h2 className="text-lg md:text-xl font-bold text-white/95">Registrazioni Riunioni con AI</h2>
+            <div className="flex items-center justify-between gap-3 md:gap-4 mb-6 md:mb-8">
+              <div className="flex items-center gap-3 md:gap-4">
+                <FileAudio className="w-5 h-5 md:w-6 md:h-6 text-[#0a84ff]" />
+                <h2 className="text-lg md:text-xl font-bold text-white/95">Registrazioni Riunioni con AI</h2>
+              </div>
+              <Button
+                onClick={() => setShowUploadForm(!showUploadForm)}
+                className="gap-2 bg-[#0a84ff] hover:bg-[#007aff] text-white"
+                data-testid="button-toggle-upload-form"
+              >
+                <Upload className="w-4 h-4" />
+                <span className="hidden sm:inline">Carica Registrazione</span>
+              </Button>
             </div>
+
+            {/* Upload Form */}
+            {showUploadForm && (
+              <Card className="mb-6 bg-gradient-to-br from-[#111111] to-[#0d0d0d] border-white/[0.08]">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <Upload className="w-5 h-5 text-[#0a84ff]" />
+                    <h3 className="text-base font-bold text-white/95">Carica Nuova Registrazione</h3>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {!uploadingFile ? (
+                    <>
+                      <div>
+                        <label className="text-sm text-white/70 mb-2 block">Titolo Riunione</label>
+                        <Input
+                          placeholder="Es: Planning Sprint Q2"
+                          className="bg-white/[0.05] border-white/10 text-white/90 placeholder:text-white/40"
+                          data-testid="input-recording-title"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-sm text-white/70 mb-2 block">File Audio</label>
+                        <div className="relative">
+                          <Input
+                            type="file"
+                            accept="audio/*"
+                            onChange={handleFileUpload}
+                            className="bg-white/[0.05] border-white/10 text-white/90 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[#0a84ff] file:text-white file:text-sm hover:file:bg-[#007aff]"
+                            data-testid="input-recording-file"
+                          />
+                        </div>
+                        <p className="text-xs text-white/50 mt-2">Formati supportati: MP3, WAV, M4A, OGG (max 200MB)</p>
+                      </div>
+                      <div className="flex items-center gap-2 p-3 bg-[#0a84ff]/10 border border-[#0a84ff]/20 rounded-lg">
+                        <Sparkles className="w-4 h-4 text-[#0a84ff]" />
+                        <p className="text-xs text-white/70">
+                          L'audio verrà trascritto con Whisper-1 e riassunto automaticamente con GPT-4o
+                        </p>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3">
+                        <FileAudio className="w-8 h-8 text-[#0a84ff]" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-white/90">{uploadingFile.name}</p>
+                          <p className="text-xs text-white/50">{(uploadingFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                        </div>
+                      </div>
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm text-white/70">Upload in corso...</span>
+                          <span className="text-sm font-semibold text-[#0a84ff]">{uploadProgress}%</span>
+                        </div>
+                        <Progress value={uploadProgress} className="h-2 bg-white/10" />
+                      </div>
+                      {uploadProgress === 100 && (
+                        <div className="flex items-center gap-2 p-3 bg-[#32d74b]/10 border border-[#32d74b]/20 rounded-lg">
+                          <CheckCircle2 className="w-4 h-4 text-[#32d74b]" />
+                          <p className="text-sm text-white/90">Upload completato! Elaborazione AI in corso...</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex items-center justify-center gap-2 pt-2">
+                    <Badge variant="outline" className="bg-white/[0.05] border-white/10 text-white/50 text-xs">
+                      <Eye className="w-3 h-3 mr-1" />
+                      Solo Demo
+                    </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-6">
               {mockRecordings.map((recording) => {
@@ -1174,6 +1287,9 @@ export default function Demo() {
           </div>
         </div>
       </div>
+
+      {/* AI Assistant - Floating Button */}
+      <DemoAIAssistant />
     </div>
   );
 }
