@@ -218,7 +218,7 @@ export default function AdminEventsDialog() {
           Gestisci Eventi
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-3xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Gestione Eventi</DialogTitle>
           <DialogDescription>

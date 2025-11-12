@@ -155,7 +155,7 @@ export function TaskDeadlineAlert({ userId }: TaskDeadlineAlertProps) {
 
   return (
     <Dialog open={showAlert} onOpenChange={setShowAlert}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto" data-testid="dialog-deadline-alert">
+      <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-2xl max-h-[80vh] overflow-y-auto" data-testid="dialog-deadline-alert">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="h-12 w-12 rounded-full bg-orange-500/10 flex items-center justify-center">

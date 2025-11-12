@@ -138,7 +138,7 @@ export function AnnouncementsPanel({ isAdmin }: AnnouncementsPanelProps) {
                 Nuovo Avviso
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-md">
               <DialogHeader>
                 <DialogTitle>Crea Nuovo Avviso</DialogTitle>
               </DialogHeader>

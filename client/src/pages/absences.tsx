@@ -231,7 +231,7 @@ export default function Absences() {
                 Aggiungi Assenza
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-lg">
+            <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle>
                   {editingAbsence ? "Modifica Assenza" : "Nuova Assenza"}

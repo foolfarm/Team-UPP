@@ -550,7 +550,7 @@ export default function Billboard() {
                       <span className="hidden sm:inline">Gestisci </span>Inviti
                     </Button>
                   </DialogTrigger>
-                <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+                <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-2xl max-h-[80vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle>Gestione Inviti</DialogTitle>
                     <DialogDescription>

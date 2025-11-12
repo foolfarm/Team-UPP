@@ -47,7 +47,7 @@ export function RecordingSummaryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh]" data-testid="dialog-recording-summary">
+      <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-3xl max-h-[90vh]" data-testid="dialog-recording-summary">
         <DialogHeader>
           <DialogTitle className="text-2xl" data-testid="text-recording-title">
             {recording.title}
