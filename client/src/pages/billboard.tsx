@@ -310,47 +310,47 @@ export default function Billboard() {
     <div className="min-h-screen bg-[#080808]">
       {/* Premium Header */}
       <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#080808]/95 backdrop-blur-2xl">
-        <div className="mx-auto max-w-[1600px] px-12 py-8">
-          <div className="flex items-center justify-between">
+        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-12 py-4 md:py-8">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             {/* Brand */}
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-3 sm:gap-4 md:gap-6">
               <img 
                 src={teamUppLogo} 
                 alt="TeamUpp Logo" 
-                className="h-16 w-16 drop-shadow-[0_0_20px_rgba(10,132,255,0.3)]"
+                className="h-10 w-10 sm:h-12 sm:w-12 md:h-16 md:w-16 drop-shadow-[0_0_20px_rgba(10,132,255,0.3)]"
                 data-testid="img-teamupp-logo"
               />
               <div>
-                <h1 className="text-4xl font-bold tracking-tight text-white/95" data-testid="text-brand-name">TeamUpp</h1>
-                <p className="text-sm text-white/50 mt-1 font-medium tracking-wide" data-testid="text-brand-tagline">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-white/95" data-testid="text-brand-name">TeamUpp</h1>
+                <p className="text-xs md:text-sm text-white/50 mt-0.5 md:mt-1 font-medium tracking-wide" data-testid="text-brand-tagline">
                   Sistema di Project Planning FoolFarm
                 </p>
               </div>
             </div>
             
             {/* FoolFarm Workspace Badge & User Area */}
-            <div className="flex items-center gap-6">
-              {/* FoolFarm Logo Badge */}
-              <div className="flex items-center gap-3 bg-white/[0.05] px-5 py-3 rounded-2xl border border-white/[0.08]">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 md:gap-6">
+              {/* FoolFarm Logo Badge - Hidden on very small screens */}
+              <div className="hidden sm:flex items-center gap-2 md:gap-3 bg-white/[0.05] px-3 py-2 md:px-5 md:py-3 rounded-xl md:rounded-2xl border border-white/[0.08]">
                 <img 
                   src={foolFarmLogo} 
                   alt="FoolFarm Logo" 
-                  className="h-8 w-auto opacity-90"
+                  className="h-6 md:h-8 w-auto opacity-90"
                   data-testid="img-foolfarm-logo"
                 />
-                <div className="border-l border-white/10 pl-3">
-                  <p className="text-xs text-white/40 uppercase tracking-wider font-semibold">Area di Lavoro</p>
+                <div className="border-l border-white/10 pl-2 md:pl-3">
+                  <p className="text-[10px] md:text-xs text-white/40 uppercase tracking-wider font-semibold">Area di Lavoro</p>
                 </div>
               </div>
 
               {user ? (
-                <div className="flex items-center gap-4 bg-white/[0.05] px-6 py-3 rounded-2xl border border-white/[0.08]">
-                  <Avatar className="h-10 w-10 border-2 border-white/10">
-                    <AvatarFallback className="bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white font-semibold">
+                <div className="flex items-center gap-2 sm:gap-3 md:gap-4 bg-white/[0.05] px-3 py-2 sm:px-4 sm:py-2.5 md:px-6 md:py-3 rounded-xl md:rounded-2xl border border-white/[0.08]">
+                  <Avatar className="h-8 w-8 md:h-10 md:w-10 border-2 border-white/10">
+                    <AvatarFallback className="bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white font-semibold text-xs md:text-sm">
                       {user.username.substring(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="text-base font-semibold text-white/95">
+                  <span className="text-sm md:text-base font-semibold text-white/95 truncate max-w-[120px] sm:max-w-none">
                     {user.username}
                   </span>
                   <Button
@@ -359,15 +359,15 @@ export default function Billboard() {
                     onClick={logout}
                     disabled={isLoggingOut}
                     data-testid="button-logout"
-                    className="gap-2 hover:bg-white/10 text-white/70 hover:text-white/95"
+                    className="gap-1 md:gap-2 hover:bg-white/10 text-white/70 hover:text-white/95 h-8 md:h-9 px-2 md:px-3 text-xs md:text-sm"
                   >
-                    <LogOut className="h-4 w-4" />
-                    {isLoggingOut ? "Uscita..." : "Logout"}
+                    <LogOut className="h-3 w-3 md:h-4 md:w-4" />
+                    <span className="hidden sm:inline">{isLoggingOut ? "Uscita..." : "Logout"}</span>
                   </Button>
                 </div>
               ) : (
                 <Link href="/login">
-                  <Button className="h-12 px-8 rounded-xl bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white font-semibold" data-testid="button-entra">
+                  <Button className="h-10 md:h-12 px-6 md:px-8 rounded-xl bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white font-semibold text-sm md:text-base w-full sm:w-auto" data-testid="button-entra">
                     Entra
                   </Button>
                 </Link>
@@ -380,8 +380,8 @@ export default function Billboard() {
       {/* Hero Stats Bar */}
       {user && allTasks && (
         <div className="border-b border-white/[0.06] bg-gradient-to-b from-[#0a0a0a] to-[#080808]">
-          <div className="mx-auto max-w-[1600px] px-12 py-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-12 py-4 sm:py-6 md:py-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
               <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
                 <div className="flex items-start justify-between">
                   <div>
