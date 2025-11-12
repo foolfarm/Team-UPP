@@ -229,6 +229,28 @@ export default function Billboard() {
     },
   });
 
+  const completeTaskMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      return apiRequest("PATCH", `/api/tasks/${taskId}`, { completed: true });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gamification/leaderboard"] });
+      toast({
+        title: "Task completato",
+        description: "Il task è stato completato con successo",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Errore",
+        description: "Impossibile completare il task",
+        variant: "destructive",
+      });
+    },
+  });
+
 
   const copyInviteLink = (token: string) => {
     const link = `${window.location.origin}/invite/${token}`;
@@ -829,6 +851,15 @@ export default function Billboard() {
                               >
                                 #{String(task.taskNumber).padStart(3, '0')}
                               </Badge>
+                              {task.completed && (
+                                <Badge 
+                                  variant="outline"
+                                  className="text-xs px-2 py-1 bg-green-500/10 border-green-500/30 text-green-500"
+                                  data-testid={`task-completed-badge-${task.id}`}
+                                >
+                                  Completato
+                                </Badge>
+                              )}
                             </div>
                             <h3 className="font-semibold text-lg sm:text-xl leading-snug text-white/95" data-testid={`task-title-${task.id}`}>
                               {task.title}
@@ -899,6 +930,22 @@ export default function Billboard() {
                               <CalendarPlus className="w-4 h-4 mr-2" />
                               <span className="truncate">Aggiungi a Calendar</span>
                             </Button>
+                            
+                            {canEdit && !task.completed && (
+                              <Button
+                                variant="outline"
+                                size="default"
+                                className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base bg-green-500/10 border-green-500/30 text-green-500 hover:bg-green-500/20 hover:text-green-500"
+                                onClick={() => completeTaskMutation.mutate(task.id)}
+                                disabled={completeTaskMutation.isPending}
+                                data-testid={`button-complete-task-${task.id}`}
+                              >
+                                <CheckCircle2 className="w-4 h-4 mr-2" />
+                                <span className="truncate">
+                                  {completeTaskMutation.isPending ? "Completamento..." : "Completa"}
+                                </span>
+                              </Button>
+                            )}
                             
                             {canEdit && (
                               <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
