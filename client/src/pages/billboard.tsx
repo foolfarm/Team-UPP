@@ -40,6 +40,7 @@ import { RecordingButton } from "@/components/recording-button";
 import { RecordingsSection } from "@/components/recordings-section";
 import { AnnouncementsPanel } from "@/components/announcements-panel";
 import { RegistrationsPanel } from "@/components/registrations-panel";
+import { GamificationLeaderboard } from "@/components/gamification-leaderboard";
 import { TaskDeadlineAlert } from "@/components/task-deadline-alert";
 import { DeadlineBanner } from "@/components/deadline-banner";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
@@ -961,11 +962,12 @@ export default function Billboard() {
 
         </main>
 
-        {/* Right Column - Announcements and Registrations */}
+        {/* Right Column - Announcements, Registrations, and Leaderboard */}
         <aside className="w-full lg:w-96 flex-shrink-0">
           <div className="lg:sticky lg:top-6 space-y-6">
             <AnnouncementsPanel isAdmin={user?.isAdmin || false} />
             <RegistrationsPanel />
+            <GamificationLeaderboard />
           </div>
         </aside>
       </div>
