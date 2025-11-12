@@ -146,12 +146,19 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
         approverId: data.approverId || null,
         assigneeIds: data.assigneeIds || [],
         deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
+        // Map status to completed boolean for backend
+        completed: data.status === "completed",
       };
       return await apiRequest("PATCH", `/api/tasks/${task.id}`, payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks/my"] });
+      // Invalidate specific project query to update project-detail page
+      if (task?.projectId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/projects", task.projectId] });
+      }
       toast({
         title: "Successo",
         description: "Task aggiornato con successo",

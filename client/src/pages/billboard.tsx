@@ -757,7 +757,7 @@ export default function Billboard() {
                     const owner = task.owner;
                     const approver = task.approver;
                     const creator = task.createdBy;
-                    const canEdit = user?.isAdmin || user?.id === task.createdBy.id;
+                    const canEdit = !!user; // All authenticated users can edit/close tasks
                     
                     // Calcola il tasso di completamento del progetto
                     const projectTasks = allTasks?.filter(t => t.projectId === task.projectId) || [];
