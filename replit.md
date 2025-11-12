@@ -28,6 +28,27 @@ Key capabilities include:
 
 ## Recent Changes
 
+### November 12, 2025 - Demo AI Assistant and Recording Upload Showcase
+- **AI Assistant Component**: Added floating chat interface (DemoAIAssistant) to demo page
+  - Located in bottom-right corner as floating button with premium blue gradient
+  - Proper dialog accessibility (role="dialog", aria-labelledby, aria-modal)
+  - Mock conversation system showcasing TeamUpp AI capabilities
+  - Conversation triggers: project queries, task creation, AI text rewriting examples
+  - Explicitly demonstrates GPT-4o-mini for text improvement with before/after examples
+  - No emoji per design guidelines, Apple-inspired dark theme
+- **Recording Upload Simulation**: Interactive upload feature in Recordings view
+  - "Carica Registrazione" button triggers upload form
+  - Progress bar simulation (0-100%) with file size display
+  - Completion message: "Upload completato! Elaborazione AI in corso..."
+  - Demonstrates file upload workflow for audio recordings
+- **Enhanced AI Technology References**: Recording cards now explicitly show
+  - "Trascrizione (Whisper-1)" section with completion status
+  - "Riassunto (GPT-4o)" section with AI-generated summary preview
+  - Info banner confirms: "Whisper-1 e riassunti AI generati con GPT-4o"
+- **Design Consistency**: All new features maintain Apple-inspired dark premium aesthetic
+- **Accessibility**: Proper ARIA attributes for screen readers and automation testing
+- **Production Ready**: Architect-approved implementation with all acceptance criteria met
+
 ### November 12, 2025 - Interactive Demo Page with Expanded Features
 - **New Public Route**: Added `/demo` as a fully accessible public route for prospective customers
 - **Sandbox Simulation**: Complete simulation of TeamUpp dashboard with realistic mock data across 5 major feature areas
