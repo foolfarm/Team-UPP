@@ -25,6 +25,43 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### November 12, 2025 - Email Notifications for New Task Assignments
+- **Feature Implemented**: Automated email notifications for all users involved when a new task is created
+  - Owner, Approver (if exists), and ALL Assignees (including invited users) receive email notification
+  - Fire-and-forget asynchronous pattern: email sending doesn't block task creation response
+- **Implementation** (server/notifications.ts):
+  - `sendNewTaskNotification(taskId)`: Core function handling email notification logic
+  - Fetches task details with owner, approver, and project information
+  - Retrieves ALL assignee IDs from `taskAssignees` table (includes both real users and invited users)
+  - For invited users (ID starts with "invitation-"): Fetches email/name from `invitations` table
+  - For real users: Fetches email/name from `users` table
+  - Deduplicates recipients using Map structure keyed by user/invitation ID
+  - Uses SendGrid integration (`getUncachableSendGridClient()`) to send HTML emails
+- **Email Template** (server/notifications.ts, `generateNewTaskEmailTemplate`):
+  - Professional Italian-language HTML email with TeamUpp branding
+  - Includes: task title, description, deadline, project, owner, approver, assignees list
+  - Clear call-to-action directing users to TeamUpp dashboard
+  - Responsive design for desktop and mobile clients
+- **Integration** (server/routes.ts, POST /api/tasks):
+  - After successful task creation, calls `sendNewTaskNotification(taskId)` asynchronously
+  - No await: email sending runs in background, doesn't delay API response
+  - Errors in email sending are logged but don't affect task creation success
+- **Invited Users Support**:
+  - Invited users with ID format "invitation-{uuid}" receive emails at their invitation email address
+  - Email fetched from `invitations` table instead of `users` table
+  - Supports full name display: `firstName + lastName` or falls back to email
+- **SendGrid Integration**:
+  - Uses existing `@sendgrid/mail` integration with pre-configured API key
+  - `getUncachableSendGridClient()` ensures fresh client instance (handles token expiration)
+  - From email: `no-reply@teamupp.app` (or fallback to configured sender)
+  - Subject format: "TeamUpp - Nuovo Task: {task title}"
+- **Logging**:
+  - `[New Task Notification]` prefix for all notification-related logs
+  - Logs: notification start, email sent per recipient, completion summary
+  - Error logs include recipient email and error details for troubleshooting
+- **Testing**: E2E playwright verification confirmed task creation triggers email notification system without errors
+- **Architect Review**: Complete implementation reviewed and approved with PASS rating after invited users fix
+
 ### November 12, 2025 - Admin Users Page: Invited Users Filter
 - **Problem Resolved**: Invited users appeared in "Gestione Utenti" page and couldn't be deleted
   - Virtual invited users from `invitations` table appeared in admin users list
