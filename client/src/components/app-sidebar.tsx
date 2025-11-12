@@ -1,4 +1,4 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, FileText, UserIcon, Upload, Download, File, Trash2 } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, FileText, UserIcon, Upload, Download, File, Trash2, Eye, Mail } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -55,6 +55,11 @@ const menuItems = [
     url: "/absences",
     icon: CalendarOff,
   },
+  {
+    title: "Demo",
+    url: "/demo",
+    icon: Eye,
+  },
 ];
 
 const adminMenuItems = [
@@ -72,6 +77,11 @@ const adminMenuItems = [
     title: "Analytics",
     url: "/analytics",
     icon: BarChart3,
+  },
+  {
+    title: "Gestione Lead",
+    url: "/admin/leads",
+    icon: Mail,
   },
 ];
 
