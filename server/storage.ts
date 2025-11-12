@@ -4,6 +4,7 @@ import {
   tasks,
   recordings,
   repositoryFiles,
+  leads,
   type User,
   type UpsertUser,
   type Project,
@@ -14,6 +15,8 @@ import {
   type InsertRecording,
   type RepositoryFile,
   type InsertRepositoryFile,
+  type Lead,
+  type InsertLead,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, desc, count } from "drizzle-orm";
@@ -48,6 +51,10 @@ export interface IStorage {
   createRepositoryFile(file: InsertRepositoryFile): Promise<RepositoryFile>;
   deleteRepositoryFile(id: string): Promise<void>;
   getRepositoryFilesCount(): Promise<number>;
+
+  getLeads(): Promise<Lead[]>;
+  createLead(lead: InsertLead): Promise<Lead>;
+  updateLeadStatus(id: string, status: string): Promise<Lead | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -238,6 +245,27 @@ export class DatabaseStorage implements IStorage {
       .select({ count: count() })
       .from(repositoryFiles);
     return result?.count || 0;
+  }
+
+  async getLeads(): Promise<Lead[]> {
+    return await db.select().from(leads).orderBy(desc(leads.createdAt));
+  }
+
+  async createLead(leadData: InsertLead): Promise<Lead> {
+    const [lead] = await db
+      .insert(leads)
+      .values(leadData)
+      .returning();
+    return lead;
+  }
+
+  async updateLeadStatus(id: string, status: string): Promise<Lead | undefined> {
+    const [lead] = await db
+      .update(leads)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(leads.id, id))
+      .returning();
+    return lead;
   }
 }
 

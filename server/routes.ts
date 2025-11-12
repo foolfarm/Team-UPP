@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
-import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, insertLeadSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
 import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles } from "@shared/schema";
 import { eq, and, gte, lte, sql, isNull } from "drizzle-orm";
@@ -2881,6 +2881,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting repository file:", error);
       res.status(500).json({ message: "Failed to delete repository file" });
+    }
+  });
+
+  // ===== Lead Acquisition Routes =====
+  
+  // POST /api/leads - Create a new lead (public, no authentication required)
+  app.post('/api/leads', async (req, res) => {
+    try {
+      const validationResult = insertLeadSchema.safeParse(req.body);
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: "Dati non validi", 
+          errors: validationResult.error.errors 
+        });
+      }
+
+      const lead = await storage.createLead(validationResult.data);
+      res.json({ 
+        success: true, 
+        message: "Richiesta inviata con successo! Ti contatteremo presto.",
+        lead 
+      });
+    } catch (error) {
+      console.error("Error creating lead:", error);
+      res.status(500).json({ message: "Errore durante l'invio della richiesta" });
+    }
+  });
+
+  // GET /api/leads - Get all leads (admin only)
+  app.get('/api/leads', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const allLeads = await storage.getLeads();
+      res.json(allLeads);
+    } catch (error) {
+      console.error("Error fetching leads:", error);
+      res.status(500).json({ message: "Failed to fetch leads" });
+    }
+  });
+
+  // PATCH /api/leads/:id - Update lead status (admin only)
+  app.patch('/api/leads/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+
+      if (!status || !["new", "contacted", "converted"].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+
+      const updatedLead = await storage.updateLeadStatus(id, status);
+      if (!updatedLead) {
+        return res.status(404).json({ message: "Lead not found" });
+      }
+
+      res.json(updatedLead);
+    } catch (error) {
+      console.error("Error updating lead:", error);
+      res.status(500).json({ message: "Failed to update lead" });
     }
   });
 
