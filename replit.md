@@ -24,8 +24,29 @@ Key capabilities include:
 - **Access Control**: Invitation-only registration.
 - **Design**: Premium dark Apple-inspired design with mobile responsiveness.
 - **Public Landing Page**: Route `/info` showcasing TeamUpp for Startup, PMI, and Scaleup with 4 real application screenshots.
+- **Interactive Demo Page**: Route `/demo` providing a fully functional sandbox simulation of TeamUpp with mock data for prospective customers.
 
 ## Recent Changes
+
+### November 12, 2025 - Interactive Demo Page
+- **New Public Route**: Added `/demo` as a fully accessible public route for prospective customers
+- **Sandbox Simulation**: Complete simulation of TeamUpp dashboard with realistic mock data
+- **Mock Data Coverage**:
+  - 6 tasks with varying statuses, priorities, deadlines, owners, approvers, and co-owners
+  - 3 projects with progress tracking, team members, and status indicators
+  - 3 events with dates, locations, and registration counts
+- **Interactive Features**:
+  - View switching between Task Management, Projects, and Events
+  - Task grouping by status, project, or deadline
+  - Responsive design matching main billboard (mobile, tablet, desktop)
+- **User Experience**:
+  - Prominent demo banner indicating sandbox environment
+  - Disabled interactive buttons (with eye icon) to prevent confusion
+  - Educational info boxes explaining democratic features
+  - Clear CTAs linking to `/info` (landing page) and `/login`
+- **Routing Architecture**: Public route evaluated before auth guard, accessible to both guests and authenticated users
+- **Testing**: End-to-end verification on desktop and mobile (375x667) with no overflow issues
+- **Purpose**: Allow potential customers to explore TeamUpp's interface and features before purchase/registration
 
 ### November 11, 2025 - Real Screenshots in Landing Page
 - **Visual Showcase Updated**: Replaced stock images with 4 authentic TeamUpp screenshots

@@ -17,6 +17,7 @@ import Register from "@/pages/register";
 import InvitePage from "@/pages/invite";
 import InvitationRequired from "@/pages/invitation-required";
 import InfoPage from "@/pages/info";
+import Demo from "@/pages/demo";
 import MyTasks from "@/pages/my-tasks";
 import Projects from "@/pages/projects";
 import ProjectDetail from "@/pages/project-detail";
@@ -64,43 +65,47 @@ function Router() {
     return null;
   }
 
-  if (!isAuthenticated) {
-    return (
-      <Switch>
-        <Route path="/" component={Landing} />
-        <Route path="/info" component={InfoPage} />
-        <Route path="/login" component={Login} />
-        <Route path="/register" component={Register} />
-        <Route path="/invite/:token" component={InvitePage} />
-        <Route path="/invitation-required" component={InvitationRequired} />
-        <Route component={Login} />
-      </Switch>
-    );
-  }
-
   return (
     <Switch>
+      {/* Public routes accessible to all users */}
+      <Route path="/demo" component={Demo} />
       <Route path="/info" component={InfoPage} />
       <Route path="/invite/:token" component={InvitePage} />
+      
+      {/* Auth-dependent routes */}
       <Route>
-        {() => (
-          <AuthenticatedLayout>
-            <Switch>
-              <Route path="/" component={Billboard} />
-              <Route path="/dashboard" component={Billboard} />
-              <Route path="/my-tasks" component={MyTasks} />
-              <Route path="/absences" component={Absences} />
-              <Route path="/events" component={EventsPage} />
-              <Route path="/projects/:id" component={ProjectDetail} />
-              <Route path="/projects" component={Projects} />
-              <Route path="/team" component={Team} />
-              <Route path="/users" component={Users} />
-              <Route path="/admin/completed-tasks" component={AdminCompletedTasksPage} />
-              <Route path="/analytics" component={Analytics} />
-              <Route component={NotFound} />
-            </Switch>
-          </AuthenticatedLayout>
-        )}
+        {() => {
+          if (!isAuthenticated) {
+            return (
+              <Switch>
+                <Route path="/" component={Landing} />
+                <Route path="/login" component={Login} />
+                <Route path="/register" component={Register} />
+                <Route path="/invitation-required" component={InvitationRequired} />
+                <Route component={Login} />
+              </Switch>
+            );
+          }
+
+          return (
+            <AuthenticatedLayout>
+              <Switch>
+                <Route path="/" component={Billboard} />
+                <Route path="/dashboard" component={Billboard} />
+                <Route path="/my-tasks" component={MyTasks} />
+                <Route path="/absences" component={Absences} />
+                <Route path="/events" component={EventsPage} />
+                <Route path="/projects/:id" component={ProjectDetail} />
+                <Route path="/projects" component={Projects} />
+                <Route path="/team" component={Team} />
+                <Route path="/users" component={Users} />
+                <Route path="/admin/completed-tasks" component={AdminCompletedTasksPage} />
+                <Route path="/analytics" component={Analytics} />
+                <Route component={NotFound} />
+              </Switch>
+            </AuthenticatedLayout>
+          );
+        }}
       </Route>
     </Switch>
   );
