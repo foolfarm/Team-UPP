@@ -121,7 +121,7 @@ export default function InfoPage() {
                 asChild
                 data-testid="button-cta-hero"
               >
-                <a href="https://foolfarm.com/richiedi-informazioni" target="_blank" rel="noopener noreferrer">
+                <a href="/richiedi-informazioni">
                   Richiedi Informazioni
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </a>
@@ -589,7 +589,7 @@ export default function InfoPage() {
                     asChild
                     data-testid="button-pricing-small"
                   >
-                    <a href="https://foolfarm.com/richiedi-informazioni" target="_blank" rel="noopener noreferrer">
+                    <a href="/richiedi-informazioni">
                       Inizia Ora
                     </a>
                   </Button>
@@ -656,7 +656,7 @@ export default function InfoPage() {
                     asChild
                     data-testid="button-pricing-medium"
                   >
-                    <a href="https://foolfarm.com/richiedi-informazioni" target="_blank" rel="noopener noreferrer">
+                    <a href="/richiedi-informazioni">
                       Inizia Ora
                     </a>
                   </Button>
@@ -722,7 +722,7 @@ export default function InfoPage() {
                     asChild
                     data-testid="button-pricing-large"
                   >
-                    <a href="https://foolfarm.com/richiedi-informazioni" target="_blank" rel="noopener noreferrer">
+                    <a href="/richiedi-informazioni">
                       Inizia Ora
                     </a>
                   </Button>
@@ -773,7 +773,7 @@ export default function InfoPage() {
                 asChild
                 data-testid="button-cta-final"
               >
-                <a href="https://foolfarm.com/richiedi-informazioni" target="_blank" rel="noopener noreferrer">
+                <a href="/richiedi-informazioni">
                   Richiedi Informazioni
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </a>

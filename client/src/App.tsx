@@ -18,6 +18,7 @@ import InvitePage from "@/pages/invite";
 import InvitationRequired from "@/pages/invitation-required";
 import InfoPage from "@/pages/info";
 import Demo from "@/pages/demo";
+import RichiediInformazioniPage from "@/pages/richiedi-informazioni";
 import MyTasks from "@/pages/my-tasks";
 import Projects from "@/pages/projects";
 import ProjectDetail from "@/pages/project-detail";
@@ -70,6 +71,7 @@ function Router() {
       {/* Public routes accessible to all users */}
       <Route path="/demo" component={Demo} />
       <Route path="/info" component={InfoPage} />
+      <Route path="/richiedi-informazioni" component={RichiediInformazioniPage} />
       <Route path="/invite/:token" component={InvitePage} />
       
       {/* Auth-dependent routes */}
