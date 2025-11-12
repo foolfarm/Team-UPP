@@ -83,13 +83,22 @@ export default function InfoPage() {
             <div className="flex items-center gap-2 font-semibold">
               <span className="text-xl">TeamUpp</span>
             </div>
-            <Button 
-              variant="ghost" 
-              asChild
-              data-testid="button-signin"
-            >
-              <a href="/login">Sign In</a>
-            </Button>
+            <div className="flex items-center gap-3">
+              <Button 
+                variant="ghost" 
+                asChild
+                data-testid="button-private-area"
+              >
+                <a href="/admin/leads">Private Area</a>
+              </Button>
+              <Button 
+                variant="ghost" 
+                asChild
+                data-testid="button-signin"
+              >
+                <a href="/login">Sign In</a>
+              </Button>
+            </div>
           </div>
         </div>
       </header>
