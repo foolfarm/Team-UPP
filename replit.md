@@ -38,7 +38,7 @@ Preferred communication style: Simple, everyday language.
     - Loading state: "Completamento..." during mutation
   - **"Completa" Button** (linee 937-951):
     - Visible only if: `canEdit && !task.completed`
-    - Permission: admin OR task creator (canEdit = user.isAdmin || user.id === task.createdById)
+    - Permission: admin OR task owner OR task creator (canEdit = user.isAdmin || user.id === task.owner.id || user.id === task.createdById)
     - Style: green bg/border (`bg-green-500/10 border-green-500/30 text-green-500`)
     - Positioned BEFORE edit/duplicate/delete buttons (prominent placement)
     - Data-testid: `button-complete-task-{taskId}`
