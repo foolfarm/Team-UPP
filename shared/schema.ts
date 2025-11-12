@@ -247,6 +247,37 @@ export const leads = pgTable("leads", {
   index("leads_created_at_idx").on(table.createdAt),
 ]);
 
+// Gamification Scores table (tracks points earned per completed task)
+export const gamificationScores = pgTable("gamification_scores", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  taskId: varchar("task_id").notNull().references(() => tasks.id, { onDelete: "cascade" }),
+  points: integer("points").notNull().default(0), // Points earned for this task
+  daysFromDeadline: integer("days_from_deadline"), // Positive = early, Negative = late, 0 = on time
+  completedAt: timestamp("completed_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("gamification_scores_user_idx").on(table.userId),
+  index("gamification_scores_task_idx").on(table.taskId),
+  index("gamification_scores_completed_at_idx").on(table.completedAt),
+  uniqueIndex("gamification_scores_user_task_unique_idx").on(table.userId, table.taskId),
+]);
+
+// User Badges table (tracks earned badges per user)
+export const userBadges = pgTable("user_badges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  badgeType: varchar("badge_type", { length: 50 }).notNull(), // "puntuale", "fulmineo", "team_hero"
+  earnedAt: timestamp("earned_at").defaultNow(),
+  progress: integer("progress").default(0).notNull(), // Current progress towards badge (e.g., 7/10 tasks)
+  isUnlocked: boolean("is_unlocked").default(false).notNull(), // Whether badge is fully unlocked
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("user_badges_user_idx").on(table.userId),
+  index("user_badges_type_idx").on(table.badgeType),
+  uniqueIndex("user_badges_user_type_unique_idx").on(table.userId, table.badgeType),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
@@ -264,6 +295,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   requestedProjects: many(projectRequests, { relationName: "requestedProjects" }),
   approvedProjectRequests: many(projectRequests, { relationName: "approvedProjectRequests" }),
   uploadedRepositoryFiles: many(repositoryFiles),
+  gamificationScores: many(gamificationScores),
+  badges: many(userBadges),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -306,6 +339,7 @@ export const tasksRelations = relations(tasks, ({ one, many }) => ({
     references: [users.id],
   }),
   assignees: many(taskAssignees),
+  gamificationScores: many(gamificationScores),
 }));
 
 export const invitationsRelations = relations(invitations, ({ one }) => ({
@@ -388,6 +422,24 @@ export const projectRequestsRelations = relations(projectRequests, ({ one }) => 
 export const repositoryFilesRelations = relations(repositoryFiles, ({ one }) => ({
   uploadedBy: one(users, {
     fields: [repositoryFiles.uploadedById],
+    references: [users.id],
+  }),
+}));
+
+export const gamificationScoresRelations = relations(gamificationScores, ({ one }) => ({
+  user: one(users, {
+    fields: [gamificationScores.userId],
+    references: [users.id],
+  }),
+  task: one(tasks, {
+    fields: [gamificationScores.taskId],
+    references: [tasks.id],
+  }),
+}));
+
+export const userBadgesRelations = relations(userBadges, ({ one }) => ({
+  user: one(users, {
+    fields: [userBadges.userId],
     references: [users.id],
   }),
 }));
@@ -506,6 +558,17 @@ export const insertLeadSchema = createInsertSchema(leads).omit({
   message: z.string().optional(),
 });
 
+export const insertGamificationScoreSchema = createInsertSchema(gamificationScores).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertUserBadgeSchema = createInsertSchema(userBadges).omit({
+  id: true,
+  createdAt: true,
+  earnedAt: true,
+});
+
 export const updateUserSchema = z.object({
   username: z.string().min(3).optional(),
   email: z.string().email().optional().nullable(),
@@ -545,3 +608,7 @@ export type InsertRepositoryFile = z.infer<typeof insertRepositoryFileSchema>;
 export type RepositoryFile = typeof repositoryFiles.$inferSelect;
 export type InsertLead = z.infer<typeof insertLeadSchema>;
 export type Lead = typeof leads.$inferSelect;
+export type InsertGamificationScore = z.infer<typeof insertGamificationScoreSchema>;
+export type GamificationScore = typeof gamificationScores.$inferSelect;
+export type InsertUserBadge = z.infer<typeof insertUserBadgeSchema>;
+export type UserBadge = typeof userBadges.$inferSelect;
