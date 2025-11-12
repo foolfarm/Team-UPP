@@ -19,7 +19,7 @@ const mockConversations = {
     suggestions: ["Migliora testo con AI", "Mostra progetti aperti", "Suggerisci task per Q1"]
   },
   "migliora": {
-    response: "✨ **AI Text Rewriting (GPT-4o-mini)**\n\nEcco un esempio di miglioramento automatico:\n\n📝 **Testo Originale:**\n\"fare sito nuovo\"\n\n🤖 **Versione Migliorata:**\n\"Redesign completo del sito web aziendale con nuovo design system\"\n\n---\n\n📝 **Testo Originale:**\n\"meeting cliente domani\"\n\n🤖 **Versione Migliorata:**\n\"Riunione strategica con cliente per definire roadmap prodotto Q1 2025\"\n\nPosso migliorare titoli e descrizioni di task/progetti in italiano e inglese!",
+    response: "**AI Text Rewriting (GPT-4o-mini)**\n\nEcco un esempio di miglioramento automatico:\n\n**Testo Originale:**\n\"fare sito nuovo\"\n\n**Versione Migliorata:**\n\"Redesign completo del sito web aziendale con nuovo design system\"\n\n---\n\n**Testo Originale:**\n\"meeting cliente domani\"\n\n**Versione Migliorata:**\n\"Riunione strategica con cliente per definire roadmap prodotto Q1 2025\"\n\nPosso migliorare titoli e descrizioni di task/progetti in italiano e inglese!",
     suggestions: ["Crea task", "Mostra progetti", "Analizza costi team"]
   },
   "progetti": {
@@ -27,7 +27,7 @@ const mockConversations = {
     suggestions: ["Dettagli Website Redesign", "Crea nuovo progetto", "Esporta analytics in Excel"]
   },
   "aiuto": {
-    response: "Sono l'assistente AI di TeamUpp! Posso aiutarti con:\n\n✨ **Gestione Task**\n- Creare nuovi task\n- Assegnare owner e approver\n- Impostare deadline e priorità\n\n📊 **Analytics Progetti**\n- Visualizzare costi e metriche\n- Calcolare giorni lavorativi\n- Esportare report in Excel\n\n🎯 **Suggerimenti Intelligenti**\n- Ottimizzare workflow\n- Identificare colli di bottiglia\n- Pianificare sprint\n\n🤖 **AI Integration**\n- Migliorare descrizioni task\n- Riassumere riunioni\n- Generare report automatici\n\nCome posso aiutarti oggi?",
+    response: "Sono l'assistente AI di TeamUpp! Posso aiutarti con:\n\n**Gestione Task**\n- Creare nuovi task\n- Assegnare owner e approver\n- Impostare deadline e priorità\n\n**Analytics Progetti**\n- Visualizzare costi e metriche\n- Calcolare giorni lavorativi\n- Esportare report in Excel\n\n**Suggerimenti Intelligenti**\n- Ottimizzare workflow\n- Identificare colli di bottiglia\n- Pianificare sprint\n\n**AI Integration**\n- Migliorare descrizioni task\n- Riassumere riunioni\n- Generare report automatici\n\nCome posso aiutarti oggi?",
     suggestions: ["Crea task", "Mostra progetti", "Analizza costi team"]
   },
   "default": {
@@ -42,7 +42,7 @@ export function DemoAIAssistant() {
     {
       id: "1",
       role: "assistant",
-      content: "👋 Ciao! Sono l'Assistente AI di TeamUpp. Posso aiutarti a gestire progetti, creare task e analizzare metriche. Come posso aiutarti oggi?",
+      content: "Ciao! Sono l'Assistente AI di TeamUpp. Posso aiutarti a gestire progetti, creare task e analizzare metriche. Come posso aiutarti oggi?",
       timestamp: new Date()
     }
   ]);

@@ -975,14 +975,24 @@ export default function Demo() {
                         {format(recording.recordedAt, "d MMMM yyyy 'alle' HH:mm", { locale: it })}
                       </div>
                       
-                      <div className="pt-3 border-t border-white/[0.06]">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Sparkles className="w-4 h-4 text-[#0a84ff]" />
-                          <span className="text-xs font-semibold text-white/90">Riassunto AI (GPT-4)</span>
+                      <div className="pt-3 border-t border-white/[0.06] space-y-3">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1.5">
+                            <FileAudio className="w-3.5 h-3.5 text-white/60" />
+                            <span className="text-xs font-medium text-white/70">Trascrizione (Whisper-1)</span>
+                          </div>
+                          <p className="text-xs text-white/50">Trascrizione automatica completata</p>
                         </div>
-                        <p className="text-xs md:text-sm text-white/70 line-clamp-4">
-                          {recording.summary.split("\n")[0]}
-                        </p>
+                        
+                        <div>
+                          <div className="flex items-center gap-2 mb-1.5">
+                            <Sparkles className="w-3.5 h-3.5 text-[#0a84ff]" />
+                            <span className="text-xs font-medium text-white/90">Riassunto (GPT-4o)</span>
+                          </div>
+                          <p className="text-xs md:text-sm text-white/70 line-clamp-3">
+                            {recording.summary.split("\n")[0]}
+                          </p>
+                        </div>
                       </div>
 
                       <Button 
