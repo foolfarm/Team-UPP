@@ -138,10 +138,10 @@ export default function InfoPage() {
               <Button 
                 size="lg" 
                 variant="outline"
-                onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
-                data-testid="button-discover"
+                asChild
+                data-testid="button-demo"
               >
-                Scopri le Funzionalità
+                <a href="/demo">Vedi una demo</a>
               </Button>
             </div>
 
