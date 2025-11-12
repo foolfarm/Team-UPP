@@ -23,6 +23,54 @@ Key capabilities include:
 ## User Preferences
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+### November 12, 2025 - Admin Users Page: Invited Users Filter
+- **Problem Resolved**: Invited users appeared in "Gestione Utenti" page and couldn't be deleted
+  - Virtual invited users from `invitations` table appeared in admin users list
+  - Deletion attempts failed silently (DELETE endpoint tried to delete from `users` table where they don't exist)
+  - Users saw "Andrea Cinelli (Invitato)" and "Michael Cimino (Invitato)" that couldn't be removed
+- **Solution** (client/src/pages/users.tsx):
+  - Added frontend filter to exclude virtual invited users: `users = allUsers?.filter(user => !user.id.startsWith('invitation-'))`
+  - Virtual invited users have ID format "invitation-{uuid}", easy to identify and filter
+  - "Gestione Utenti" page now shows ONLY real confirmed users from `users` table
+- **Design Decision**: 
+  - "Gestione Utenti" is for managing confirmed users, not pending invitations
+  - Invited users should be managed via `invitations` table or dedicated "Gestione Inviti" page
+  - Frontend filter is robust and works even if backend returns invited users unexpectedly
+- **Testing**: E2E playwright verification confirmed no users with "(Invitato)" suffix appear in admin users list
+- **Architect Review**: Complete implementation reviewed and approved with PASS rating
+
+### November 12, 2025 - Invited Users Task Assignment Fix
+- **Problem Resolved**: Fixed foreign key constraint violation when attempting to assign invited users as Owner or Approver
+  - Error: `insert or update on table "tasks" violates foreign key constraint "tasks_approver_id_users_id_fk"`
+  - Root cause: Invited users (from invitations table) are not in users table, cannot be foreign key references
+- **Backend Changes** (server/routes.ts):
+  - GET /api/users: Added `includeInvited` query parameter (default: false)
+    - Default: Returns only confirmed users from users table
+    - With `includeInvited=true`: Includes virtual users from pending invitations with ID format "invitation-{uuid}"
+    - Virtual users include: id, username (with "(Invitato)" suffix), firstName, lastName, email, dailyRate: null
+  - POST /api/tasks: Added server-side validation
+    - Rejects ownerId/approverId that start with "invitation-" prefix
+    - Verifies owner exists in users table before task creation
+    - Verifies approver exists in users table (if provided) before task creation
+    - Returns clear error messages: "Owner deve essere un utente confermato, non un invitato" / "Approver deve essere un utente confermato"
+- **Frontend Changes**:
+  - CreateTaskDialog (client/src/components/create-task-dialog.tsx):
+    - Separate queries: `realUsers` for Owner/Approver (uses /api/users), `allUsersIncludingInvited` for Assignees (uses /api/users?includeInvited=true)
+    - Owner/Approver dropdowns: Only show confirmed users (NO invited users)
+    - Assignee checkboxes: Show both confirmed users AND invited users with "(Invitato)" suffix
+    - Display logic: `user.username || firstName + lastName` to show suffix for invited users
+    - Fixed nullable types for status/priority, apiRequest generic type usage
+  - EditTaskDialog (client/src/components/edit-task-dialog.tsx): Same changes as CreateTaskDialog
+- **Business Rules Enforced**:
+  - Owner: REQUIRED, must be confirmed user (NO invited users allowed)
+  - Approver: OPTIONAL, if provided must be confirmed user (NO invited users allowed)
+  - Assignees (Co-owners): OPTIONAL, can include BOTH confirmed users AND invited users
+  - Invited users display with "(Invitato)" suffix in assignee lists for clear identification
+- **Testing**: End-to-end playwright verification confirmed Owner/Approver dropdowns exclude invited users, Assignee checkboxes include invited users with "(Invitato)" suffix
+- **Architect Review**: Complete implementation reviewed and approved with PASS rating
+
 ## System Architecture
 
 ### UI/UX Decisions

@@ -64,9 +64,13 @@ export default function Users() {
     dailyRate: "0",
   });
 
-  const { data: users, isLoading } = useQuery<User[]>({
+  const { data: allUsers, isLoading } = useQuery<User[]>({
     queryKey: ["/api/users"],
   });
+
+  // Filter out virtual invited users (with ID starting with "invitation-")
+  // These should not appear in the "Gestione Utenti" page
+  const users = allUsers?.filter(user => !user.id.startsWith('invitation-')) ?? [];
 
   const updateUserMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<User> }) => {
