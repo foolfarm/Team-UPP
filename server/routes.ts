@@ -16,6 +16,7 @@ import fs from "fs/promises";
 // Referenced from blueprint:javascript_object_storage integration
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
+import { sendNewTaskNotification } from "./notifications";
 
 
 // Rate limiting for login attempts
@@ -1327,6 +1328,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!task) {
         throw new Error("Failed to create task after retries");
       }
+
+      // Send email notification to all users involved in the task (async, non-blocking)
+      sendNewTaskNotification(task.id).catch(error => {
+        console.error(`[Task Creation] Failed to send email notification: ${error}`);
+      });
 
       res.status(201).json(task);
     } catch (error: any) {

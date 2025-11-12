@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { users, tasks, projects, taskAssignees, events, projectMembers } from "@shared/schema";
+import { users, tasks, projects, taskAssignees, events, projectMembers, invitations } from "@shared/schema";
 import { eq, and, lte, gte, lt, or, isNull, inArray } from "drizzle-orm";
 import { getUncachableSendGridClient } from "./sendgrid";
 import { format, startOfDay, endOfDay, addDays, isWithinInterval } from "date-fns";
@@ -655,4 +655,368 @@ export async function sendDailyTaskNotifications(): Promise<{
       errors: [errorMsg],
     };
   }
+}
+
+/**
+ * Send email notification to all users involved in a newly created task
+ * @param taskId The ID of the newly created task
+ * @returns Object with success status and details
+ */
+export async function sendNewTaskNotification(taskId: string) {
+  try {
+    console.log(`[New Task Notification] Starting notification for task ${taskId}`);
+    
+    // Get SendGrid client
+    let sendGridClient;
+    let fromEmail;
+    
+    try {
+      const sgConfig = await getUncachableSendGridClient();
+      sendGridClient = sgConfig.client;
+      fromEmail = sgConfig.fromEmail;
+    } catch (error) {
+      console.error(`[New Task Notification] SendGrid not configured: ${error}`);
+      return {
+        success: false,
+        sentCount: 0,
+        errors: ['SendGrid not configured'],
+      };
+    }
+    
+    // Fetch task with all details
+    const taskData = await db.query.tasks.findFirst({
+      where: eq(tasks.id, taskId),
+      with: {
+        project: true,
+        owner: true,
+        approver: true,
+      },
+    });
+    
+    if (!taskData) {
+      console.error(`[New Task Notification] Task ${taskId} not found`);
+      return {
+        success: false,
+        sentCount: 0,
+        errors: ['Task not found'],
+      };
+    }
+    
+    // Get assignee IDs (including both real users and invited users)
+    const assigneeRecords = await db
+      .select({
+        userId: taskAssignees.userId,
+      })
+      .from(taskAssignees)
+      .where(eq(taskAssignees.taskId, taskId));
+    
+    // Collect all unique users involved (owner, approver, assignees)
+    const recipientsMap = new Map<string, { id: string; email: string | null; firstName: string | null; lastName: string | null }>();
+    
+    // Add owner
+    if (taskData.owner && taskData.owner.email) {
+      recipientsMap.set(taskData.owner.id, {
+        id: taskData.owner.id,
+        email: taskData.owner.email,
+        firstName: taskData.owner.firstName,
+        lastName: taskData.owner.lastName,
+      });
+    }
+    
+    // Add approver
+    if (taskData.approver && taskData.approver.email) {
+      recipientsMap.set(taskData.approver.id, {
+        id: taskData.approver.id,
+        email: taskData.approver.email,
+        firstName: taskData.approver.firstName,
+        lastName: taskData.approver.lastName,
+      });
+    }
+    
+    // Add assignees (both real users and invited users)
+    for (const assigneeRecord of assigneeRecords) {
+      const assigneeId = assigneeRecord.userId;
+      
+      // Check if this is an invited user (ID starts with "invitation-")
+      if (assigneeId.startsWith('invitation-')) {
+        // Extract UUID from "invitation-{uuid}" format
+        const invitationId = assigneeId.replace('invitation-', '');
+        
+        // Fetch invitation details
+        const invitation = await db.query.invitations.findFirst({
+          where: eq(invitations.id, invitationId),
+        });
+        
+        if (invitation && invitation.email) {
+          recipientsMap.set(assigneeId, {
+            id: assigneeId,
+            email: invitation.email,
+            firstName: invitation.firstName,
+            lastName: invitation.lastName,
+          });
+        }
+      } else {
+        // Regular user - fetch from users table
+        const user = await db.query.users.findFirst({
+          where: eq(users.id, assigneeId),
+        });
+        
+        if (user && user.email) {
+          recipientsMap.set(user.id, {
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+          });
+        }
+      }
+    }
+    
+    const recipients = Array.from(recipientsMap.values());
+    
+    if (recipients.length === 0) {
+      console.log(`[New Task Notification] No recipients with valid email for task ${taskId}`);
+      return {
+        success: true,
+        sentCount: 0,
+        errors: [],
+      };
+    }
+    
+    // Collect assignee details for email template (excluding owner and approver)
+    const assigneesList = recipients.filter(r => 
+      r.id !== taskData.owner?.id && r.id !== taskData.approver?.id
+    );
+    
+    // Generate email HTML
+    const emailHtml = generateNewTaskEmailTemplate(taskData, assigneesList);
+    
+    // Send emails
+    let sentCount = 0;
+    const errors: string[] = [];
+    
+    for (const recipient of recipients) {
+      try {
+        if (!recipient.email) {
+          continue;
+        }
+        
+        const msg = {
+          to: recipient.email,
+          from: fromEmail,
+          subject: `TeamUpp - Nuovo Task: ${taskData.title}`,
+          html: emailHtml,
+        };
+        
+        await sendGridClient.send(msg);
+        sentCount++;
+        console.log(`[New Task Notification] Email sent to ${recipient.email}`);
+      } catch (error) {
+        const errorMsg = `Failed to send email to ${recipient.email}: ${error}`;
+        console.error(`[New Task Notification] ${errorMsg}`);
+        errors.push(errorMsg);
+      }
+    }
+    
+    console.log(`[New Task Notification] Completed. Sent ${sentCount} emails with ${errors.length} errors`);
+    
+    return {
+      success: errors.length === 0,
+      sentCount,
+      errors,
+    };
+    
+  } catch (error) {
+    console.error(`[New Task Notification] Critical error: ${error}`);
+    return {
+      success: false,
+      sentCount: 0,
+      errors: [`Critical error: ${error}`],
+    };
+  }
+}
+
+/**
+ * Generate email template for new task notification
+ */
+function generateNewTaskEmailTemplate(
+  task: any,
+  assignees: any[]
+): string {
+  const ownerName = task.owner 
+    ? `${task.owner.firstName || ''} ${task.owner.lastName || ''}`.trim() || 'Utente'
+    : 'Utente';
+  
+  const approverName = task.approver
+    ? `${task.approver.firstName || ''} ${task.approver.lastName || ''}`.trim()
+    : null;
+  
+  const assigneeNames = assignees
+    .map(a => `${a.firstName || ''} ${a.lastName || ''}`.trim() || 'Utente')
+    .filter(name => name !== 'Utente');
+  
+  const deadlineText = task.deadline
+    ? format(new Date(task.deadline), 'dd MMMM yyyy', { locale: it })
+    : 'Nessuna scadenza';
+  
+  const statusLabels: Record<string, string> = {
+    'to-do': 'Da fare',
+    'in-progress': 'In corso',
+    'done': 'Completato',
+  };
+  
+  const priorityLabels: Record<string, string> = {
+    'low': 'Bassa',
+    'medium': 'Media',
+    'high': 'Alta',
+  };
+  
+  const statusText = statusLabels[task.status || 'to-do'] || 'Da fare';
+  const priorityText = priorityLabels[task.priority || 'medium'] || 'Media';
+  
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Nuovo Task - TeamUpp</title>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f5f5f5;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 20px 0;">
+        <tr>
+          <td align="center">
+            <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+              <!-- Header -->
+              <tr>
+                <td style="background: linear-gradient(135deg, #007AFF 0%, #0051D5 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
+                  <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 600;">
+                    Hai ricevuto un nuovo Task
+                  </h1>
+                  <p style="margin: 8px 0 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">
+                    ${format(new Date(), 'dd MMMM yyyy', { locale: it })}
+                  </p>
+                </td>
+              </tr>
+              
+              <!-- Task Title -->
+              <tr>
+                <td style="padding: 30px 40px 20px 40px;">
+                  <h2 style="margin: 0; color: #1a1a1a; font-size: 20px; font-weight: 600;">
+                    ${task.title}
+                  </h2>
+                  <p style="margin: 5px 0 0 0; color: #666; font-size: 14px;">
+                    Task #${task.taskNumber}
+                  </p>
+                </td>
+              </tr>
+              
+              <!-- Task Description -->
+              ${task.description ? `
+              <tr>
+                <td style="padding: 0 40px 20px 40px;">
+                  <div style="background-color: #f8f9fa; border-left: 3px solid #007AFF; padding: 15px; border-radius: 4px;">
+                    <p style="margin: 0; color: #333; font-size: 14px; line-height: 1.6;">
+                      ${task.description}
+                    </p>
+                  </div>
+                </td>
+              </tr>
+              ` : ''}
+              
+              <!-- Task Details -->
+              <tr>
+                <td style="padding: 0 40px 20px 40px;">
+                  <table width="100%" cellpadding="8" cellspacing="0" style="border: 1px solid #e0e0e0; border-radius: 6px;">
+                    <tr>
+                      <td style="padding: 12px 15px; background-color: #fafafa; border-bottom: 1px solid #e0e0e0; width: 35%;">
+                        <strong style="color: #666; font-size: 13px;">Progetto</strong>
+                      </td>
+                      <td style="padding: 12px 15px; border-bottom: 1px solid #e0e0e0;">
+                        <span style="color: #1a1a1a; font-size: 14px;">${task.project.title}</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 12px 15px; background-color: #fafafa; border-bottom: 1px solid #e0e0e0;">
+                        <strong style="color: #666; font-size: 13px;">Owner</strong>
+                      </td>
+                      <td style="padding: 12px 15px; border-bottom: 1px solid #e0e0e0;">
+                        <span style="color: #1a1a1a; font-size: 14px;">${ownerName}</span>
+                      </td>
+                    </tr>
+                    ${approverName ? `
+                    <tr>
+                      <td style="padding: 12px 15px; background-color: #fafafa; border-bottom: 1px solid #e0e0e0;">
+                        <strong style="color: #666; font-size: 13px;">Approvatore</strong>
+                      </td>
+                      <td style="padding: 12px 15px; border-bottom: 1px solid #e0e0e0;">
+                        <span style="color: #1a1a1a; font-size: 14px;">${approverName}</span>
+                      </td>
+                    </tr>
+                    ` : ''}
+                    ${assigneeNames.length > 0 ? `
+                    <tr>
+                      <td style="padding: 12px 15px; background-color: #fafafa; border-bottom: 1px solid #e0e0e0;">
+                        <strong style="color: #666; font-size: 13px;">Co-owner</strong>
+                      </td>
+                      <td style="padding: 12px 15px; border-bottom: 1px solid #e0e0e0;">
+                        <span style="color: #1a1a1a; font-size: 14px;">${assigneeNames.join(', ')}</span>
+                      </td>
+                    </tr>
+                    ` : ''}
+                    <tr>
+                      <td style="padding: 12px 15px; background-color: #fafafa; border-bottom: 1px solid #e0e0e0;">
+                        <strong style="color: #666; font-size: 13px;">Scadenza</strong>
+                      </td>
+                      <td style="padding: 12px 15px; border-bottom: 1px solid #e0e0e0;">
+                        <span style="color: #1a1a1a; font-size: 14px;">${deadlineText}</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 12px 15px; background-color: #fafafa; border-bottom: 1px solid #e0e0e0;">
+                        <strong style="color: #666; font-size: 13px;">Stato</strong>
+                      </td>
+                      <td style="padding: 12px 15px; border-bottom: 1px solid #e0e0e0;">
+                        <span style="color: #1a1a1a; font-size: 14px;">${statusText}</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 12px 15px; background-color: #fafafa;">
+                        <strong style="color: #666; font-size: 13px;">Priorità</strong>
+                      </td>
+                      <td style="padding: 12px 15px;">
+                        <span style="color: #1a1a1a; font-size: 14px;">${priorityText}</span>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              
+              <!-- Footer -->
+              <tr>
+                <td style="padding: 20px 40px 30px 40px; text-align: center; border-top: 1px solid #e0e0e0;">
+                  <p style="margin: 0 0 15px 0; color: #666; font-size: 13px;">
+                    Accedi a TeamUpp per visualizzare tutti i dettagli del task
+                  </p>
+                  <a href="https://teamupp.replit.app" style="display: inline-block; background-color: #007AFF; color: #ffffff; text-decoration: none; padding: 12px 30px; border-radius: 6px; font-size: 14px; font-weight: 500;">
+                    Vai a TeamUpp
+                  </a>
+                </td>
+              </tr>
+              
+              <!-- Copyright -->
+              <tr>
+                <td style="padding: 20px 40px; background-color: #f8f9fa; border-radius: 0 0 8px 8px; text-align: center;">
+                  <p style="margin: 0; color: #999; font-size: 12px;">
+                    © ${new Date().getFullYear()} TeamUpp - Foolfarm Team
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
 }
