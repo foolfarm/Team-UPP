@@ -523,6 +523,236 @@ export default function InfoPage() {
         </div>
       </section>
 
+      {/* Pricing Section */}
+      <section className="py-20 sm:py-32 bg-gradient-to-b from-background to-muted/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <Badge className="mb-4 bg-primary/10 text-primary border-primary/20">
+              Prezzi Trasparenti
+            </Badge>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">
+              Piani per ogni dimensione di team
+            </h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Scegli il piano perfetto per il tuo team. Tutti i piani includono tutte le funzionalità.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            {/* Piano Team Piccolo */}
+            <Card className="relative overflow-hidden border-border/50 hover-elevate">
+              <CardContent className="p-8">
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-2xl font-bold mb-2">Team Piccolo</h3>
+                    <p className="text-sm text-muted-foreground">Perfetto per startup e piccoli team</p>
+                  </div>
+                  
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-5xl font-bold">99€</span>
+                    <span className="text-muted-foreground">/mese</span>
+                  </div>
+
+                  <div className="pt-4 border-t border-border/50">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Users className="w-5 h-5 text-primary" />
+                      <span className="font-semibold">Fino a 10 persone</span>
+                    </div>
+                  </div>
+
+                  <ul className="space-y-3">
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Gestione illimitata di task e progetti</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">AI Meeting Intelligence con Whisper-1 e GPT-4o</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Analytics avanzata e export Excel</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Google Calendar integration</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Gestione eventi democratica</span>
+                    </li>
+                  </ul>
+
+                  <Button 
+                    className="w-full mt-6" 
+                    variant="outline"
+                    asChild
+                    data-testid="button-pricing-small"
+                  >
+                    <a href="https://foolfarm.com/richiedi-informazioni" target="_blank" rel="noopener noreferrer">
+                      Inizia Ora
+                    </a>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Piano Team Medio - Featured */}
+            <Card className="relative overflow-hidden border-primary/50 shadow-[0_0_40px_rgba(var(--primary-rgb),0.15)] hover-elevate">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary/50 via-primary to-primary/50" />
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                <Badge className="bg-primary text-primary-foreground border-primary shadow-lg">
+                  Più Popolare
+                </Badge>
+              </div>
+              <CardContent className="p-8 pt-10">
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-2xl font-bold mb-2">Team Medio</h3>
+                    <p className="text-sm text-muted-foreground">Ideale per PMI in crescita</p>
+                  </div>
+                  
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-5xl font-bold text-primary">249€</span>
+                    <span className="text-muted-foreground">/mese</span>
+                  </div>
+
+                  <div className="pt-4 border-t border-border/50">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Users className="w-5 h-5 text-primary" />
+                      <span className="font-semibold">Fino a 25 persone</span>
+                    </div>
+                  </div>
+
+                  <ul className="space-y-3">
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Gestione illimitata di task e progetti</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">AI Meeting Intelligence con Whisper-1 e GPT-4o</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Analytics avanzata e export Excel</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Google Calendar integration</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Gestione eventi democratica</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Supporto prioritario</span>
+                    </li>
+                  </ul>
+
+                  <Button 
+                    className="w-full mt-6" 
+                    asChild
+                    data-testid="button-pricing-medium"
+                  >
+                    <a href="https://foolfarm.com/richiedi-informazioni" target="_blank" rel="noopener noreferrer">
+                      Inizia Ora
+                    </a>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Piano Team Grande */}
+            <Card className="relative overflow-hidden border-border/50 hover-elevate">
+              <CardContent className="p-8">
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-2xl font-bold mb-2">Team Grande</h3>
+                    <p className="text-sm text-muted-foreground">Per scaleup e organizzazioni</p>
+                  </div>
+                  
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-5xl font-bold">499€</span>
+                    <span className="text-muted-foreground">/mese</span>
+                  </div>
+
+                  <div className="pt-4 border-t border-border/50">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Users className="w-5 h-5 text-primary" />
+                      <span className="font-semibold">Fino a 100 persone</span>
+                    </div>
+                  </div>
+
+                  <ul className="space-y-3">
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Gestione illimitata di task e progetti</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">AI Meeting Intelligence con Whisper-1 e GPT-4o</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Analytics avanzata e export Excel</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Google Calendar integration</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Gestione eventi democratica</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Supporto prioritario</span>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <span className="text-sm text-muted-foreground">Onboarding dedicato</span>
+                    </li>
+                  </ul>
+
+                  <Button 
+                    className="w-full mt-6" 
+                    variant="outline"
+                    asChild
+                    data-testid="button-pricing-large"
+                  >
+                    <a href="https://foolfarm.com/richiedi-informazioni" target="_blank" rel="noopener noreferrer">
+                      Inizia Ora
+                    </a>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="mt-12 text-center">
+            <p className="text-sm text-muted-foreground mb-4">
+              Tutti i piani includono accesso completo a tutte le funzionalità TeamUpp
+            </p>
+            <div className="flex flex-wrap justify-center gap-6 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <Shield className="w-4 h-4 text-primary" />
+                <span>Dati sicuri e crittografati</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Brain className="w-4 h-4 text-primary" />
+                <span>AI sempre inclusa</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Globe className="w-4 h-4 text-primary" />
+                <span>Nessun costo nascosto</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Final CTA */}
       <section className="py-20 sm:py-32">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
