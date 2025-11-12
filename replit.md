@@ -28,6 +28,35 @@ Key capabilities include:
 
 ## Recent Changes
 
+### November 12, 2025 - Lead Acquisition System and Admin Management
+- **Database Schema**: Added `leads` table with fields: firstName, lastName, email, phone, company, plan, message, status (enum: new, contacted, converted), createdAt
+- **Public Lead Form**: Created `/richiedi-informazioni` page with comprehensive form
+  - Fields: Nome, Cognome, Email, Telefono (optional), Azienda (optional), Piano di interesse, Messaggio (optional)
+  - Form validation using react-hook-form + Zod
+  - Success screen with CTAs to `/info` and `/demo`
+  - Proper loading states and error handling
+- **Admin Lead Management**: Created `/admin/leads` page (admin-only)
+  - Stats dashboard: Total leads, new, contacted, converted (with percentages)
+  - Lead list with detailed information and status badges
+  - Status update dropdown (Nuovo, Contattato, Convertito)
+  - Empty state messaging when no leads exist
+  - Responsive design matching main application
+- **API Routes**: 
+  - POST `/api/leads` - Public endpoint with validation for lead creation
+  - GET `/api/leads` - Admin-only endpoint to list all leads
+  - PATCH `/api/leads/:id` - Admin-only endpoint with enum validation for status updates
+- **Landing Page Integration**: Updated all CTAs in `/info` to link to `/richiedi-informazioni`
+- **Sidebar Menu**: 
+  - Added "Demo" menu item for all authenticated users linking to `/demo`
+  - Added "Gestione Lead" menu item (admin-only) linking to `/admin/leads`
+- **Admin User Bootstrap**: Created admin user (username: admin, password: admin123) for immediate access
+- **Pricing Section**: Three tiers displayed on `/info`:
+  - Team Piccolo: 99€/mese (≤10 persone)
+  - Team Medio: 249€/mese (≤25 persone) - marked as "Più Popolare"
+  - Team Grande: 499€/mese (≤100 persone)
+- **Security**: All admin endpoints protected with isAuthenticated + isAdmin middleware
+- **Architect Review**: Complete implementation reviewed and approved
+
 ### November 12, 2025 - Demo AI Assistant and Recording Upload Showcase
 - **AI Assistant Component**: Added floating chat interface (DemoAIAssistant) to demo page
   - Located in bottom-right corner as floating button with premium blue gradient
