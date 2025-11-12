@@ -25,6 +25,26 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### November 12, 2025 - Democratic Task Editing: All Users Can Close/Edit Tasks
+- **Feature Implemented**: Enabled all authenticated users to edit and close tasks (previously restricted to owner/admin)
+  - Frontend: `billboard.tsx` now shows edit/close buttons for ALL authenticated users (`canEdit = !!user`)
+  - Backend: PATCH `/api/tasks/:id` already permitted any authenticated user (only admin confirmation required)
+  - Form mapping fix: `EditTaskDialog` now correctly maps frontend `status` enum to backend `completed` boolean
+- **Implementation** (client/src/components/edit-task-dialog.tsx):
+  - Destructure `status` from form data before building payload: `const { status, ...restData } = data;`
+  - Send ONLY `completed` boolean to backend: `completed: status === "completed"`
+  - Prevents payload confusion by excluding `status` string entirely
+  - Comprehensive query invalidations after task update: `/api/tasks`, `/api/projects`, `/api/tasks/my`, `/api/projects/${projectId}`
+- **UI Changes** (client/src/pages/billboard.tsx):
+  - Changed `canEdit` logic from `user?.isAdmin || user?.id === task.createdBy.id` to `!!user`
+  - Result: Edit/close task buttons now visible to all authenticated users on billboard
+- **Business Rules**:
+  - Task editing/closing: ALL authenticated users (democratic model)
+  - Task completion confirmation: ADMIN ONLY (via separate confirm-completion endpoint)
+  - Maintains audit trail: original creator tracked in `createdBy` field
+- **Testing**: Architect review confirmed correct implementation with PASS rating
+- **Architect Review**: Complete implementation reviewed and approved with PASS rating after payload fix
+
 ### November 12, 2025 - Email Notifications for New Task Assignments
 - **Feature Implemented**: Automated email notifications for all users involved when a new task is created
   - Owner, Approver (if exists), and ALL Assignees (including invited users) receive email notification
