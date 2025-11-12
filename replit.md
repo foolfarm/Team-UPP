@@ -28,25 +28,37 @@ Key capabilities include:
 
 ## Recent Changes
 
-### November 12, 2025 - Interactive Demo Page
+### November 12, 2025 - Interactive Demo Page with Expanded Features
 - **New Public Route**: Added `/demo` as a fully accessible public route for prospective customers
-- **Sandbox Simulation**: Complete simulation of TeamUpp dashboard with realistic mock data
+- **Sandbox Simulation**: Complete simulation of TeamUpp dashboard with realistic mock data across 5 major feature areas
 - **Mock Data Coverage**:
   - 6 tasks with varying statuses, priorities, deadlines, owners, approvers, and co-owners
   - 3 projects with progress tracking, team members, and status indicators
   - 3 events with dates, locations, and registration counts
+  - 3 meeting recordings with AI transcription (Whisper-1) and GPT-4o summaries
+  - 3 analytics projects with detailed cost breakdowns, working days calculations, user-level metrics
 - **Interactive Features**:
-  - View switching between Task Management, Projects, and Events
+  - 5-tab view selector: Tasks, Projects, Events, Recordings (Riunioni), Analytics
   - Task grouping by status, project, or deadline
+  - Collapsible analytics project breakdowns with user cost details
   - Responsive design matching main billboard (mobile, tablet, desktop)
+- **Recordings Showcase**:
+  - Display of completed recordings with duration, creator, and recording date
+  - AI-generated summaries highlighting key discussion points
+  - Demonstration of Whisper-1 transcription and GPT-4o summarization
+- **Analytics Showcase**:
+  - KPI cards: Total projects, working days, costs, tasks, and completed tasks
+  - Project-level breakdowns with collapsible user details
+  - User-specific metrics: daily rate, days worked, total cost, and task count
+  - Demonstrates admin analytics dashboard with Excel export capabilities
 - **User Experience**:
   - Prominent demo banner indicating sandbox environment
   - Disabled interactive buttons (with eye icon) to prevent confusion
-  - Educational info boxes explaining democratic features
+  - Educational info boxes explaining democratic features, AI integration, and analytics
   - Clear CTAs linking to `/info` (landing page) and `/login`
 - **Routing Architecture**: Public route evaluated before auth guard, accessible to both guests and authenticated users
 - **Testing**: End-to-end verification on desktop and mobile (375x667) with no overflow issues
-- **Purpose**: Allow potential customers to explore TeamUpp's interface and features before purchase/registration
+- **Purpose**: Allow potential customers to explore TeamUpp's complete feature set including AI-powered recordings and advanced analytics before purchase/registration
 
 ### November 11, 2025 - Real Screenshots in Landing Page
 - **Visual Showcase Updated**: Replaced stock images with 4 authentic TeamUpp screenshots
