@@ -118,8 +118,14 @@ export function GamificationLeaderboard() {
               data-testid={`leaderboard-user-${rank}`}
             >
               <div className="flex flex-col items-center gap-1 min-w-[40px]">
-                <MedalIcon className={`w-6 h-6 sm:w-7 sm:h-7 ${medalColor}`} />
-                <span className="text-xs font-bold text-white/70">#{rank}</span>
+                {MedalIcon ? (
+                  <>
+                    <MedalIcon className={`w-6 h-6 sm:w-7 sm:h-7 ${medalColor}`} />
+                    <span className="text-xs font-bold text-white/70">#{rank}</span>
+                  </>
+                ) : (
+                  <span className="text-xl font-bold text-white/70">#{rank}</span>
+                )}
               </div>
 
               <Avatar className="w-10 h-10 sm:w-12 sm:h-12 border-2 border-white/10">
