@@ -52,11 +52,9 @@ app.use((req, res, next) => {
   next();
 });
 
-(async () => {
+async function startServer() {
+  // Register routes and get the HTTP server
   const server = await registerRoutes(app);
-
-  // Initialize cron jobs for automated tasks
-  initializeCronJobs();
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
@@ -80,11 +78,16 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || '5000', 10);
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
+  server.listen(port, "0.0.0.0", () => {
     log(`serving on port ${port}`);
+    
+    // Initialize cron jobs after server is fully started
+    initializeCronJobs();
   });
-})();
+}
+
+// Start the server
+startServer().catch((error) => {
+  console.error("Failed to start server:", error);
+  process.exit(1);
+});
