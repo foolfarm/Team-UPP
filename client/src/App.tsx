@@ -102,7 +102,7 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
 
                 {/* User Info */}
                 {user && (
-                  <div className="flex items-center gap-2 bg-muted/50 px-2 sm:px-3 py-1.5 rounded-lg border">
+                  <div className="flex items-center gap-1 sm:gap-2 bg-muted/50 px-2 sm:px-3 py-1.5 rounded-lg border">
                     <Avatar className="h-7 w-7 sm:h-8 sm:w-8 border">
                       <AvatarFallback className="bg-primary text-primary-foreground font-semibold text-xs">
                         {user.username.substring(0, 2).toUpperCase()}
@@ -117,7 +117,7 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
                       onClick={logout}
                       disabled={isLoggingOut}
                       data-testid="button-logout"
-                      className="h-7 px-2 hidden sm:flex"
+                      className="h-7 px-2"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       <span className="ml-1 hidden md:inline text-xs">{isLoggingOut ? "..." : "Logout"}</span>
