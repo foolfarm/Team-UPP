@@ -299,6 +299,53 @@ export const giftCardRequests = pgTable("gift_card_requests", {
   uniqueIndex("gift_card_requests_user_period_unique_idx").on(table.userId, table.periodYear, table.periodMonth),
 ]);
 
+// Task Time Entries table (tracks hours worked on tasks)
+export const taskTimeEntries = pgTable("task_time_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  taskId: varchar("task_id").notNull().references(() => tasks.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").references(() => users.id, { onDelete: "set null" }), // Nullable to preserve audit trail
+  workDate: timestamp("work_date").notNull(), // Date when work was performed
+  hours: numeric("hours", { precision: 5, scale: 2 }).notNull(), // Hours worked (e.g., 2.5) - must be > 0
+  source: varchar("source", { length: 50 }).default("manual").notNull(), // manual, automatic, import
+  notes: text("notes"), // Optional notes about the work
+  loggedById: varchar("logged_by_id").references(() => users.id, { onDelete: "set null" }), // Nullable to preserve audit trail
+  loggedAt: timestamp("logged_at").defaultNow(),
+  hourlyRateApplied: numeric("hourly_rate_applied", { precision: 10, scale: 2 }).notNull(), // Hourly rate at time of entry
+  cost: numeric("cost", { precision: 10, scale: 2 }).notNull(), // Calculated cost (hours × hourly rate)
+  userName: varchar("user_name", { length: 255 }), // Snapshot of user name for historical display
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("task_time_entries_task_idx").on(table.taskId),
+  index("task_time_entries_user_idx").on(table.userId),
+  index("task_time_entries_work_date_idx").on(table.workDate),
+  index("task_time_entries_user_date_idx").on(table.userId, table.workDate),
+]);
+
+// User Hourly Rates table (historical hourly rates for users)
+export const userHourlyRates = pgTable("user_hourly_rates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  hourlyRate: numeric("hourly_rate", { precision: 10, scale: 2 }).notNull(), // Hourly rate in euros (€/hour)
+  effectiveFrom: timestamp("effective_from").notNull(), // When this rate starts being effective
+  effectiveTo: timestamp("effective_to"), // When this rate stops being effective (null = current rate)
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("user_hourly_rates_user_idx").on(table.userId),
+  index("user_hourly_rates_user_from_idx").on(table.userId, table.effectiveFrom), // Composite index for rate lookups
+  index("user_hourly_rates_effective_dates_idx").on(table.effectiveFrom, table.effectiveTo),
+]);
+
+// Task Cost Summaries table (frozen snapshot of task costs)
+export const taskCostSummaries = pgTable("task_cost_summaries", {
+  taskId: varchar("task_id").primaryKey().references(() => tasks.id, { onDelete: "cascade" }),
+  totalHours: numeric("total_hours", { precision: 10, scale: 2 }).notNull().default("0"), // Sum of all hours
+  totalCost: numeric("total_cost", { precision: 10, scale: 2 }).notNull().default("0"), // Sum of all costs
+  breakdown: jsonb("breakdown").notNull().default(sql`'{}'::jsonb`), // JSON with per-resource totals: { userId: { name, hours, rate, cost, role } }
+  lastUpdatedAt: timestamp("last_updated_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
@@ -320,6 +367,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   badges: many(userBadges),
   giftCardRequests: many(giftCardRequests, { relationName: "userGiftCardRequests" }),
   processedGiftCardRequests: many(giftCardRequests, { relationName: "processedGiftCardRequests" }),
+  timeEntries: many(taskTimeEntries),
+  hourlyRates: many(userHourlyRates),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -363,6 +412,8 @@ export const tasksRelations = relations(tasks, ({ one, many }) => ({
   }),
   assignees: many(taskAssignees),
   gamificationScores: many(gamificationScores),
+  timeEntries: many(taskTimeEntries),
+  costSummary: one(taskCostSummaries),
 }));
 
 export const invitationsRelations = relations(invitations, ({ one }) => ({
@@ -477,6 +528,35 @@ export const giftCardRequestsRelations = relations(giftCardRequests, ({ one }) =
     fields: [giftCardRequests.processedById],
     references: [users.id],
     relationName: "processedGiftCardRequests",
+  }),
+}));
+
+export const taskTimeEntriesRelations = relations(taskTimeEntries, ({ one }) => ({
+  task: one(tasks, {
+    fields: [taskTimeEntries.taskId],
+    references: [tasks.id],
+  }),
+  user: one(users, {
+    fields: [taskTimeEntries.userId],
+    references: [users.id],
+  }),
+  loggedBy: one(users, {
+    fields: [taskTimeEntries.loggedById],
+    references: [users.id],
+  }),
+}));
+
+export const userHourlyRatesRelations = relations(userHourlyRates, ({ one }) => ({
+  user: one(users, {
+    fields: [userHourlyRates.userId],
+    references: [users.id],
+  }),
+}));
+
+export const taskCostSummariesRelations = relations(taskCostSummaries, ({ one }) => ({
+  task: one(tasks, {
+    fields: [taskCostSummaries.taskId],
+    references: [tasks.id],
   }),
 }));
 
@@ -615,6 +695,30 @@ export const insertGiftCardRequestSchema = createInsertSchema(giftCardRequests).
   requestMessage: z.string().max(1000).optional(),
 });
 
+export const insertTaskTimeEntrySchema = createInsertSchema(taskTimeEntries).omit({
+  id: true,
+  loggedAt: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  hours: z.coerce.number().positive("Le ore devono essere maggiori di zero"),
+  workDate: z.coerce.date(),
+});
+
+export const insertUserHourlyRateSchema = createInsertSchema(userHourlyRates).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  hourlyRate: z.coerce.number().positive("La tariffa oraria deve essere maggiore di zero"),
+  effectiveFrom: z.coerce.date(),
+  effectiveTo: z.coerce.date().optional().nullable(),
+});
+
+export const insertTaskCostSummarySchema = createInsertSchema(taskCostSummaries).omit({
+  lastUpdatedAt: true,
+  createdAt: true,
+});
+
 export const updateUserSchema = z.object({
   username: z.string().min(3).optional(),
   email: z.string().email().optional().nullable(),
@@ -660,3 +764,9 @@ export type InsertUserBadge = z.infer<typeof insertUserBadgeSchema>;
 export type UserBadge = typeof userBadges.$inferSelect;
 export type InsertGiftCardRequest = z.infer<typeof insertGiftCardRequestSchema>;
 export type GiftCardRequest = typeof giftCardRequests.$inferSelect;
+export type InsertTaskTimeEntry = z.infer<typeof insertTaskTimeEntrySchema>;
+export type TaskTimeEntry = typeof taskTimeEntries.$inferSelect;
+export type InsertUserHourlyRate = z.infer<typeof insertUserHourlyRateSchema>;
+export type UserHourlyRate = typeof userHourlyRates.$inferSelect;
+export type InsertTaskCostSummary = z.infer<typeof insertTaskCostSummarySchema>;
+export type TaskCostSummary = typeof taskCostSummaries.$inferSelect;

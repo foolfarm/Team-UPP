@@ -5,6 +5,9 @@ import {
   recordings,
   repositoryFiles,
   leads,
+  taskTimeEntries,
+  userHourlyRates,
+  taskCostSummaries,
   type User,
   type UpsertUser,
   type Project,
@@ -17,9 +20,15 @@ import {
   type InsertRepositoryFile,
   type Lead,
   type InsertLead,
+  type TaskTimeEntry,
+  type InsertTaskTimeEntry,
+  type UserHourlyRate,
+  type InsertUserHourlyRate,
+  type TaskCostSummary,
+  type InsertTaskCostSummary,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, desc, count } from "drizzle-orm";
+import { eq, and, or, desc, count, gte, lte, isNull } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -55,6 +64,19 @@ export interface IStorage {
   getLeads(): Promise<Lead[]>;
   createLead(lead: InsertLead): Promise<Lead>;
   updateLeadStatus(id: string, status: string): Promise<Lead | undefined>;
+
+  getTaskTimeEntries(taskId: string): Promise<TaskTimeEntry[]>;
+  getUserTimeEntries(userId: string, startDate?: Date, endDate?: Date): Promise<TaskTimeEntry[]>;
+  createTaskTimeEntry(entry: InsertTaskTimeEntry): Promise<TaskTimeEntry>;
+  updateTaskTimeEntry(id: string, entry: Partial<InsertTaskTimeEntry>): Promise<TaskTimeEntry | undefined>;
+  deleteTaskTimeEntry(id: string): Promise<void>;
+
+  getCurrentHourlyRate(userId: string, asOfDate?: Date): Promise<UserHourlyRate | undefined>;
+  getUserHourlyRates(userId: string): Promise<UserHourlyRate[]>;
+  createUserHourlyRate(rate: InsertUserHourlyRate): Promise<UserHourlyRate>;
+
+  getTaskCostSummary(taskId: string): Promise<TaskCostSummary | undefined>;
+  upsertTaskCostSummary(summary: InsertTaskCostSummary): Promise<TaskCostSummary>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -266,6 +288,149 @@ export class DatabaseStorage implements IStorage {
       .where(eq(leads.id, id))
       .returning();
     return lead;
+  }
+
+  async getTaskTimeEntries(taskId: string): Promise<TaskTimeEntry[]> {
+    return await db
+      .select()
+      .from(taskTimeEntries)
+      .where(eq(taskTimeEntries.taskId, taskId))
+      .orderBy(desc(taskTimeEntries.workDate));
+  }
+
+  async getUserTimeEntries(userId: string, startDate?: Date, endDate?: Date): Promise<TaskTimeEntry[]> {
+    let predicate = eq(taskTimeEntries.userId, userId);
+
+    const conditions = [];
+    if (startDate) conditions.push(gte(taskTimeEntries.workDate, startDate));
+    if (endDate) conditions.push(lte(taskTimeEntries.workDate, endDate));
+
+    if (conditions.length > 0) {
+      predicate = and(predicate, ...conditions)!;
+    }
+
+    return await db
+      .select()
+      .from(taskTimeEntries)
+      .where(predicate)
+      .orderBy(desc(taskTimeEntries.workDate));
+  }
+
+  async createTaskTimeEntry(entryData: InsertTaskTimeEntry): Promise<TaskTimeEntry> {
+    const dataToInsert = {
+      ...entryData,
+      hours: entryData.hours.toString(),
+      hourlyRateApplied: entryData.hourlyRateApplied.toString(),
+      cost: entryData.cost.toString(),
+    };
+    
+    const [entry] = await db
+      .insert(taskTimeEntries)
+      .values(dataToInsert)
+      .returning();
+    return entry;
+  }
+
+  async updateTaskTimeEntry(id: string, entryData: Partial<InsertTaskTimeEntry>): Promise<TaskTimeEntry | undefined> {
+    const dataToUpdate: any = { ...entryData, updatedAt: new Date() };
+    
+    if (entryData.hours !== undefined) {
+      dataToUpdate.hours = entryData.hours.toString();
+    }
+    if (entryData.hourlyRateApplied !== undefined) {
+      dataToUpdate.hourlyRateApplied = entryData.hourlyRateApplied.toString();
+    }
+    if (entryData.cost !== undefined) {
+      dataToUpdate.cost = entryData.cost.toString();
+    }
+    
+    const [entry] = await db
+      .update(taskTimeEntries)
+      .set(dataToUpdate)
+      .where(eq(taskTimeEntries.id, id))
+      .returning();
+    return entry;
+  }
+
+  async deleteTaskTimeEntry(id: string): Promise<void> {
+    await db.delete(taskTimeEntries).where(eq(taskTimeEntries.id, id));
+  }
+
+  async getCurrentHourlyRate(userId: string, asOfDate?: Date): Promise<UserHourlyRate | undefined> {
+    const targetDate = asOfDate || new Date();
+    
+    const [rate] = await db
+      .select()
+      .from(userHourlyRates)
+      .where(
+        and(
+          eq(userHourlyRates.userId, userId),
+          lte(userHourlyRates.effectiveFrom, targetDate),
+          or(
+            isNull(userHourlyRates.effectiveTo),
+            gte(userHourlyRates.effectiveTo, targetDate)
+          )
+        )
+      )
+      .orderBy(desc(userHourlyRates.effectiveFrom))
+      .limit(1);
+    
+    return rate;
+  }
+
+  async getUserHourlyRates(userId: string): Promise<UserHourlyRate[]> {
+    return await db
+      .select()
+      .from(userHourlyRates)
+      .where(eq(userHourlyRates.userId, userId))
+      .orderBy(desc(userHourlyRates.effectiveFrom));
+  }
+
+  async createUserHourlyRate(rateData: InsertUserHourlyRate): Promise<UserHourlyRate> {
+    const dataToInsert = {
+      ...rateData,
+      hourlyRate: rateData.hourlyRate.toString(),
+    };
+    
+    const [rate] = await db
+      .insert(userHourlyRates)
+      .values(dataToInsert)
+      .returning();
+    return rate;
+  }
+
+  async getTaskCostSummary(taskId: string): Promise<TaskCostSummary | undefined> {
+    const [summary] = await db
+      .select()
+      .from(taskCostSummaries)
+      .where(eq(taskCostSummaries.taskId, taskId));
+    return summary;
+  }
+
+  async upsertTaskCostSummary(summaryData: InsertTaskCostSummary): Promise<TaskCostSummary> {
+    const totalHours = summaryData.totalHours ?? 0;
+    const totalCost = summaryData.totalCost ?? 0;
+    
+    const dataToUpsert = {
+      ...summaryData,
+      totalHours: totalHours.toString(),
+      totalCost: totalCost.toString(),
+    };
+    
+    const [summary] = await db
+      .insert(taskCostSummaries)
+      .values(dataToUpsert)
+      .onConflictDoUpdate({
+        target: taskCostSummaries.taskId,
+        set: {
+          totalHours: totalHours.toString(),
+          totalCost: totalCost.toString(),
+          breakdown: summaryData.breakdown,
+          lastUpdatedAt: new Date(),
+        },
+      })
+      .returning();
+    return summary;
   }
 }
 
