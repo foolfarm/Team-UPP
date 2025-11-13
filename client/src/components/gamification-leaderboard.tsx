@@ -1,15 +1,10 @@
-import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Trophy, Medal, Award, Flame, Clock, Users, Gift, ChevronDown, ChevronUp } from "lucide-react";
+import { Trophy, Medal, Award, Flame, Clock, Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 
 type BadgeType = {
   type: "puntuale" | "fulmineo" | "team_hero";
@@ -57,51 +52,10 @@ const BADGE_COLORS = {
 
 export function GamificationLeaderboard() {
   const { user } = useAuth();
-  const { toast } = useToast();
-  const [showGiftCardForm, setShowGiftCardForm] = useState(false);
-  const [requestMessage, setRequestMessage] = useState("");
 
   const { data: leaderboard, isLoading } = useQuery<LeaderboardUser[]>({
     queryKey: ["/api/gamification/monthly-leaderboard"],
   });
-
-  const giftCardMutation = useMutation({
-    mutationFn: async (message: string) => {
-      return await apiRequest("POST", "/api/gamification/request-gift-card", {
-        requestMessage: message,
-      });
-    },
-    onSuccess: () => {
-      toast({
-        title: "Richiesta inviata",
-        description: "La tua richiesta per la gift card è stata inviata con successo!",
-      });
-      setShowGiftCardForm(false);
-      setRequestMessage("");
-      queryClient.invalidateQueries({ queryKey: ["/api/gamification/monthly-leaderboard"] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Errore",
-        description: error.message || "Errore durante l'invio della richiesta",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleSubmitGiftCardRequest = () => {
-    if (!requestMessage.trim()) {
-      toast({
-        title: "Messaggio richiesto",
-        description: "Inserisci un messaggio per la richiesta",
-        variant: "destructive",
-      });
-      return;
-    }
-    giftCardMutation.mutate(requestMessage);
-  };
-
-  const isWinner = user && leaderboard && leaderboard.length > 0 && leaderboard[0].userId === user.id;
 
   if (isLoading) {
     return (
@@ -226,54 +180,6 @@ export function GamificationLeaderboard() {
             </div>
           );
         })}
-
-        {isWinner && (
-          <div className="mt-4 p-4 rounded-xl bg-[#ffd60a]/5 border border-[#ffd60a]/20" data-testid="gift-card-request-section">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Gift className="w-5 h-5 text-[#ffd60a]" />
-                <h3 className="text-sm font-bold text-white/95">Richiedi Gift Card</h3>
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setShowGiftCardForm(!showGiftCardForm)}
-                className="text-white/70 hover:text-white"
-                data-testid="button-toggle-gift-card-form"
-              >
-                {showGiftCardForm ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </Button>
-            </div>
-
-            {showGiftCardForm && (
-              <div className="space-y-3 mt-3">
-                <div>
-                  <label className="text-xs text-white/70 mb-2 block">
-                    Messaggio per l'admin (richiesto)
-                  </label>
-                  <Textarea
-                    value={requestMessage}
-                    onChange={(e) => setRequestMessage(e.target.value)}
-                    placeholder="Inserisci un messaggio per richiedere la gift card..."
-                    className="resize-none min-h-[80px] bg-white/[0.03] border-white/10 text-white placeholder:text-white/40"
-                    data-testid="input-gift-card-message"
-                  />
-                </div>
-                <Button
-                  onClick={handleSubmitGiftCardRequest}
-                  disabled={giftCardMutation.isPending || !requestMessage.trim()}
-                  className="w-full bg-[#ffd60a] text-black hover:bg-[#ffd60a]/90"
-                  data-testid="button-submit-gift-card-request"
-                >
-                  {giftCardMutation.isPending ? "Invio in corso..." : "Invia Richiesta"}
-                </Button>
-                <p className="text-xs text-white/50 text-center">
-                  L'admin riceverà una notifica email con la tua richiesta
-                </p>
-              </div>
-            )}
-          </div>
-        )}
       </CardContent>
     </Card>
   );
