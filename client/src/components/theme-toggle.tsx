@@ -10,13 +10,12 @@ export function ThemeToggle() {
       variant="ghost"
       size="icon"
       onClick={toggleTheme}
-      className="hover:bg-white/10 text-white/70 hover:text-white/95"
       data-testid="button-theme-toggle"
       title={theme === "dark" ? "Passa a tema chiaro" : "Passa a tema scuro"}
     >
       <Lightbulb 
         className={`h-5 w-5 transition-all ${
-          theme === "light" ? "fill-yellow-400 text-yellow-400" : "text-white/70"
+          theme === "light" ? "fill-yellow-400 text-yellow-400" : ""
         }`}
       />
     </Button>

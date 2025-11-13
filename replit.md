@@ -4,6 +4,7 @@
 TeamUpp is an internal billboard-style task tracking application for the Foolfarm team, designed to visualize activities as cards with assignments and deadlines. It also incorporates a democratic events management system where all authenticated users can create, edit, and delete events, with public viewing and registration.
 
 Key capabilities include:
+- **Light/Dark Theme Toggle**: Users can switch between light and dark themes using a lightbulb icon in the header, with preference saved to localStorage.
 - **Hierarchical Task Numbering**: Project-based and global progressive numbering for tasks.
 - **Task Ownership Model**: Tasks have an Owner, an optional Approver, and support multiple Co-owners.
 - **Project & Task Management**: Admins manage projects, regular users request project openings. All authenticated users can edit project tasks.
@@ -27,12 +28,13 @@ Preferred communication style: Simple, everyday language.
 ## System Architecture
 
 ### UI/UX Decisions
-- **Design System**: Premium dark Apple-inspired theme with deep blacks, blue accent, Inter font, enhanced shadows, generous spacing, rounded borders, and glassmorphism effects.
-- **Responsiveness**: Mobile-first design ensuring optimal experience across various devices.
+- **Design System**: Premium Apple-inspired theme supporting both light and dark modes with deep blacks/whites, blue accent, Inter font, enhanced shadows, generous spacing, rounded borders, and glassmorphism effects.
+- **Theme System**: User-toggleable light/dark theme with ThemeProvider context, localStorage persistence, and lightbulb toggle button in authenticated header.
+- **Responsiveness**: Mobile-first design ensuring optimal experience across various devices. Billboard layout uses xl breakpoint (1280px) for side-by-side layout.
 - **Component Architecture**: Atomic design principles with reusable UI components and a focus on accessibility (ARIA attributes).
 
 ### Technical Implementations
-- **Frontend**: React 18+ with TypeScript, Vite, Wouter for routing, TanStack Query for server state, shadcn/ui (Radix UI) for UI components, and Tailwind CSS for styling.
+- **Frontend**: React 18+ with TypeScript, Vite, Wouter for routing, TanStack Query for server state, shadcn/ui (Radix UI) for UI components, Tailwind CSS with dark mode support (`darkMode: ["class"]`), and ThemeProvider context for theme management.
 - **Backend**: Node.js with Express.js, TypeScript, Drizzle ORM for PostgreSQL, Neon serverless driver.
 - **API**: RESTful API under `/api/*` with session-based authentication, CRUD operations, and middleware for logging and JSON.
 - **Authentication & Authorization**: Passport-local with bcrypt, `express-session`, `connect-pg-simple`. `isAuthenticated` and `isAdmin` middleware. Features an invitation system with 4-digit access codes and IP-based login lockout. Democratic permission model for core features.

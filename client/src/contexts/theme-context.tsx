@@ -13,10 +13,17 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     const stored = localStorage.getItem("theme");
-    if (stored === "light" || stored === "dark") {
-      return stored;
+    const initialTheme = (stored === "light" || stored === "dark") ? stored : "dark";
+    
+    // Apply theme immediately to prevent flash
+    const root = document.documentElement;
+    if (initialTheme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
     }
-    return "dark";
+    
+    return initialTheme;
   });
 
   useEffect(() => {
