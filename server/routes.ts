@@ -2,9 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
-import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, insertLeadSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, insertLeadSchema, insertGiftCardRequestSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles } from "@shared/schema";
+import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles, giftCardRequests } from "@shared/schema";
 import { eq, and, gte, lte, sql, isNull } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
@@ -17,7 +17,7 @@ import fs from "fs/promises";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { sendNewTaskNotification } from "./notifications";
-import { getLeaderboard, getUserBadges, getUserTaskScores, awardPointsForTask, checkAndAwardBadges } from "./gamification";
+import { getLeaderboard, getUserBadges, getUserTaskScores, awardPointsForTask, checkAndAwardBadges, getMonthlyWinner, getMonthlyLeaderboard } from "./gamification";
 
 
 // Rate limiting for login attempts
@@ -3056,6 +3056,153 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user scores:", error);
       res.status(500).json({ message: "Failed to fetch user scores" });
+    }
+  });
+
+  // GET /api/gamification/monthly-leaderboard - Get monthly leaderboard
+  app.get('/api/gamification/monthly-leaderboard', isAuthenticated, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 3;
+      const year = req.query.year ? parseInt(req.query.year as string) : undefined;
+      const month = req.query.month ? parseInt(req.query.month as string) : undefined;
+
+      const leaderboard = await getMonthlyLeaderboard(limit, year, month);
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching monthly leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch monthly leaderboard" });
+    }
+  });
+
+  // POST /api/gamification/request-gift-card - Request monthly gift card (rank #1 only)
+  app.post('/api/gamification/request-gift-card', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth() + 1; // JavaScript months are 0-indexed
+
+      // Validate request body
+      const validation = insertGiftCardRequestSchema.safeParse({
+        ...req.body,
+        userId,
+        periodYear: currentYear,
+        periodMonth: currentMonth,
+        status: "pending",
+      });
+
+      if (!validation.success) {
+        return res.status(400).json({
+          message: "Dati non validi",
+          errors: validation.error.errors,
+        });
+      }
+
+      // Check if user is the monthly winner (rank #1)
+      const winner = await getMonthlyWinner(currentYear, currentMonth);
+
+      if (!winner || winner.userId !== userId) {
+        return res.status(403).json({
+          message: "Solo il vincitore del mese può richiedere la gift card",
+        });
+      }
+
+      // Check for existing request this month
+      const existingRequest = await db
+        .select()
+        .from(giftCardRequests)
+        .where(
+          and(
+            eq(giftCardRequests.userId, userId),
+            eq(giftCardRequests.periodYear, currentYear),
+            eq(giftCardRequests.periodMonth, currentMonth)
+          )
+        )
+        .limit(1);
+
+      if (existingRequest.length > 0) {
+        return res.status(409).json({
+          message: "Hai già richiesto la gift card per questo mese",
+          existingRequest: existingRequest[0],
+        });
+      }
+
+      // Create gift card request
+      const [newRequest] = await db
+        .insert(giftCardRequests)
+        .values(validation.data)
+        .returning();
+
+      console.log(`[Gift Card] Request created by user ${userId} for ${currentYear}-${currentMonth}`);
+
+      // Send notification email to admin (fire-and-forget pattern)
+      (async () => {
+        try {
+          const { getUncachableSendGridClient } = await import('./sendgrid');
+          const { client, fromEmail } = await getUncachableSendGridClient();
+
+          const displayName = winner.username || `${winner.firstName || ""} ${winner.lastName || ""}`.trim() || "Vincitore";
+          const monthName = new Date(currentYear, currentMonth - 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+
+          await client.send({
+            to: "ac@foolfarm.com",
+            from: fromEmail,
+            subject: `TeamUpp - Richiesta Gift Card da ${displayName}`,
+            html: `
+              <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 600px; margin: 0 auto; background: #000000; color: #ffffff; padding: 40px;">
+                <div style="text-align: center; margin-bottom: 40px;">
+                  <h1 style="color: #ffd60a; font-size: 28px; margin: 0;">Top Tasker</h1>
+                  <p style="color: #9CA3AF; margin-top: 8px;">Richiesta Gift Card Amazon 30€</p>
+                </div>
+                
+                <div style="background: #111111; border: 1px solid #1F2937; border-radius: 8px; padding: 24px;">
+                  <h2 style="color: #ffffff; font-size: 20px; margin-top: 0;">Vincitore di ${monthName}</h2>
+                  <p style="color: #D1D5DB; line-height: 1.6;">
+                    <strong>${displayName}</strong> ha richiesto la gift card mensile.
+                  </p>
+                  <div style="background: #1a1a1a; border-radius: 4px; padding: 16px; margin: 16px 0;">
+                    <p style="color: #9CA3AF; margin: 0 0 8px 0; font-size: 14px;">Punteggio Mensile:</p>
+                    <p style="color: #ffd60a; font-size: 24px; font-weight: bold; margin: 0;">${winner.totalPoints} punti</p>
+                    <p style="color: #9CA3AF; margin: 8px 0 0 0; font-size: 14px;">${winner.taskCount} task completati</p>
+                  </div>
+                  ${validation.data.requestMessage ? `
+                  <div style="margin-top: 16px;">
+                    <p style="color: #9CA3AF; font-size: 14px; margin: 0 0 8px 0;">Messaggio:</p>
+                    <p style="color: #D1D5DB; line-height: 1.6; margin: 0;">
+                      ${validation.data.requestMessage}
+                    </p>
+                  </div>
+                  ` : ''}
+                </div>
+                
+                <div style="text-align: center; margin-top: 40px; padding-top: 24px; border-top: 1px solid #1F2937;">
+                  <p style="color: #6B7280; font-size: 12px;">
+                    © ${new Date().getFullYear()} Foolfarm. Tutti i diritti riservati.
+                  </p>
+                </div>
+              </div>
+            `,
+          });
+
+          console.log(`[Gift Card] Admin notification email sent for request ${newRequest.id}`);
+        } catch (emailError) {
+          console.error("[Gift Card] Error sending admin notification email:", emailError);
+          // Don't block request creation if email fails
+        }
+      })();
+
+      res.status(201).json({
+        message: "Richiesta gift card inviata con successo",
+        request: newRequest,
+      });
+
+    } catch (error) {
+      console.error("[Gift Card] Error creating request:", error);
+      const err = error as Error;
+      res.status(500).json({
+        message: "Errore durante la richiesta della gift card",
+        error: err.message,
+      });
     }
   });
 
