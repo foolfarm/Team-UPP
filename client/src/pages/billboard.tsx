@@ -455,8 +455,8 @@ export default function Billboard() {
         </div>
       )}
 
-      <div className="mx-auto max-w-[1800px] px-4 py-6 md:px-8 md:py-8 lg:px-12 lg:py-12 flex flex-col lg:flex-row gap-6 lg:gap-8">
-        <main className="flex-1 min-w-0 w-full lg:w-auto">
+      <div className="mx-auto max-w-[1800px] px-4 py-6 md:px-8 md:py-8 lg:px-12 lg:py-12 flex flex-col xl:flex-row gap-6 xl:gap-8">
+        <main className="flex-1 min-w-0 w-full xl:w-auto overflow-x-hidden">
           {/* Toolbar */}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 md:gap-6 mb-8 md:mb-12 bg-gradient-to-r from-[#111111] to-[#0d0d0d] rounded-2xl md:rounded-3xl p-4 md:p-6 border border-white/[0.08] shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
@@ -1124,8 +1124,8 @@ export default function Billboard() {
         </main>
 
         {/* Right Column - Announcements, Leaderboard, and Registrations */}
-        <aside className="w-full lg:w-96 flex-shrink-0">
-          <div className="lg:sticky lg:top-6 space-y-6">
+        <aside className="w-full xl:w-96 xl:flex-shrink-0">
+          <div className="xl:sticky xl:top-6 space-y-6">
             <AnnouncementsPanel isAdmin={user?.isAdmin || false} />
             <GamificationLeaderboard />
             <RegistrationsPanel />
