@@ -1,7 +1,7 @@
 # TeamUpp - Billboard-Style Task Tracker with Events Management
 
 ## Overview
-TeamUpp is an internal billboard-style task tracking application for the Foolfarm team, visualizing activities as cards with assignments and deadlines. It also includes a democratic events management system allowing all authenticated users to create, edit, and delete events, with public viewing and registration.
+TeamUpp is an internal billboard-style task tracking application for the Foolfarm team, designed to visualize activities as cards with assignments and deadlines. It also incorporates a democratic events management system where all authenticated users can create, edit, and delete events, with public viewing and registration.
 
 Key capabilities include:
 - **Hierarchical Task Numbering**: Project-based and global progressive numbering for tasks.
@@ -9,7 +9,7 @@ Key capabilities include:
 - **Project & Task Management**: Admins manage projects, regular users request project openings. All authenticated users can edit project tasks.
 - **Democratic Events Management**: Authenticated users manage events with registration, Google Calendar integration, and participant tracking.
 - **Completion Confirmation System**: Democratic task/project completion workflow with admin-only confirmation.
-- **Gamification System (Top Tasker)**: Automated scoring system rewarding task owners for on-time completion with weekly leaderboard, medal display, and achievement badges.
+- **Gamification System (Top Tasker)**: Automated scoring system rewarding task owners for on-time completion with a weekly leaderboard, medal display, and achievement badges.
 - **AI-Powered Meeting Recordings**: All authenticated users can record meetings with automatic transcription and AI-generated summaries.
 - **AI-Powered Text Rewriting**: All authenticated users can improve task and project titles/descriptions using GPT-4o-mini, with rate limiting and bilingual support.
 - **Admin Announcements Panel**: Post-it style announcements for admins.
@@ -23,97 +23,6 @@ Key capabilities include:
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
-
-## Recent Changes
-
-### November 12, 2025 - Quick Task Completion Button
-- **Feature Implemented**: One-click task completion functionality for improved UX
-  - Added "Completa" button directly on task cards for instant task completion
-  - Replaced 3-step process (Edit → Change Status → Save) with 1-click completion
-  - Green visual theme with CheckCircle2 icon for completion semantics
-- **Frontend Implementation** (client/src/pages/billboard.tsx):
-  - **completeTaskMutation**: PATCH `/api/tasks/:id` with `{ completed: true }`
-    - Invalidates queries: `/api/tasks`, `/api/projects`, `/api/gamification/leaderboard`
-    - Toast notifications: "Task completato" (success) / "Errore" (failure)
-    - Loading state: "Completamento..." during mutation
-  - **"Completa" Button** (linee 937-951):
-    - Visible only if: `canEdit && !task.completed`
-    - Permission: admin OR task owner OR task creator (canEdit = user.isAdmin || user.id === task.owner.id || user.id === task.createdById)
-    - Style: green bg/border (`bg-green-500/10 border-green-500/30 text-green-500`)
-    - Positioned BEFORE edit/duplicate/delete buttons (prominent placement)
-    - Data-testid: `button-complete-task-{taskId}`
-  - **"Completato" Badge** (linee 857-865):
-    - Green badge visible only when `task.completed === true`
-    - Positioned after task number badges in card header
-    - Data-testid: `task-completed-badge-{taskId}`
-  - **CheckCircle2 Icon**: Already present in card header, turns green when completed (existing behavior)
-- **Integration with Gamification**:
-  - Mutation invalidates `/api/gamification/leaderboard` → triggers leaderboard refresh
-  - Backend awards points to task OWNER in fire-and-forget pattern (existing behavior)
-  - Points immediately reflected in weekly leaderboard after completion
-- **User Flow**:
-  - **Before**: Click "Modifica" → Change status dropdown → Save (3 interactions + form)
-  - **After**: Click "Completa" → Task instantly completed (1 click)
-- **Testing**: E2E playwright test verified complete flow - button visible for non-completed tasks, completion triggers backend PATCH, badge appears, button disappears, leaderboard updates, gamification points awarded
-- **Architect Review**: PASS - mutation logic correct, visual indicators appropriate, permission model matches requirements, integration with gamification working
-
-### November 12, 2025 - Gamification System "Top Tasker" (Leaderboard & Badges)
-- **Feature Implemented**: Complete gamification system to reward task completion performance
-  - Automated scoring based on deadline adherence (early completion earns bonus points)
-  - Weekly leaderboard displaying Top 3 users with medal icons (gold/silver/bronze)
-  - Achievement badge system with 3 badge types unlocked by meeting thresholds
-  - Integrated in dashboard right column below Registrazioni Riunioni section
-- **Database Schema** (shared/schema.ts):
-  - `gamificationScores` table: userId, taskId, points, daysFromDeadline, scoredAt
-    - Unique constraint (userId, taskId) prevents duplicate scoring for same task
-  - `userBadges` table: userId, badgeType, isUnlocked, progress, lastUpdated
-    - Badge types: "puntuale", "fulmineo", "team_hero"
-    - Once unlocked, badges stay unlocked forever (isUnlocked never reset to false)
-- **Scoring Logic** (server/gamification.ts):
-  - **calculateTaskScore**: Points based on deadline performance
-    - Completed BEFORE deadline: 10 + (days early × 2) points
-    - Completed EXACTLY on deadline: 10 points
-    - Completed late ≤2 days: 5 points
-    - Completed late >2 days: 0 points
-  - **awardPointsForTask**: UPSERT idempotent (onConflictDoNothing prevents duplicates)
-  - **checkAndAwardBadges**: Recalculates badge progress and unlocks new badges
-    - Preserves unlock status (once unlocked, stays unlocked)
-    - Longest streak calculation iterates scores oldest-to-newest (ASC order)
-- **Badge System** (server/gamification.ts):
-  - **Puntuale** (Clock icon, green): 10 tasks completed on-time or early
-  - **Fulmineo** (Flame icon, orange): 5 tasks completed >3 days before deadline
-  - **Team Hero** (Users icon, blue): 20 consecutive on-time completions (longest streak)
-- **API Endpoints** (server/routes.ts):
-  - GET /api/gamification/leaderboard (query: limit, weekStart, weekEnd) → Top N users with totalPoints, taskCount, averagePoints, badges[]
-  - GET /api/gamification/user-badges/:userId → badge progress and unlock status
-  - GET /api/gamification/user-scores/:userId (query: limit) → detailed task scores
-  - All endpoints require isAuthenticated middleware
-- **Task Completion Integration** (server/routes.ts, PATCH /api/tasks/:id):
-  - Fire-and-forget pattern: gamification runs asynchronously after task completion
-  - Verifies: completed === true && !existingTask.completed (first-time completion only)
-  - Awards points to task OWNER (not assignees)
-  - Checks and awards badges after scoring
-  - Errors logged but don't block task update response
-  - Logging: "[Gamification]" prefix for debugging
-- **Frontend Component** (client/src/components/gamification-leaderboard.tsx):
-  - Displays Top 3 users with medal icons (Trophy gold, Medal silver, Award bronze)
-  - Rank ≥4 users show numeric rank only (conditional rendering prevents crash)
-  - Badge display: only unlocked badges shown with icon + name
-  - Responsive design: mobile-first with sm: breakpoints
-  - Apple-inspired premium dark theme matching existing UI
-  - Loading skeleton state and empty state handling
-  - Data-testids: "leaderboard-content", "leaderboard-user-{rank}", "badge-{type}-{rank}"
-- **Dashboard Integration** (client/src/pages/billboard.tsx):
-  - Leaderboard component in right column after RegistrationsPanel
-  - Sticky sidebar behavior (lg:sticky lg:top-6)
-  - Responsive layout (w-full lg:w-96 flex-shrink-0)
-- **Business Rules**:
-  - Points awarded to task OWNER only (not assignees or approver)
-  - Scoring idempotent: completing same task multiple times doesn't re-award points
-  - Badge unlock persistent: once unlocked, badge stays unlocked forever
-  - Leaderboard aggregates by week (configurable with weekStart/weekEnd params)
-- **Testing**: E2E playwright verification confirmed task completion triggers scoring, leaderboard updates, UI renders without crashes
-- **Architect Review**: Complete implementation reviewed and approved with PASS rating after MedalIcon crash fix (rank ≥4 conditional rendering)
 
 ## System Architecture
 
@@ -138,7 +47,7 @@ Preferred communication style: Simple, everyday language.
 - **AI Features**: AI-powered transcription and summarization for meeting recordings; AI text rewriting for task/project descriptions.
 - **Admin Features**: User management (excluding invited users from the main list), analytics dashboard with project metrics and Excel export, lead management with status tracking.
 - **Public-facing features**: `/info` landing page with product details and screenshots; `/demo` interactive sandbox environment.
-- **Gamification**: Scoring system for task completion rewarding owners, weekly leaderboard, and achievement badges (Puntuale, Fulmineo, Team Hero).
+- **Gamification**: Scoring system for task completion rewarding owners, weekly leaderboard, and achievement badges (Puntuale, Fulmineo, Team Hero). This includes a tabbed interface for active and completed tasks and a quick completion button.
 
 ## External Dependencies
 
