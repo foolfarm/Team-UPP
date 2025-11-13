@@ -119,7 +119,7 @@ export function GamificationLeaderboard() {
           return (
             <div
               key={user.userId}
-              className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-muted border-border hover-elevate transition-all"
+              className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-card border border-border hover-elevate transition-all"
               data-testid={`leaderboard-user-${rank}`}
             >
               <div className="flex flex-col items-center gap-1 min-w-[40px]">
