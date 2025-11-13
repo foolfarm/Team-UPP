@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut, CalendarPlus, Mail } from "lucide-react";
+import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut, CalendarPlus, Mail, ChevronDown, ChevronUp, Users } from "lucide-react";
 import { format, isPast, isWithinInterval, addDays, startOfToday, isBefore } from "date-fns";
 import { it } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -147,6 +147,7 @@ export default function Billboard() {
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [taskToEdit, setTaskToEdit] = useState<TaskWithRelations | null>(null);
   const [taskToDuplicate, setTaskToDuplicate] = useState<TaskWithRelations | null>(null);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -801,90 +802,149 @@ export default function Billboard() {
                     const completedTasks = projectTasks.filter(t => t.completed).length;
                     const totalTasks = projectTasks.length;
                     const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+                    const isExpanded = expandedCards.has(task.id);
+                    
+                    const toggleExpand = (e: React.MouseEvent) => {
+                      e.stopPropagation();
+                      setExpandedCards(prev => {
+                        const newSet = new Set(prev);
+                        if (newSet.has(task.id)) {
+                          newSet.delete(task.id);
+                        } else {
+                          newSet.add(task.id);
+                        }
+                        return newSet;
+                      });
+                    };
                     
                     return (
                       <Card 
                         key={task.id} 
-                        className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border-white/[0.08] bg-[#1a1a1a] hover-elevate transition-all duration-300 shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
+                        className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border-white/[0.08] bg-[#1a1a1a] hover-elevate transition-all duration-300 shadow-[0_4px_12px_rgba(0,0,0,0.4)] cursor-pointer"
                         data-testid={`task-card-${task.id}`}
+                        onClick={toggleExpand}
                       >
-                        <CardHeader className="space-y-3 sm:space-y-4 md:space-y-6 p-4 sm:p-6 md:p-8">
-                          <div className="flex items-start justify-between gap-3 sm:gap-4">
-                            <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                              {/* Mostra avatar dell'owner */}
-                              <Avatar className="h-10 w-10 sm:h-12 sm:w-12 border-2 border-white/10 flex-shrink-0">
+                        {!isExpanded ? (
+                          <CardHeader className="p-4 sm:p-5">
+                            <div className="flex items-center gap-3">
+                              <Avatar className="h-10 w-10 border-2 border-white/10 flex-shrink-0">
                                 <AvatarImage src={owner.profileImageUrl || undefined} />
-                                <AvatarFallback className="text-xs sm:text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
+                                <AvatarFallback className="text-xs font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
                                   {getInitials(owner.firstName, owner.lastName, owner.email)}
                                 </AvatarFallback>
                               </Avatar>
-                              <div className="flex-1 min-w-0 space-y-1">
-                                <p className="text-sm sm:text-base font-semibold truncate text-white/95" data-testid={`task-owner-${task.id}`}>
+                              <div className="flex-1 min-w-0">
+                                <h3 className="font-semibold text-sm sm:text-base leading-snug text-white/95 truncate" data-testid={`task-title-${task.id}`}>
+                                  {task.title}
+                                </h3>
+                                <p className="text-xs text-white/60 truncate" data-testid={`task-owner-${task.id}`}>
                                   {getUserName(owner.firstName, owner.lastName, owner.email)}
                                 </p>
-                                <p className="text-xs sm:text-sm text-white/60 truncate">
-                                  Owner
-                                </p>
-                                {task.approverId && approver && (
-                                  <p className="text-sm text-white/50 truncate flex items-center gap-1" data-testid={`task-approver-${task.id}`}>
-                                    <span className="text-white/40">Approver:</span>
-                                    {getUserName(approver.firstName, approver.lastName, approver.email)}
-                                  </p>
-                                )}
-                                {assignees.length > 0 && (
-                                  <p className="text-sm text-white/50 truncate flex items-center gap-1" data-testid={`task-assignees-count-${task.id}`}>
-                                    <span className="text-white/40">Co-owners:</span>
-                                    {assignees.length}
-                                  </p>
-                                )}
+                              </div>
+                              <div className="flex items-center gap-2 flex-shrink-0">
+                                {isExpanded ? <ChevronUp className="w-5 h-5 text-white/40" /> : <ChevronDown className="w-5 h-5 text-white/40" />}
                               </div>
                             </div>
-                            
-                            <div className="flex items-center gap-2">
-                              {task.completed ? (
-                                <CheckCircle2 className="w-6 h-6 text-green-500 flex-shrink-0" />
-                              ) : (
-                                <Circle className="w-6 h-6 text-white/40 flex-shrink-0" />
+                            <div className="flex items-center gap-2 mt-3 flex-wrap">
+                              {assignees.length > 0 && (
+                                <Badge variant="outline" className="text-xs px-2 py-1 bg-white/5 border-white/10">
+                                  <Users className="w-3 h-3 mr-1" />
+                                  {assignees.length}
+                                </Badge>
                               )}
-                            </div>
-                          </div>
-
-                          <div className="space-y-3">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <Badge 
-                                variant="outline" 
-                                className="text-xs px-2 py-1 bg-[#0a84ff]/10 border-[#0a84ff]/30 text-[#0a84ff] font-mono"
-                                data-testid={`task-number-${task.id}`}
-                              >
-                                {task.project?.title || 'NO PROJECT'}-task {task.projectTaskNumber}
-                              </Badge>
-                              <Badge 
-                                variant="outline"
-                                className="text-xs px-2 py-1 text-white/50 border-white/20 font-mono"
-                                data-testid={`task-global-number-${task.id}`}
-                              >
-                                #{String(task.taskNumber).padStart(3, '0')}
-                              </Badge>
+                              {task.deadline && (
+                                <Badge className={`${deadlineStatus.color} text-xs px-2 py-1`}>
+                                  <Calendar className="w-3 h-3 mr-1" />
+                                  {deadlineStatus.label}
+                                </Badge>
+                              )}
                               {task.completed && (
-                                <Badge 
-                                  variant="outline"
-                                  className="text-xs px-2 py-1 bg-green-500/10 border-green-500/30 text-green-500"
-                                  data-testid={`task-completed-badge-${task.id}`}
-                                >
+                                <Badge variant="outline" className="text-xs px-2 py-1 bg-green-500/10 border-green-500/30 text-green-500">
+                                  <CheckCircle2 className="w-3 h-3 mr-1" />
                                   Completato
                                 </Badge>
                               )}
                             </div>
-                            <h3 className="font-semibold text-lg sm:text-xl leading-snug text-white/95" data-testid={`task-title-${task.id}`}>
-                              {task.title}
-                            </h3>
-                            <p className="text-sm sm:text-base text-white/60 line-clamp-2 leading-relaxed">
-                              {task.description || task.project.description || "Nessuna descrizione"}
-                            </p>
-                          </div>
-                        </CardHeader>
+                          </CardHeader>
+                        ) : (
+                          <>
+                            <CardHeader className="space-y-3 sm:space-y-4 md:space-y-6 p-4 sm:p-6 md:p-8">
+                              <div className="flex items-start justify-between gap-3 sm:gap-4">
+                                <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                                  <Avatar className="h-10 w-10 sm:h-12 sm:w-12 border-2 border-white/10 flex-shrink-0">
+                                    <AvatarImage src={owner.profileImageUrl || undefined} />
+                                    <AvatarFallback className="text-xs sm:text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
+                                      {getInitials(owner.firstName, owner.lastName, owner.email)}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <div className="flex-1 min-w-0 space-y-1">
+                                    <p className="text-sm sm:text-base font-semibold truncate text-white/95" data-testid={`task-owner-${task.id}`}>
+                                      {getUserName(owner.firstName, owner.lastName, owner.email)}
+                                    </p>
+                                    <p className="text-xs sm:text-sm text-white/60 truncate">
+                                      Owner
+                                    </p>
+                                    {task.approverId && approver && (
+                                      <p className="text-sm text-white/50 truncate flex items-center gap-1" data-testid={`task-approver-${task.id}`}>
+                                        <span className="text-white/40">Approver:</span>
+                                        {getUserName(approver.firstName, approver.lastName, approver.email)}
+                                      </p>
+                                    )}
+                                    {assignees.length > 0 && (
+                                      <p className="text-sm text-white/50 truncate flex items-center gap-1" data-testid={`task-assignees-count-${task.id}`}>
+                                        <span className="text-white/40">Co-owners:</span>
+                                        {assignees.length}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                                
+                                <div className="flex items-center gap-2">
+                                  {task.completed ? (
+                                    <CheckCircle2 className="w-6 h-6 text-green-500 flex-shrink-0" />
+                                  ) : (
+                                    <Circle className="w-6 h-6 text-white/40 flex-shrink-0" />
+                                  )}
+                                  {isExpanded ? <ChevronUp className="w-5 h-5 text-white/40" /> : <ChevronDown className="w-5 h-5 text-white/40" />}
+                                </div>
+                              </div>
 
-                        <CardContent className="space-y-3 md:space-y-4 p-4 sm:p-6 md:p-8 pt-0">
+                              <div className="space-y-3">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <Badge 
+                                    variant="outline" 
+                                    className="text-xs px-2 py-1 bg-[#0a84ff]/10 border-[#0a84ff]/30 text-[#0a84ff] font-mono"
+                                    data-testid={`task-number-${task.id}`}
+                                  >
+                                    {task.project?.title || 'NO PROJECT'}-task {task.projectTaskNumber}
+                                  </Badge>
+                                  <Badge 
+                                    variant="outline"
+                                    className="text-xs px-2 py-1 text-white/50 border-white/20 font-mono"
+                                    data-testid={`task-global-number-${task.id}`}
+                                  >
+                                    #{String(task.taskNumber).padStart(3, '0')}
+                                  </Badge>
+                                  {task.completed && (
+                                    <Badge 
+                                      variant="outline"
+                                      className="text-xs px-2 py-1 bg-green-500/10 border-green-500/30 text-green-500"
+                                      data-testid={`task-completed-badge-${task.id}`}
+                                    >
+                                      Completato
+                                    </Badge>
+                                  )}
+                                </div>
+                                <h3 className="font-semibold text-lg sm:text-xl leading-snug text-white/95" data-testid={`task-title-${task.id}`}>
+                                  {task.title}
+                                </h3>
+                                <p className="text-sm sm:text-base text-white/60 line-clamp-2 leading-relaxed">
+                                  {task.description || task.project.description || "Nessuna descrizione"}
+                                </p>
+                              </div>
+                            </CardHeader>
+
+                            <CardContent className="space-y-3 md:space-y-4 p-4 sm:p-6 md:p-8 pt-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="outline" className="text-sm px-3 py-1 bg-white/5 border-white/10">
                               {task.project.title}
@@ -925,81 +985,94 @@ export default function Billboard() {
                             </p>
                           </div>
 
-                          <div className="flex flex-col gap-2 sm:gap-3 pt-4 sm:pt-6 border-t border-white/[0.08]">
-                            <Button
-                              variant="outline"
-                              size="default"
-                              className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base bg-[#0a84ff]/10 border-[#0a84ff]/30 text-[#0a84ff] hover:bg-[#0a84ff]/20 hover:text-[#0a84ff]"
-                              onClick={() => {
-                                const url = generateTaskGoogleCalendarUrl({
-                                  title: task.title,
-                                  description: task.description || undefined,
-                                  deadline: task.deadline,
-                                  project: task.project.title,
-                                });
-                                window.open(url, '_blank');
-                              }}
-                              data-testid={`button-add-to-calendar-${task.id}`}
-                            >
-                              <CalendarPlus className="w-4 h-4 mr-2" />
-                              <span className="truncate">Aggiungi a Calendar</span>
-                            </Button>
-                            
-                            {canEdit && !task.completed && (
-                              <Button
-                                variant="outline"
-                                size="default"
-                                className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base bg-green-500/10 border-green-500/30 text-green-500 hover:bg-green-500/20 hover:text-green-500"
-                                onClick={() => completeTaskMutation.mutate(task.id)}
-                                disabled={completeTaskMutation.isPending}
-                                data-testid={`button-complete-task-${task.id}`}
-                              >
-                                <CheckCircle2 className="w-4 h-4 mr-2" />
-                                <span className="truncate">
-                                  {completeTaskMutation.isPending ? "Completamento..." : "Completa"}
-                                </span>
-                              </Button>
-                            )}
-                            
-                            {canEdit && (
-                              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                              <div className="flex flex-col gap-2 sm:gap-3 pt-4 sm:pt-6 border-t border-white/[0.08]">
                                 <Button
-                                  variant="ghost"
+                                  variant="outline"
                                   size="default"
-                                  className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base hover:bg-white/10"
-                                  onClick={() => setTaskToEdit(task)}
-                                  data-testid={`button-edit-task-${task.id}`}
-                                >
-                                  <Pencil className="w-4 h-4 mr-2" />
-                                  Modifica
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="default"
-                                  className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base hover:bg-white/10"
-                                  onClick={() => {
-                                    setTaskToDuplicate(task);
-                                    setShowCreateTaskDialog(true);
+                                  className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base bg-[#0a84ff]/10 border-[#0a84ff]/30 text-[#0a84ff] hover:bg-[#0a84ff]/20 hover:text-[#0a84ff]"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const url = generateTaskGoogleCalendarUrl({
+                                      title: task.title,
+                                      description: task.description || undefined,
+                                      deadline: task.deadline,
+                                      project: task.project.title,
+                                    });
+                                    window.open(url, '_blank');
                                   }}
-                                  data-testid={`button-duplicate-task-${task.id}`}
+                                  data-testid={`button-add-to-calendar-${task.id}`}
                                 >
-                                  <Copy className="w-4 h-4 mr-2" />
-                                  Duplica
+                                  <CalendarPlus className="w-4 h-4 mr-2" />
+                                  <span className="truncate">Aggiungi a Calendar</span>
                                 </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="default"
-                                  className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base text-red-400 hover:text-red-400 hover:bg-red-500/10"
-                                  onClick={() => setTaskToDelete(task.id)}
-                                  data-testid={`button-delete-task-${task.id}`}
-                                >
-                                  <Trash2 className="w-4 h-4 mr-2" />
-                                  Elimina
-                                </Button>
+                                
+                                {canEdit && !task.completed && (
+                                  <Button
+                                    variant="outline"
+                                    size="default"
+                                    className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base bg-green-500/10 border-green-500/30 text-green-500 hover:bg-green-500/20 hover:text-green-500"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      completeTaskMutation.mutate(task.id);
+                                    }}
+                                    disabled={completeTaskMutation.isPending}
+                                    data-testid={`button-complete-task-${task.id}`}
+                                  >
+                                    <CheckCircle2 className="w-4 h-4 mr-2" />
+                                    <span className="truncate">
+                                      {completeTaskMutation.isPending ? "Completamento..." : "Completa"}
+                                    </span>
+                                  </Button>
+                                )}
+                                
+                                {canEdit && (
+                                  <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                                    <Button
+                                      variant="ghost"
+                                      size="default"
+                                      className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base hover:bg-white/10"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setTaskToEdit(task);
+                                      }}
+                                      data-testid={`button-edit-task-${task.id}`}
+                                    >
+                                      <Pencil className="w-4 h-4 mr-2" />
+                                      Modifica
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="default"
+                                      className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base hover:bg-white/10"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setTaskToDuplicate(task);
+                                        setShowCreateTaskDialog(true);
+                                      }}
+                                      data-testid={`button-duplicate-task-${task.id}`}
+                                    >
+                                      <Copy className="w-4 h-4 mr-2" />
+                                      Duplica
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="default"
+                                      className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base text-red-400 hover:text-red-400 hover:bg-red-500/10"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setTaskToDelete(task.id);
+                                      }}
+                                      data-testid={`button-delete-task-${task.id}`}
+                                    >
+                                      <Trash2 className="w-4 h-4 mr-2" />
+                                      Elimina
+                                    </Button>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
-                        </CardContent>
+                            </CardContent>
+                          </>
+                        )}
 
                         <div className="absolute inset-0 border-2 border-transparent group-hover:border-[#0a84ff]/30 rounded-3xl pointer-events-none transition-colors duration-300" />
                       </Card>
