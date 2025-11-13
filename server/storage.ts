@@ -83,6 +83,12 @@ export interface IStorage {
   upsertTaskCostSummary(summary: InsertTaskCostSummary): Promise<TaskCostSummary>;
 
   getAbsencesForUser(userId: string, startDate?: Date, endDate?: Date): Promise<Absence[]>;
+
+  getCompletedTasks(filters?: {
+    projectId?: string;
+    startDate?: Date;
+    endDate?: Date;
+  }): Promise<Task[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -463,6 +469,31 @@ export class DatabaseStorage implements IStorage {
     }
     
     return await db.select().from(absences).where(predicate).orderBy(absences.startDate);
+  }
+
+  async getCompletedTasks(filters: {
+    projectId?: string;
+    startDate?: Date;
+    endDate?: Date;
+  } = {}): Promise<Task[]> {
+    const conditions = [eq(tasks.status, 'completed')];
+    
+    if (filters.projectId) {
+      conditions.push(eq(tasks.projectId, filters.projectId));
+    }
+    
+    if (filters.startDate) {
+      conditions.push(gte(tasks.completedAt, filters.startDate));
+    }
+    
+    if (filters.endDate) {
+      conditions.push(lte(tasks.completedAt, filters.endDate));
+    }
+    
+    return await db
+      .select()
+      .from(tasks)
+      .where(and(...conditions)!);
   }
 }
 

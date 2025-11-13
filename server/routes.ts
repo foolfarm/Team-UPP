@@ -2556,6 +2556,165 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // GET completed tasks with filters and sorting (admin only)
+  app.get("/api/admin/tasks/completed", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const {
+        projectId,
+        startDate,
+        endDate,
+        memberId,
+        minCost,
+        maxCost,
+        sortBy = "completionDate",
+        sortOrder = "desc"
+      } = req.query;
+      
+      // Validate dates
+      let parsedStartDate: Date | undefined, parsedEndDate: Date | undefined;
+      if (startDate) {
+        parsedStartDate = new Date(startDate as string);
+        if (isNaN(parsedStartDate.getTime())) {
+          return res.status(400).json({ message: "Invalid startDate format" });
+        }
+      }
+      if (endDate) {
+        parsedEndDate = new Date(endDate as string);
+        if (isNaN(parsedEndDate.getTime())) {
+          return res.status(400).json({ message: "Invalid endDate format" });
+        }
+      }
+      
+      // Validate numeric filters
+      let parsedMinCost: number | undefined, parsedMaxCost: number | undefined;
+      if (minCost) {
+        parsedMinCost = parseFloat(minCost as string);
+        if (isNaN(parsedMinCost)) {
+          return res.status(400).json({ message: "Invalid minCost value" });
+        }
+      }
+      if (maxCost) {
+        parsedMaxCost = parseFloat(maxCost as string);
+        if (isNaN(parsedMaxCost)) {
+          return res.status(400).json({ message: "Invalid maxCost value" });
+        }
+      }
+      
+      // Validate sortBy
+      const validSortFields = ["completionDate", "cost", "hours", "taskNumber"];
+      if (sortBy && !validSortFields.includes(sortBy as string)) {
+        return res.status(400).json({ message: "Invalid sortBy field" });
+      }
+      
+      // Validate sortOrder
+      const validSortOrders = ["asc", "desc"];
+      if (sortOrder && !validSortOrders.includes(sortOrder as string)) {
+        return res.status(400).json({ message: "Invalid sortOrder value" });
+      }
+      
+      const completedTasks = await storage.getCompletedTasks({
+        projectId: projectId as string,
+        startDate: parsedStartDate,
+        endDate: parsedEndDate,
+      });
+      
+      const tasksWithCosts = await Promise.all(
+        completedTasks.map(async (task) => {
+          const costSummary = await storage.getTaskCostSummary(task.id);
+          const owner = await storage.getUser(task.ownerId);
+          const project = await storage.getProject(task.projectId);
+          
+          return {
+            id: task.id,
+            taskNumber: task.taskNumber.toString(),
+            projectTitle: project?.title || "Unknown",
+            title: task.title,
+            description: task.description || "",
+            completionDate: task.completedAt,
+            ownerId: task.ownerId,
+            ownerName: owner ? `${owner.firstName} ${owner.lastName}` : "Unknown",
+            costSummary: costSummary ? {
+              totalHours: parseFloat(costSummary.totalHours),
+              totalCost: parseFloat(costSummary.totalCost),
+              participantBreakdown: costSummary.breakdown,
+            } : null,
+          };
+        })
+      );
+      
+      // Apply post-filters (memberId, minCost, maxCost)
+      let filtered = tasksWithCosts.filter((task) => {
+        // If cost filters are present, exclude tasks without cost summary
+        if ((parsedMinCost !== undefined || parsedMaxCost !== undefined) && !task.costSummary) {
+          return false;
+        }
+        
+        // If member filter is present, exclude tasks without cost summary
+        if (memberId && !task.costSummary) {
+          return false;
+        }
+        
+        // Check memberId in participant breakdown
+        if (memberId && task.costSummary) {
+          const breakdown = task.costSummary.participantBreakdown as Record<string, any>;
+          if (!breakdown[memberId as string]) {
+            return false;
+          }
+        }
+        
+        // Check minCost
+        if (parsedMinCost !== undefined && task.costSummary) {
+          if (task.costSummary.totalCost < parsedMinCost) {
+            return false;
+          }
+        }
+        
+        // Check maxCost
+        if (parsedMaxCost !== undefined && task.costSummary) {
+          if (task.costSummary.totalCost > parsedMaxCost) {
+            return false;
+          }
+        }
+        
+        return true;
+      });
+      
+      filtered.sort((a, b) => {
+        let aValue: any, bValue: any;
+        
+        switch (sortBy) {
+          case "cost":
+            aValue = a.costSummary?.totalCost || 0;
+            bValue = b.costSummary?.totalCost || 0;
+            break;
+          case "hours":
+            aValue = a.costSummary?.totalHours || 0;
+            bValue = b.costSummary?.totalHours || 0;
+            break;
+          case "taskNumber":
+            aValue = parseInt(a.taskNumber);
+            bValue = parseInt(b.taskNumber);
+            break;
+          case "completionDate":
+          default:
+            aValue = a.completionDate?.getTime() || 0;
+            bValue = b.completionDate?.getTime() || 0;
+        }
+        
+        if (sortOrder === "asc") {
+          return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+        } else {
+          return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
+        }
+      });
+      
+      return res.status(200).json(filtered);
+    } catch (error: any) {
+      console.error("Error fetching completed tasks:", error);
+      return res.status(500).json({ message: "Failed to fetch completed tasks" });
+    }
+  });
+
   // POST send test email (admin only)
   app.post('/api/admin/test-email', isAuthenticated, isAdmin, async (req: any, res) => {
     try {
