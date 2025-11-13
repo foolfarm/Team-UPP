@@ -2709,7 +2709,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
       
-      return res.status(200).json(filtered);
+      // Build filter metadata
+      const allProjects = await storage.getAllProjects();
+      const allUsers = await storage.getAllUsers();
+      
+      const filterMetadata = {
+        projects: allProjects.map(p => ({ id: p.id, title: p.title })),
+        members: allUsers
+          .filter(u => u.status !== 'pending')
+          .map(u => ({
+            id: u.id,
+            name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.username || 'Unknown'
+          })),
+      };
+      
+      return res.json({
+        tasks: filtered,
+        filterMetadata,
+      });
     } catch (error: any) {
       console.error("Error fetching completed tasks:", error);
       return res.status(500).json({ message: "Failed to fetch completed tasks" });

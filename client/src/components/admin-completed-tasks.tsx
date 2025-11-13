@@ -1,8 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useAuth } from "@/hooks/useAuth";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -11,246 +21,592 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Download, ArrowUpDown } from "lucide-react";
+import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, Download, Filter, X, FileSpreadsheet } from "lucide-react";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 
-type TaskWithRelations = {
-  id: string;
-  taskNumber: number;
-  title: string;
-  description: string | null;
-  status: string;
-  priority: string | null;
-  deadline: Date | null;
-  completed: boolean;
-  projectId: string;
-  assignedToId: string | null;
-  createdById: string;
-  project: {
-    id: string;
-    title: string;
-    description: string | null;
-  };
-  assignedTo: {
-    id: string;
-    email: string;
-    firstName: string | null;
-    lastName: string | null;
-  } | null;
-  createdBy: {
-    id: string;
-    email: string;
-    firstName: string | null;
-    lastName: string | null;
-  };
+type ParticipantBreakdown = {
+  userId: string;
+  userName: string;
+  totalHours: number;
+  totalCost: number;
+  rateBreakdown: Array<{
+    rate: number;
+    hours: number;
+    cost: number;
+  }>;
 };
 
-type SortBy = "taskNumber" | "project";
+type CompletedTask = {
+  id: string;
+  taskNumber: string;
+  projectId: string;
+  projectTitle: string;
+  title: string;
+  description: string;
+  completionDate: string | null;
+  ownerId: string;
+  ownerName: string;
+  costSummary: {
+    totalHours: number;
+    totalCost: number;
+    participantBreakdown: Record<string, ParticipantBreakdown>;
+  } | null;
+};
+
+type SortBy = "completionDate" | "cost" | "hours" | "taskNumber";
 type SortOrder = "asc" | "desc";
 
-export function AdminCompletedTasks() {
-  const [sortBy, setSortBy] = useState<SortBy>("taskNumber");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
-  const { user } = useAuth();
+interface AdminFilters {
+  projectId: string | undefined;
+  startDate: string | undefined;
+  endDate: string | undefined;
+  memberId: string | undefined;
+  minCost: number | undefined;
+  maxCost: number | undefined;
+}
 
-  const { data: allTasks, isLoading } = useQuery<TaskWithRelations[]>({
-    queryKey: ["/api/tasks"],
-    enabled: !!user?.isAdmin,
-  });
+interface FilterMetadata {
+  projects: Array<{ id: string; title: string }>;
+  members: Array<{ id: string; name: string }>;
+}
 
-  const completedTasks = allTasks?.filter(task => task.status === "completed") || [];
-
-  const sortedTasks = [...completedTasks].sort((a, b) => {
-    if (sortBy === "taskNumber") {
-      const comparison = a.taskNumber - b.taskNumber;
-      return sortOrder === "asc" ? comparison : -comparison;
-    } else {
-      const comparison = a.project.title.localeCompare(b.project.title);
-      return sortOrder === "asc" ? comparison : -comparison;
+function sanitizeFilters(filters: any): AdminFilters {
+  // Helper to safely parse numeric values (preserve 0, reject empty/null/undefined/NaN)
+  const parseNumeric = (value: any): number | undefined => {
+    // If value is null, undefined, or empty string, return undefined
+    if (value === null || value === undefined || value === "") {
+      return undefined;
     }
+    // If value is already a number, return it (including 0)
+    if (typeof value === "number") {
+      return isNaN(value) ? undefined : value;
+    }
+    // If value is a string, try to parse it
+    if (typeof value === "string") {
+      const parsed = parseFloat(value);
+      return isNaN(parsed) ? undefined : parsed;
+    }
+    return undefined;
+  };
+  
+  return {
+    projectId: filters.projectId === "all" || !filters.projectId ? undefined : filters.projectId,
+    startDate: !filters.startDate ? undefined : filters.startDate,
+    endDate: !filters.endDate ? undefined : filters.endDate,
+    memberId: filters.memberId === "all" || !filters.memberId ? undefined : filters.memberId,
+    minCost: parseNumeric(filters.minCost),
+    maxCost: parseNumeric(filters.maxCost),
+  };
+}
+
+export function AdminCompletedTasks() {
+  // Raw filter inputs (allow "", "all" for UI)
+  const [filters, setFilters] = useState({
+    projectId: "all",
+    startDate: "",
+    endDate: "",
+    memberId: "all",
+    minCost: "",
+    maxCost: "",
+  });
+  
+  // Applied filters (sanitized)
+  const [appliedFilters, setAppliedFilters] = useState<AdminFilters>({
+    projectId: undefined,
+    startDate: undefined,
+    endDate: undefined,
+    memberId: undefined,
+    minCost: undefined,
+    maxCost: undefined,
+  });
+  
+  // Cached filter metadata
+  const [cachedMetadata, setCachedMetadata] = useState<FilterMetadata>({
+    projects: [],
+    members: [],
+  });
+  
+  const [sortBy, setSortBy] = useState<SortBy>("completionDate");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [showFilters, setShowFilters] = useState(true);
+
+  const { data, isLoading } = useQuery({
+    queryKey: [
+      "/api/admin/tasks/completed",
+      appliedFilters.projectId,
+      appliedFilters.startDate,
+      appliedFilters.endDate,
+      appliedFilters.memberId,
+      appliedFilters.minCost,
+      appliedFilters.maxCost,
+      sortBy,
+      sortOrder,
+    ],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      
+      // Only add defined values
+      if (appliedFilters.projectId) params.set("projectId", appliedFilters.projectId);
+      if (appliedFilters.startDate) params.set("startDate", appliedFilters.startDate);
+      if (appliedFilters.endDate) params.set("endDate", appliedFilters.endDate);
+      if (appliedFilters.memberId) params.set("memberId", appliedFilters.memberId);
+      if (appliedFilters.minCost !== undefined) params.set("minCost", appliedFilters.minCost.toString());
+      if (appliedFilters.maxCost !== undefined) params.set("maxCost", appliedFilters.maxCost.toString());
+      if (sortBy) params.set("sortBy", sortBy);
+      if (sortOrder) params.set("sortOrder", sortOrder);
+      
+      const queryString = params.toString();
+      const url = `/api/admin/tasks/completed${queryString ? `?${queryString}` : ""}`;
+      
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Failed to fetch");
+      return res.json();
+    },
   });
 
-  const toggleSort = (field: SortBy) => {
-    if (sortBy === field) {
+  // Extract tasks and metadata from response
+  const tasks = data?.tasks || [];
+  const filterMetadata = data?.filterMetadata || cachedMetadata;
+
+  // Update cached metadata when new data arrives
+  useEffect(() => {
+    if (data?.filterMetadata) {
+      setCachedMetadata(data.filterMetadata);
+    }
+  }, [data]);
+
+  const projects = filterMetadata.projects;
+  const members = filterMetadata.members;
+
+  const handleSort = (column: SortBy) => {
+    if (sortBy === column) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
-      setSortBy(field);
-      setSortOrder("asc");
+      setSortBy(column);
+      setSortOrder("desc");
     }
   };
 
-  const exportToCSV = () => {
-    const headers = [
-      "Numero Task",
-      "Titolo",
-      "Descrizione",
-      "Progetto",
-      "Assegnato a",
-      "Priorità",
-      "Scadenza",
-      "Creato da"
-    ];
-
-    const rows = sortedTasks.map(task => [
-      `#${task.taskNumber.toString().padStart(3, "0")}`,
-      task.title,
-      task.description || "",
-      task.project.title,
-      task.assignedTo ? `${task.assignedTo.firstName} ${task.assignedTo.lastName}` : "Non assegnato",
-      task.priority || "N/A",
-      task.deadline ? format(new Date(task.deadline), "dd/MM/yyyy", { locale: it }) : "N/A",
-      `${task.createdBy.firstName} ${task.createdBy.lastName}`
-    ]);
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(","))
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    
-    link.setAttribute("href", url);
-    link.setAttribute("download", `task_completati_${format(new Date(), "yyyy-MM-dd")}.csv`);
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const toggleRow = (taskId: string) => {
+    const newExpanded = new Set(expandedRows);
+    if (newExpanded.has(taskId)) {
+      newExpanded.delete(taskId);
+    } else {
+      newExpanded.add(taskId);
+    }
+    setExpandedRows(newExpanded);
   };
+
+  const applyFilters = () => {
+    const sanitized = sanitizeFilters(filters);
+    setAppliedFilters(sanitized);
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      projectId: "all",
+      startDate: "",
+      endDate: "",
+      memberId: "all",
+      minCost: "",
+      maxCost: "",
+    });
+    setAppliedFilters({
+      projectId: undefined,
+      startDate: undefined,
+      endDate: undefined,
+      memberId: undefined,
+      minCost: undefined,
+      maxCost: undefined,
+    });
+  };
+
+  const hasActiveFilters = Object.values(appliedFilters).some((value) => value !== undefined);
+
+  const handleExportExcel = async () => {
+    try {
+      const params = new URLSearchParams();
+      
+      // Use sanitized filters
+      if (appliedFilters.projectId) params.set("projectId", appliedFilters.projectId);
+      if (appliedFilters.startDate) params.set("startDate", appliedFilters.startDate);
+      if (appliedFilters.endDate) params.set("endDate", appliedFilters.endDate);
+      if (appliedFilters.memberId) params.set("memberId", appliedFilters.memberId);
+      if (appliedFilters.minCost !== undefined) params.set("minCost", appliedFilters.minCost.toString());
+      if (appliedFilters.maxCost !== undefined) params.set("maxCost", appliedFilters.maxCost.toString());
+      if (sortBy) params.set("sortBy", sortBy);
+      if (sortOrder) params.set("sortOrder", sortOrder);
+      
+      const queryString = params.toString();
+      const url = `/api/admin/tasks/completed/export${queryString ? `?${queryString}` : ""}`;
+      
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Failed to export");
+      
+      const blob = await res.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = downloadUrl;
+      a.download = `task_completati_${format(new Date(), "yyyy-MM-dd")}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(downloadUrl);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error("Export error:", error);
+    }
+  };
+
+
+  const SortableHeader = ({ column, label }: { column: SortBy; label: string }) => (
+    <TableHead
+      className="cursor-pointer select-none hover-elevate"
+      onClick={() => handleSort(column)}
+      data-testid={`header-sort-${column}`}
+    >
+      <div className="flex items-center gap-1">
+        {label}
+        {sortBy === column && (
+          sortOrder === "asc" ? 
+            <ArrowUp className="w-4 h-4" data-testid={`icon-sort-${column}-asc`} /> : 
+            <ArrowDown className="w-4 h-4" data-testid={`icon-sort-${column}-desc`} />
+        )}
+      </div>
+    </TableHead>
+  );
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-12">
-        <div className="text-white/70">Caricamento...</div>
+      <div className="container mx-auto p-4 sm:p-6 md:p-8 max-w-7xl">
+        <div className="mb-6">
+          <Skeleton className="h-10 w-64 mb-2" />
+          <Skeleton className="h-4 w-48" />
+        </div>
+        <Card>
+          <CardContent className="p-6">
+            <div className="space-y-4">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Skeleton key={i} className="h-16 w-full" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-8">
+    <div className="container mx-auto p-4 sm:p-6 md:p-8 max-w-7xl">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-white mb-2">Task Completati</h1>
-          <p className="text-white/70">
-            {completedTasks.length} task completati
+          <h1 className="text-2xl sm:text-3xl font-bold mb-1" data-testid="text-page-title">
+            Task Completati
+          </h1>
+          <p className="text-sm text-muted-foreground" data-testid="text-task-count">
+            {tasks?.length || 0} task {hasActiveFilters ? "filtrati" : "totali"}
           </p>
         </div>
-
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-white/70">Ordina per:</span>
-            <Select value={sortBy} onValueChange={(value) => setSortBy(value as SortBy)}>
-              <SelectTrigger className="w-48" data-testid="select-sort-by">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="taskNumber">Numero Task</SelectItem>
-                <SelectItem value="project">Progetto</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => toggleSort(sortBy)}
-              data-testid="button-toggle-sort-order"
-            >
-              <ArrowUpDown className="h-4 w-4" />
-            </Button>
-          </div>
-
+        <div className="flex gap-2">
           <Button
-            onClick={exportToCSV}
-            disabled={completedTasks.length === 0}
-            data-testid="button-export-csv"
-            className="bg-[#0a84ff] hover:bg-[#0a84ff]/90"
+            variant="outline"
+            onClick={() => setShowFilters(!showFilters)}
+            data-testid="button-toggle-filters"
           >
-            <Download className="w-4 h-4 mr-2" />
-            Esporta CSV
+            <Filter className="w-4 h-4 mr-2" />
+            {showFilters ? "Nascondi" : "Mostra"} Filtri
+          </Button>
+          <Button
+            variant="default"
+            onClick={handleExportExcel}
+            disabled={!tasks || tasks.length === 0}
+            data-testid="button-export-excel"
+          >
+            <FileSpreadsheet className="w-4 h-4 mr-2" />
+            <span className="hidden sm:inline">Esporta </span>Excel
           </Button>
         </div>
       </div>
 
-      {completedTasks.length === 0 ? (
-        <div className="text-center py-12 text-white/50">
-          Nessun task completato trovato
-        </div>
-      ) : (
-        <div className="rounded-lg border border-white/10 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-white/10 hover:bg-white/5">
-                <TableHead className="text-white/90 font-semibold">Numero</TableHead>
-                <TableHead className="text-white/90 font-semibold">Titolo</TableHead>
-                <TableHead className="text-white/90 font-semibold">Progetto</TableHead>
-                <TableHead className="text-white/90 font-semibold">Assegnato a</TableHead>
-                <TableHead className="text-white/90 font-semibold">Priorità</TableHead>
-                <TableHead className="text-white/90 font-semibold">Scadenza</TableHead>
-                <TableHead className="text-white/90 font-semibold">Creato da</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedTasks.map((task) => (
-                <TableRow
-                  key={task.id}
-                  className="border-white/10 hover:bg-white/5"
-                  data-testid={`row-completed-task-${task.id}`}
+      {/* Filters Section */}
+      {showFilters && (
+        <Card className="mb-6" data-testid="card-filters">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Filter className="w-5 h-5" />
+              Filtri
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Project Filter */}
+              <div className="space-y-2">
+                <Label htmlFor="filter-project">Progetto</Label>
+                <Select
+                  value={filters.projectId}
+                  onValueChange={(value) => setFilters({ ...filters, projectId: value })}
                 >
-                  <TableCell>
-                    <Badge variant="outline" className="font-mono text-xs">
-                      #{task.taskNumber.toString().padStart(3, "0")}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="font-medium text-white/90">
-                    {task.title}
-                  </TableCell>
-                  <TableCell className="text-white/70">
-                    {task.project.title}
-                  </TableCell>
-                  <TableCell className="text-white/70">
-                    {task.assignedTo
-                      ? `${task.assignedTo.firstName} ${task.assignedTo.lastName}`
-                      : "Non assegnato"}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        task.priority === "high"
-                          ? "destructive"
-                          : task.priority === "medium"
-                          ? "default"
-                          : "secondary"
-                      }
-                    >
-                      {task.priority === "high"
-                        ? "Alta"
-                        : task.priority === "medium"
-                        ? "Media"
-                        : "Bassa"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-white/70">
-                    {task.deadline
-                      ? format(new Date(task.deadline), "dd MMM yyyy", { locale: it })
-                      : "N/A"}
-                  </TableCell>
-                  <TableCell className="text-white/70">
-                    {task.createdBy.firstName} {task.createdBy.lastName}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                  <SelectTrigger id="filter-project" data-testid="select-filter-project">
+                    <SelectValue placeholder="Tutti i progetti" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tutti i progetti</SelectItem>
+                    {projects?.map((project) => (
+                      <SelectItem key={project.id} value={project.id}>
+                        {project.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Start Date Filter */}
+              <div className="space-y-2">
+                <Label htmlFor="filter-start-date">Data Inizio</Label>
+                <Input
+                  id="filter-start-date"
+                  type="date"
+                  value={filters.startDate}
+                  onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
+                  data-testid="input-filter-start-date"
+                />
+              </div>
+
+              {/* End Date Filter */}
+              <div className="space-y-2">
+                <Label htmlFor="filter-end-date">Data Fine</Label>
+                <Input
+                  id="filter-end-date"
+                  type="date"
+                  value={filters.endDate}
+                  onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
+                  data-testid="input-filter-end-date"
+                />
+              </div>
+
+              {/* Member Filter */}
+              <div className="space-y-2">
+                <Label htmlFor="filter-member">Membro Team</Label>
+                <Select
+                  value={filters.memberId}
+                  onValueChange={(value) => setFilters({ ...filters, memberId: value })}
+                >
+                  <SelectTrigger id="filter-member" data-testid="select-filter-member">
+                    <SelectValue placeholder="Tutti i membri" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tutti i membri</SelectItem>
+                    {members?.map((member) => (
+                      <SelectItem key={member.id} value={member.id}>
+                        {member.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Min Cost Filter */}
+              <div className="space-y-2">
+                <Label htmlFor="filter-min-cost">Costo Minimo (€)</Label>
+                <Input
+                  id="filter-min-cost"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value={filters.minCost}
+                  onChange={(e) => setFilters({ ...filters, minCost: e.target.value })}
+                  data-testid="input-filter-min-cost"
+                />
+              </div>
+
+              {/* Max Cost Filter */}
+              <div className="space-y-2">
+                <Label htmlFor="filter-max-cost">Costo Massimo (€)</Label>
+                <Input
+                  id="filter-max-cost"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value={filters.maxCost}
+                  onChange={(e) => setFilters({ ...filters, maxCost: e.target.value })}
+                  data-testid="input-filter-max-cost"
+                />
+              </div>
+            </div>
+
+            {/* Filter Actions */}
+            <div className="flex flex-wrap gap-2 mt-4">
+              <Button onClick={applyFilters} data-testid="button-apply-filters">
+                <Filter className="w-4 h-4 mr-2" />
+                Applica Filtri
+              </Button>
+              <Button
+                variant="outline"
+                onClick={clearFilters}
+                disabled={!hasActiveFilters}
+                data-testid="button-clear-filters"
+              >
+                <X className="w-4 h-4 mr-2" />
+                Cancella Filtri
+              </Button>
+              {hasActiveFilters && (
+                <Badge variant="secondary" className="ml-2" data-testid="badge-active-filters">
+                  {Object.entries(appliedFilters).filter(([key, value]) => {
+                    if (key === 'projectId' || key === 'memberId') {
+                      return value !== "all" && value !== "";
+                    }
+                    return value !== "";
+                  }).length} filtri attivi
+                </Badge>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       )}
+
+      {/* Data Grid */}
+      <Card data-testid="card-data-grid">
+        <CardContent className="p-0">
+          {!tasks || tasks.length === 0 ? (
+            <div className="text-center py-12 px-4" data-testid="empty-state">
+              <FileSpreadsheet className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+              <p className="text-lg font-medium mb-1">Nessun task completato trovato</p>
+              <p className="text-sm text-muted-foreground">
+                {hasActiveFilters
+                  ? "Prova a modificare i filtri per visualizzare più risultati"
+                  : "Non ci sono ancora task completati"}
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12"></TableHead>
+                    <SortableHeader column="taskNumber" label="Task #" />
+                    <TableHead>Progetto</TableHead>
+                    <TableHead>Titolo</TableHead>
+                    <TableHead>Owner</TableHead>
+                    <SortableHeader column="completionDate" label="Data Completamento" />
+                    <SortableHeader column="hours" label="Ore Totali" />
+                    <SortableHeader column="cost" label="Costo Totale" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {tasks.map((task) => (
+                    <>
+                      {/* Main Task Row */}
+                      <TableRow
+                        key={task.id}
+                        className="cursor-pointer hover-elevate"
+                        onClick={() => toggleRow(task.id)}
+                        data-testid={`row-task-${task.id}`}
+                      >
+                        <TableCell>
+                          {expandedRows.has(task.id) ? (
+                            <ChevronDown className="w-4 h-4" data-testid={`icon-collapse-${task.id}`} />
+                          ) : (
+                            <ChevronRight className="w-4 h-4" data-testid={`icon-expand-${task.id}`} />
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="font-mono text-xs" data-testid={`badge-task-number-${task.id}`}>
+                            #{task.taskNumber.padStart(3, "0")}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-medium" data-testid={`text-project-${task.id}`}>
+                          {task.projectTitle}
+                        </TableCell>
+                        <TableCell data-testid={`text-title-${task.id}`}>{task.title}</TableCell>
+                        <TableCell className="text-muted-foreground" data-testid={`text-owner-${task.id}`}>
+                          {task.ownerName}
+                        </TableCell>
+                        <TableCell data-testid={`text-completion-date-${task.id}`}>
+                          {task.completionDate
+                            ? format(new Date(task.completionDate), "dd MMM yyyy", { locale: it })
+                            : "N/A"}
+                        </TableCell>
+                        <TableCell data-testid={`text-hours-${task.id}`}>
+                          <Badge variant="secondary">
+                            {task.costSummary?.totalHours.toFixed(2) || "0.00"} h
+                          </Badge>
+                        </TableCell>
+                        <TableCell data-testid={`text-cost-${task.id}`}>
+                          <Badge variant="default" className="bg-primary/10 text-primary border-primary/20">
+                            €{task.costSummary?.totalCost.toFixed(2) || "0.00"}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+
+                      {/* Expandable Resource Breakdown Row */}
+                      {expandedRows.has(task.id) && (
+                        <TableRow data-testid={`row-breakdown-${task.id}`}>
+                          <TableCell colSpan={8} className="bg-muted/30 p-6">
+                            <div className="space-y-4">
+                              <h4 className="text-sm font-semibold flex items-center gap-2">
+                                Dettaglio Risorse
+                              </h4>
+                              
+                              {task.costSummary && Object.values(task.costSummary.participantBreakdown).length > 0 ? (
+                                <div className="grid gap-4 md:grid-cols-2">
+                                  {Object.values(task.costSummary.participantBreakdown).map((participant) => (
+                                    <Card key={participant.userId} data-testid={`card-participant-${participant.userId}`}>
+                                      <CardHeader className="pb-3">
+                                        <CardTitle className="text-base flex items-center justify-between">
+                                          <span data-testid={`text-participant-name-${participant.userId}`}>
+                                            {participant.userName}
+                                          </span>
+                                          <div className="flex gap-2">
+                                            <Badge variant="secondary" data-testid={`badge-participant-hours-${participant.userId}`}>
+                                              {participant.totalHours.toFixed(2)} h
+                                            </Badge>
+                                            <Badge variant="default" data-testid={`badge-participant-cost-${participant.userId}`}>
+                                              €{participant.totalCost.toFixed(2)}
+                                            </Badge>
+                                          </div>
+                                        </CardTitle>
+                                      </CardHeader>
+                                      <CardContent className="space-y-2">
+                                        <p className="text-xs text-muted-foreground font-medium mb-2">
+                                          Dettaglio tariffe:
+                                        </p>
+                                        {participant.rateBreakdown.map((rate, idx) => (
+                                          <div
+                                            key={idx}
+                                            className="flex items-center justify-between text-sm py-1 px-2 rounded bg-background"
+                                            data-testid={`breakdown-rate-${participant.userId}-${idx}`}
+                                          >
+                                            <span className="text-muted-foreground">
+                                              €{rate.rate.toFixed(2)}/h × {rate.hours.toFixed(2)}h
+                                            </span>
+                                            <span className="font-medium">€{rate.cost.toFixed(2)}</span>
+                                          </div>
+                                        ))}
+                                      </CardContent>
+                                    </Card>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="text-sm text-muted-foreground py-4" data-testid={`text-no-breakdown-${task.id}`}>
+                                  Nessun dettaglio disponibile per questo task
+                                </p>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
