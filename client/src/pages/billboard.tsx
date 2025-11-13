@@ -334,49 +334,49 @@ export default function Billboard() {
   }, {} as Record<string, TaskWithRelations[]>);
 
   return (
-    <div className="min-h-screen bg-[#080808] dark:bg-[#080808]">
+    <div className="min-h-screen bg-background">
       {/* Hero Stats Bar */}
       {user && allTasks && (
-        <div className="border-b border-white/[0.06] bg-gradient-to-b from-[#0a0a0a] to-[#080808]">
+        <div className="border-b border-border bg-muted/30">
           <div className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-12 py-4 sm:py-6 md:py-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-xs sm:text-sm font-medium text-white/50 uppercase tracking-wider mb-1 sm:mb-2">Totale Task</p>
-                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white/95">{allTasks.length}</p>
+                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">Totale Task</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold">{allTasks.length}</p>
                   </div>
-                  <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-[#0a84ff]/40" />
+                  <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-primary/40" />
                 </div>
               </div>
               
-              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-xs sm:text-sm font-medium text-white/50 uppercase tracking-wider mb-1 sm:mb-2">Completati</p>
-                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#32d74b]">{allTasks.filter(t => t.completed).length}</p>
+                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">Completati</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-green-600 dark:text-[#32d74b]">{allTasks.filter(t => t.completed).length}</p>
                   </div>
-                  <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-[#32d74b]/40" />
+                  <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-green-600/40 dark:text-[#32d74b]/40" />
                 </div>
               </div>
               
-              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-xs sm:text-sm font-medium text-white/50 uppercase tracking-wider mb-1 sm:mb-2">In Corso</p>
-                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#ffd60a]">{allTasks.filter(t => !t.completed).length}</p>
+                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">In Corso</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-yellow-600 dark:text-[#ffd60a]">{allTasks.filter(t => !t.completed).length}</p>
                   </div>
-                  <Clock className="w-8 h-8 sm:w-10 sm:h-10 text-[#ffd60a]/40" />
+                  <Clock className="w-8 h-8 sm:w-10 sm:h-10 text-yellow-600/40 dark:text-[#ffd60a]/40" />
                 </div>
               </div>
               
-              <div className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-xs sm:text-sm font-medium text-white/50 uppercase tracking-wider mb-1 sm:mb-2">Progetti</p>
-                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white/95">{new Set(allTasks.map(t => t.projectId)).size}</p>
+                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">Progetti</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold">{new Set(allTasks.map(t => t.projectId)).size}</p>
                   </div>
-                  <Calendar className="w-8 h-8 sm:w-10 sm:h-10 text-[#0a84ff]/40" />
+                  <Calendar className="w-8 h-8 sm:w-10 sm:h-10 text-primary/40" />
                 </div>
               </div>
             </div>
@@ -387,36 +387,36 @@ export default function Billboard() {
       <div className="mx-auto max-w-[1800px] px-4 py-6 md:px-8 md:py-8 lg:px-12 lg:py-12 flex flex-col xl:flex-row gap-6 xl:gap-8">
         <main className="flex-1 min-w-0 w-full xl:w-auto overflow-x-hidden">
           {/* Toolbar */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 md:gap-6 mb-8 md:mb-12 bg-gradient-to-r from-[#111111] to-[#0d0d0d] rounded-2xl md:rounded-3xl p-4 md:p-6 border border-white/[0.08] shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 md:gap-6 mb-8 md:mb-12 bg-card rounded-2xl md:rounded-3xl p-4 md:p-6 border shadow-lg">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
             <div className="flex items-center gap-3">
-              <span className="text-xs md:text-sm font-semibold text-white/70 uppercase tracking-wider whitespace-nowrap">Vista:</span>
+              <span className="text-xs md:text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Vista:</span>
               <Select value={groupBy} onValueChange={(value) => setGroupBy(value as GroupBy)}>
-                <SelectTrigger className="w-full sm:w-48 h-10 md:h-12 bg-white/5 border-white/10 rounded-lg md:rounded-xl text-white/90 font-medium hover:bg-white/10 transition-colors" data-testid="select-group-by">
+                <SelectTrigger className="w-full sm:w-48 h-10 md:h-12 bg-muted border-border rounded-lg md:rounded-xl font-medium" data-testid="select-group-by">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-[#1a1a1a] border-white/10">
-                  <SelectItem value="assignee" className="text-white/90">Assegnatario</SelectItem>
-                  <SelectItem value="status" className="text-white/90">Stato</SelectItem>
-                  <SelectItem value="deadline" className="text-white/90">Scadenza</SelectItem>
-                  <SelectItem value="project" className="text-white/90">Progetto</SelectItem>
+                <SelectContent>
+                  <SelectItem value="assignee">Assegnatario</SelectItem>
+                  <SelectItem value="status">Stato</SelectItem>
+                  <SelectItem value="deadline">Scadenza</SelectItem>
+                  <SelectItem value="project">Progetto</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "active" | "completed")}>
-              <TabsList className="h-10 md:h-12 bg-white/5 border border-white/10 p-1">
+              <TabsList className="h-10 md:h-12 bg-muted p-1">
                 <TabsTrigger 
                   value="active" 
                   data-testid="tab-active-tasks"
-                  className="h-8 md:h-10 px-4 md:px-6 text-sm md:text-base font-medium data-[state=active]:bg-[#0a84ff] data-[state=active]:text-white"
+                  className="h-8 md:h-10 px-4 md:px-6 text-sm md:text-base font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                 >
                   Task Attivi
                 </TabsTrigger>
                 <TabsTrigger 
                   value="completed" 
                   data-testid="tab-completed-tasks"
-                  className="h-8 md:h-10 px-4 md:px-6 text-sm md:text-base font-medium data-[state=active]:bg-green-500 data-[state=active]:text-white"
+                  className="h-8 md:h-10 px-4 md:px-6 text-sm md:text-base font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                 >
                   Task Completati
                 </TabsTrigger>
@@ -464,18 +464,20 @@ export default function Billboard() {
                 />
                 {user?.isAdmin ? (
                   <Button 
+                    variant="outline"
                     onClick={() => setShowCreateProjectDialog(true)}
                     data-testid="button-create-project-header"
-                    className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white/90 font-semibold transition-all text-sm md:text-base"
+                    className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl font-semibold text-sm md:text-base"
                   >
                     <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
                     <span className="hidden sm:inline">Crea</span> Progetto
                   </Button>
                 ) : (
                   <Button 
+                    variant="outline"
                     onClick={() => setShowRequestProjectDialog(true)}
                     data-testid="button-request-project-header"
-                    className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white/90 font-semibold transition-all text-sm md:text-base"
+                    className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl font-semibold text-sm md:text-base"
                   >
                     <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
                     <span className="hidden sm:inline">Apri</span> Progetto
@@ -484,7 +486,7 @@ export default function Billboard() {
                 <Button 
                   onClick={() => setShowCreateTaskDialog(true)}
                   data-testid="button-create-task-header"
-                  className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl bg-[#0a84ff] hover:bg-[#0a84ff]/90 text-white font-semibold shadow-[0_4px_12px_rgba(10,132,255,0.4)] transition-all text-sm md:text-base"
+                  className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl bg-primary font-semibold shadow-[0_4px_12px_rgba(10,132,255,0.4)] transition-all text-sm md:text-base"
                 >
                   <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
                   <span className="hidden sm:inline">Crea</span> Task
@@ -498,7 +500,7 @@ export default function Billboard() {
                 <Button 
                   variant="outline" 
                   size="default" 
-                  className="h-10 md:h-12 px-4 md:px-6 rounded-lg md:rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-white/90 text-sm md:text-base" 
+                  className="h-10 md:h-12 px-4 md:px-6 rounded-lg md:rounded-xl text-sm md:text-base" 
                   data-testid="button-send-notifications"
                   onClick={() => {
                     if (confirm("Inviare le notifiche email di riepilogo attività a tutti gli utenti?")) {
@@ -512,7 +514,7 @@ export default function Billboard() {
                 </Button>
                 <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
                   <DialogTrigger asChild>
-                    <Button variant="outline" size="default" className="h-10 md:h-12 px-4 md:px-6 rounded-lg md:rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-white/90 text-sm md:text-base" data-testid="button-admin-invites">
+                    <Button variant="outline" size="default" className="h-10 md:h-12 px-4 md:px-6 rounded-lg md:rounded-xl text-sm md:text-base" data-testid="button-admin-invites">
                       <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
                       <span className="hidden sm:inline">Gestisci </span>Inviti
                     </Button>
@@ -749,39 +751,39 @@ export default function Billboard() {
                     return (
                       <Card 
                         key={task.id} 
-                        className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border-white/[0.08] bg-[#1a1a1a] hover-elevate transition-all duration-300 shadow-[0_4px_12px_rgba(0,0,0,0.4)] cursor-pointer"
+                        className="group relative overflow-hidden rounded-2xl sm:rounded-3xl bg-card hover-elevate transition-all duration-300 border shadow-lg cursor-pointer"
                         data-testid={`task-card-${task.id}`}
                         onClick={toggleExpand}
                       >
                         {!isExpanded ? (
                           <CardHeader className="p-4 sm:p-5">
                             <div className="flex items-start gap-3">
-                              <Avatar className="h-11 w-11 border-2 border-white/10 flex-shrink-0">
+                              <Avatar className="h-11 w-11 border-2 border-border flex-shrink-0">
                                 <AvatarImage src={owner.profileImageUrl || undefined} />
-                                <AvatarFallback className="text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
+                                <AvatarFallback className="text-sm font-semibold bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
                                   {getInitials(owner.firstName, owner.lastName, owner.email)}
                                 </AvatarFallback>
                               </Avatar>
                               
                               <div className="flex-1 min-w-0 space-y-2.5">
                                 <div className="flex items-start justify-between gap-2">
-                                  <h3 className="font-semibold text-base sm:text-lg leading-tight tracking-tight text-white/95 line-clamp-2 flex-1" data-testid={`task-title-${task.id}`}>
+                                  <h3 className="font-semibold text-base sm:text-lg leading-tight tracking-tight text-foreground line-clamp-2 flex-1" data-testid={`task-title-${task.id}`}>
                                     {task.title}
                                   </h3>
-                                  <ChevronDown className="w-5 h-5 text-white/40 flex-shrink-0 mt-0.5" />
+                                  <ChevronDown className="w-5 h-5 text-muted-foreground flex-shrink-0 mt-0.5" />
                                 </div>
                                 
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0a84ff]/10 border border-[#0a84ff]/30">
-                                    <span className="text-sm font-medium text-[#0a84ff]" data-testid={`task-owner-${task.id}`}>
+                                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary/10 border border-primary/30">
+                                    <span className="text-sm font-medium text-primary" data-testid={`task-owner-${task.id}`}>
                                       {getUserName(owner.firstName, owner.lastName, owner.email)}
                                     </span>
                                   </div>
                                   
                                   {task.approverId && approver && (
-                                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/30">
-                                      <span className="text-xs text-purple-400 uppercase font-semibold tracking-wide">Approver:</span>
-                                      <span className="text-sm font-medium text-purple-300">
+                                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-500/10 dark:bg-purple-500/20 border border-purple-500/30">
+                                      <span className="text-xs text-purple-600 dark:text-purple-400 uppercase font-semibold tracking-wide">Approver:</span>
+                                      <span className="text-sm font-medium text-purple-700 dark:text-purple-300">
                                         {getUserName(approver.firstName, approver.lastName, approver.email)}
                                       </span>
                                     </div>
@@ -790,15 +792,15 @@ export default function Billboard() {
                                   {assignees.length > 0 && (
                                     <>
                                       {assignees.slice(0, 2).map((assignee) => (
-                                        <div key={assignee.id} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/8 border border-white/12">
-                                          <Users className="w-3 h-3 text-white/60" />
-                                          <span className="text-sm font-medium text-white/80">
+                                        <div key={assignee.id} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted border border-border">
+                                          <Users className="w-3 h-3 text-muted-foreground" />
+                                          <span className="text-sm font-medium text-foreground">
                                             {getUserName(assignee.user.firstName, assignee.user.lastName, assignee.user.email)}
                                           </span>
                                         </div>
                                       ))}
                                       {assignees.length > 2 && (
-                                        <Badge variant="outline" className="text-sm px-2.5 py-1 bg-white/8 border-white/12 text-white/70">
+                                        <Badge variant="outline" className="text-sm px-2.5 py-1 bg-muted">
                                           +{assignees.length - 2} altri
                                         </Badge>
                                       )}
@@ -813,7 +815,7 @@ export default function Billboard() {
                                   )}
                                   
                                   {task.completed && (
-                                    <Badge variant="outline" className="text-sm px-2.5 py-1 bg-green-500/10 border-green-500/30 text-green-500">
+                                    <Badge variant="outline" className="text-sm px-2.5 py-1 bg-green-500/10 dark:bg-green-500/20 border-green-500/30 text-green-600 dark:text-green-500">
                                       <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
                                       Completato
                                     </Badge>
@@ -827,28 +829,28 @@ export default function Billboard() {
                             <CardHeader className="space-y-3 sm:space-y-4 md:space-y-6 p-4 sm:p-6 md:p-8">
                               <div className="flex items-start justify-between gap-3 sm:gap-4">
                                 <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                                  <Avatar className="h-10 w-10 sm:h-12 sm:w-12 border-2 border-white/10 flex-shrink-0">
+                                  <Avatar className="h-10 w-10 sm:h-12 sm:w-12 border-2 border-border flex-shrink-0">
                                     <AvatarImage src={owner.profileImageUrl || undefined} />
-                                    <AvatarFallback className="text-xs sm:text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
+                                    <AvatarFallback className="text-xs sm:text-sm font-semibold bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
                                       {getInitials(owner.firstName, owner.lastName, owner.email)}
                                     </AvatarFallback>
                                   </Avatar>
                                   <div className="flex-1 min-w-0 space-y-1">
-                                    <p className="text-sm sm:text-base font-semibold truncate text-white/95" data-testid={`task-owner-${task.id}`}>
+                                    <p className="text-sm sm:text-base font-semibold truncate text-foreground" data-testid={`task-owner-${task.id}`}>
                                       {getUserName(owner.firstName, owner.lastName, owner.email)}
                                     </p>
-                                    <p className="text-xs sm:text-sm text-white/60 truncate">
+                                    <p className="text-xs sm:text-sm text-muted-foreground truncate">
                                       Owner
                                     </p>
                                     {task.approverId && approver && (
-                                      <p className="text-sm text-white/50 truncate flex items-center gap-1" data-testid={`task-approver-${task.id}`}>
-                                        <span className="text-white/40">Approver:</span>
+                                      <p className="text-sm text-muted-foreground truncate flex items-center gap-1" data-testid={`task-approver-${task.id}`}>
+                                        <span>Approver:</span>
                                         {getUserName(approver.firstName, approver.lastName, approver.email)}
                                       </p>
                                     )}
                                     {assignees.length > 0 && (
-                                      <p className="text-sm text-white/50 truncate flex items-center gap-1" data-testid={`task-assignees-count-${task.id}`}>
-                                        <span className="text-white/40">Co-owners:</span>
+                                      <p className="text-sm text-muted-foreground truncate flex items-center gap-1" data-testid={`task-assignees-count-${task.id}`}>
+                                        <span>Co-owners:</span>
                                         {assignees.length}
                                       </p>
                                     )}
@@ -857,11 +859,11 @@ export default function Billboard() {
                                 
                                 <div className="flex items-center gap-2">
                                   {task.completed ? (
-                                    <CheckCircle2 className="w-6 h-6 text-green-500 flex-shrink-0" />
+                                    <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-500 flex-shrink-0" />
                                   ) : (
-                                    <Circle className="w-6 h-6 text-white/40 flex-shrink-0" />
+                                    <Circle className="w-6 h-6 text-muted-foreground flex-shrink-0" />
                                   )}
-                                  {isExpanded ? <ChevronUp className="w-5 h-5 text-white/40" /> : <ChevronDown className="w-5 h-5 text-white/40" />}
+                                  {isExpanded ? <ChevronUp className="w-5 h-5 text-muted-foreground" /> : <ChevronDown className="w-5 h-5 text-muted-foreground" />}
                                 </div>
                               </div>
 
@@ -869,14 +871,14 @@ export default function Billboard() {
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <Badge 
                                     variant="outline" 
-                                    className="text-xs px-2 py-1 bg-[#0a84ff]/10 border-[#0a84ff]/30 text-[#0a84ff] font-mono"
+                                    className="text-xs px-2 py-1 bg-primary/10 border-primary/30 text-primary font-mono"
                                     data-testid={`task-number-${task.id}`}
                                   >
                                     {task.project?.title || 'NO PROJECT'}-task {task.projectTaskNumber}
                                   </Badge>
                                   <Badge 
                                     variant="outline"
-                                    className="text-xs px-2 py-1 text-white/50 border-white/20 font-mono"
+                                    className="text-xs px-2 py-1 text-muted-foreground font-mono"
                                     data-testid={`task-global-number-${task.id}`}
                                   >
                                     #{String(task.taskNumber).padStart(3, '0')}
@@ -884,17 +886,17 @@ export default function Billboard() {
                                   {task.completed && (
                                     <Badge 
                                       variant="outline"
-                                      className="text-xs px-2 py-1 bg-green-500/10 border-green-500/30 text-green-500"
+                                      className="text-xs px-2 py-1 bg-green-500/10 dark:bg-green-500/20 border-green-500/30 text-green-600 dark:text-green-500"
                                       data-testid={`task-completed-badge-${task.id}`}
                                     >
                                       Completato
                                     </Badge>
                                   )}
                                 </div>
-                                <h3 className="font-semibold text-lg sm:text-xl leading-snug text-white/95" data-testid={`task-title-${task.id}`}>
+                                <h3 className="font-semibold text-lg sm:text-xl leading-snug text-foreground" data-testid={`task-title-${task.id}`}>
                                   {task.title}
                                 </h3>
-                                <p className="text-sm sm:text-base text-white/60 line-clamp-2 leading-relaxed">
+                                <p className="text-sm sm:text-base text-muted-foreground line-clamp-2 leading-relaxed">
                                   {task.description || task.project.description || "Nessuna descrizione"}
                                 </p>
                               </div>
@@ -902,7 +904,7 @@ export default function Billboard() {
 
                             <CardContent className="space-y-3 md:space-y-4 p-4 sm:p-6 md:p-8 pt-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="outline" className="text-sm px-3 py-1 bg-white/5 border-white/10">
+                            <Badge variant="outline" className="text-sm px-3 py-1 bg-muted">
                               {task.project.title}
                             </Badge>
                             
@@ -918,7 +920,7 @@ export default function Billboard() {
 
                           {task.deadline && (
                             <div className="flex items-center gap-3 text-sm">
-                              <Calendar className="w-4 h-4 text-white/60" />
+                              <Calendar className="w-4 h-4 text-muted-foreground" />
                               <Badge className={`${deadlineStatus.color} text-sm px-3 py-1`}>
                                 {deadlineStatus.label}
                               </Badge>
@@ -926,26 +928,26 @@ export default function Billboard() {
                           )}
 
                           {/* Barra di progresso del progetto */}
-                          <div className="pt-6 border-t border-white/[0.08] space-y-3">
+                          <div className="pt-6 border-t border-border space-y-3">
                             <div className="flex items-center justify-between">
-                              <span className="text-sm font-medium text-white/60">Completamento progetto</span>
-                              <span className="text-lg font-semibold text-[#0a84ff]">{completionRate}%</span>
+                              <span className="text-sm font-medium text-muted-foreground">Completamento progetto</span>
+                              <span className="text-lg font-semibold text-primary">{completionRate}%</span>
                             </div>
                             <Progress 
                               value={completionRate} 
-                              className="h-2.5 bg-white/5"
+                              className="h-2.5 bg-muted"
                               data-testid={`progress-project-${task.projectId}`}
                             />
-                            <p className="text-sm text-white/60">
+                            <p className="text-sm text-muted-foreground">
                               {completedTasks} di {totalTasks} task completati
                             </p>
                           </div>
 
-                              <div className="flex flex-col gap-2 sm:gap-3 pt-4 sm:pt-6 border-t border-white/[0.08]">
+                              <div className="flex flex-col gap-2 sm:gap-3 pt-4 sm:pt-6 border-t border-border">
                                 <Button
                                   variant="outline"
                                   size="default"
-                                  className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base bg-[#0a84ff]/10 border-[#0a84ff]/30 text-[#0a84ff] hover:bg-[#0a84ff]/20 hover:text-[#0a84ff]"
+                                  className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base bg-primary/10 border-primary/30 text-primary hover:bg-primary/20"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     const url = generateTaskGoogleCalendarUrl({
@@ -966,7 +968,7 @@ export default function Billboard() {
                                   <Button
                                     variant="outline"
                                     size="default"
-                                    className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base bg-green-500/10 border-green-500/30 text-green-500 hover:bg-green-500/20 hover:text-green-500"
+                                    className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base bg-green-500/10 dark:bg-green-500/20 border-green-500/30 text-green-600 dark:text-green-500 hover:bg-green-500/20"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       completeTaskMutation.mutate(task.id);
@@ -986,7 +988,7 @@ export default function Billboard() {
                                     <Button
                                       variant="ghost"
                                       size="default"
-                                      className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base hover:bg-white/10"
+                                      className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setTaskToEdit(task);
@@ -999,7 +1001,7 @@ export default function Billboard() {
                                     <Button
                                       variant="ghost"
                                       size="default"
-                                      className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base hover:bg-white/10"
+                                      className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setTaskToDuplicate(task);
@@ -1013,7 +1015,7 @@ export default function Billboard() {
                                     <Button
                                       variant="ghost"
                                       size="default"
-                                      className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base text-red-400 hover:text-red-400 hover:bg-red-500/10"
+                                      className="w-full sm:flex-1 min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base text-red-600 dark:text-red-500 hover:bg-red-500/10"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setTaskToDelete(task.id);
@@ -1030,7 +1032,7 @@ export default function Billboard() {
                           </>
                         )}
 
-                        <div className="absolute inset-0 border-2 border-transparent group-hover:border-[#0a84ff]/30 rounded-3xl pointer-events-none transition-colors duration-300" />
+                        <div className="absolute inset-0 border-2 border-transparent group-hover:border-primary/30 rounded-3xl pointer-events-none transition-colors duration-300" />
                       </Card>
                     );
                   })}
