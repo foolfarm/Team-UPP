@@ -109,10 +109,10 @@ export function DemoAIAssistant() {
       <Button
         onClick={() => setIsOpen(true)}
         size="icon"
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-gradient-to-r from-[#0a84ff] to-[#007aff] hover:from-[#007aff] hover:to-[#0066cc] shadow-[0_8px_24px_rgba(10,132,255,0.4)] z-50"
+        className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-primary hover:bg-primary/90 shadow-lg z-50"
         data-testid="button-open-ai-assistant"
       >
-        <Bot className="w-6 h-6 text-white" />
+        <Bot className="w-6 h-6 text-primary-foreground" />
       </Button>
     );
   }
@@ -122,19 +122,19 @@ export function DemoAIAssistant() {
       role="dialog" 
       aria-labelledby="ai-assistant-title"
       aria-modal="true"
-      className="fixed bottom-6 right-6 w-[380px] h-[600px] shadow-[0_20px_60px_rgba(0,0,0,0.5)] border-white/10 bg-gradient-to-br from-[#111111] to-[#0d0d0d] z-50 flex flex-col"
+      className="fixed bottom-6 right-6 w-[380px] h-[600px] bg-card border shadow-lg z-50 flex flex-col"
     >
-      <CardHeader className="border-b border-white/10 pb-4">
+      <CardHeader className="border-b border-border pb-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-gradient-to-r from-[#0a84ff] to-[#007aff] flex items-center justify-center">
-              <Bot className="w-5 h-5 text-white" />
+            <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center">
+              <Bot className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <CardTitle id="ai-assistant-title" className="text-base text-white/95">Assistente AI</CardTitle>
+              <CardTitle id="ai-assistant-title" className="text-base text-foreground">Assistente AI</CardTitle>
               <div className="flex items-center gap-1.5 mt-1">
-                <div className="w-2 h-2 rounded-full bg-[#32d74b] animate-pulse" />
-                <span className="text-xs text-white/60">Online</span>
+                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                <span className="text-xs text-muted-foreground">Online</span>
               </div>
             </div>
           </div>
@@ -142,7 +142,7 @@ export function DemoAIAssistant() {
             variant="ghost"
             size="icon"
             onClick={() => setIsOpen(false)}
-            className="h-8 w-8 text-white/70 hover:text-white/95"
+            className="h-8 w-8"
             data-testid="button-close-ai-assistant"
           >
             <X className="w-4 h-4" />
@@ -160,14 +160,14 @@ export function DemoAIAssistant() {
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-3 ${
                   message.role === "user"
-                    ? "bg-[#0a84ff] text-white"
-                    : "bg-white/[0.08] text-white/90 border border-white/10"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-foreground border border-border"
                 }`}
               >
                 {message.role === "assistant" && (
                   <div className="flex items-center gap-2 mb-2">
-                    <Sparkles className="w-3 h-3 text-[#0a84ff]" />
-                    <span className="text-xs text-white/50">AI Assistant</span>
+                    <Sparkles className="w-3 h-3 text-primary" />
+                    <span className="text-xs text-muted-foreground">AI Assistant</span>
                   </div>
                 )}
                 <p className="text-sm whitespace-pre-line leading-relaxed">{message.content}</p>
@@ -180,14 +180,14 @@ export function DemoAIAssistant() {
 
           {isTyping && (
             <div className="flex justify-start">
-              <div className="max-w-[85%] rounded-2xl px-4 py-3 bg-white/[0.08] border border-white/10">
+              <div className="max-w-[85%] rounded-2xl px-4 py-3 bg-muted border border-border">
                 <div className="flex items-center gap-2">
                   <div className="flex gap-1">
-                    <div className="w-2 h-2 rounded-full bg-white/40 animate-bounce" style={{ animationDelay: "0ms" }} />
-                    <div className="w-2 h-2 rounded-full bg-white/40 animate-bounce" style={{ animationDelay: "150ms" }} />
-                    <div className="w-2 h-2 rounded-full bg-white/40 animate-bounce" style={{ animationDelay: "300ms" }} />
+                    <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: "0ms" }} />
+                    <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: "150ms" }} />
+                    <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: "300ms" }} />
                   </div>
-                  <span className="text-xs text-white/50">Sto pensando...</span>
+                  <span className="text-xs text-muted-foreground">Sto pensando...</span>
                 </div>
               </div>
             </div>
@@ -195,31 +195,31 @@ export function DemoAIAssistant() {
         </div>
       </ScrollArea>
 
-      <CardContent className="border-t border-white/10 pt-4 pb-4">
+      <CardContent className="border-t border-border pt-4 pb-4">
         <div className="flex gap-2 mb-3">
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={() => handleSuggestionClick("Crea task")}
-            className="text-xs bg-white/[0.05] border-white/10 text-white/70 hover:text-white/95 hover:bg-white/10"
+            className="text-xs"
             data-testid="button-suggestion-crea-task"
           >
             Crea task
           </Button>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={() => handleSuggestionClick("Mostra progetti")}
-            className="text-xs bg-white/[0.05] border-white/10 text-white/70 hover:text-white/95 hover:bg-white/10"
+            className="text-xs"
             data-testid="button-suggestion-progetti"
           >
             Progetti
           </Button>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={() => handleSuggestionClick("Aiuto")}
-            className="text-xs bg-white/[0.05] border-white/10 text-white/70 hover:text-white/95 hover:bg-white/10"
+            className="text-xs"
             data-testid="button-suggestion-aiuto"
           >
             Aiuto
@@ -237,14 +237,14 @@ export function DemoAIAssistant() {
               }
             }}
             placeholder="Scrivi un messaggio..."
-            className="bg-white/[0.05] border-white/10 text-white/90 placeholder:text-white/40 focus-visible:ring-[#0a84ff]"
+            className="bg-muted border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
             disabled={isTyping}
             data-testid="input-ai-message"
           />
           <Button
             onClick={() => handleSend()}
             disabled={!inputValue.trim() || isTyping}
-            className="bg-[#0a84ff] hover:bg-[#007aff] text-white"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground"
             data-testid="button-send-message"
           >
             <Send className="w-4 h-4" />
@@ -252,7 +252,7 @@ export function DemoAIAssistant() {
         </div>
 
         <div className="mt-3 flex items-center justify-center gap-2">
-          <Badge variant="outline" className="bg-white/[0.05] border-white/10 text-white/50 text-xs">
+          <Badge variant="outline" className="text-xs">
             <Eye className="w-3 h-3 mr-1" />
             Solo Demo
           </Badge>

@@ -33,9 +33,9 @@ const MEDAL_ICONS = {
 };
 
 const MEDAL_COLORS = {
-  1: "text-[#ffd60a]",
-  2: "text-white/70",
-  3: "text-[#ff9500]",
+  1: "text-yellow-600 dark:text-yellow-400",
+  2: "text-muted-foreground",
+  3: "text-orange-600 dark:text-orange-400",
 };
 
 const BADGE_ICONS = {
@@ -45,9 +45,9 @@ const BADGE_ICONS = {
 };
 
 const BADGE_COLORS = {
-  puntuale: "bg-[#32d74b]/10 text-[#32d74b] border-[#32d74b]/30",
-  fulmineo: "bg-[#ff9500]/10 text-[#ff9500] border-[#ff9500]/30",
-  team_hero: "bg-[#0a84ff]/10 text-[#0a84ff] border-[#0a84ff]/30",
+  puntuale: "bg-green-500/10 dark:bg-green-500/20 text-green-600 dark:text-green-500 border-green-500/30",
+  fulmineo: "bg-yellow-500/10 dark:bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 border-yellow-500/30",
+  team_hero: "bg-primary/10 text-primary border-primary/30",
 };
 
 export function GamificationLeaderboard() {
@@ -59,20 +59,20 @@ export function GamificationLeaderboard() {
 
   if (isLoading) {
     return (
-      <Card className="rounded-2xl sm:rounded-3xl border-white/[0.08] bg-gradient-to-br from-[#1a1a1a] to-[#111111] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
-        <CardHeader className="border-b border-white/[0.08] p-4 sm:p-6">
+      <Card className="rounded-2xl sm:rounded-3xl bg-card border shadow-lg">
+        <CardHeader className="border-b border-border p-4 sm:p-6">
           <div className="flex items-center gap-3">
-            <Trophy className="w-6 h-6 text-[#ffd60a]" />
-            <h2 className="text-lg sm:text-xl font-bold text-white/95">Top Tasker</h2>
+            <Trophy className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
+            <h2 className="text-lg sm:text-xl font-bold text-foreground">Top Tasker</h2>
           </div>
         </CardHeader>
         <CardContent className="p-4 sm:p-6 space-y-4">
           {[1, 2, 3].map((i) => (
             <div key={i} className="flex items-center gap-4">
-              <Skeleton className="w-10 h-10 rounded-full bg-white/5" />
+              <Skeleton className="w-10 h-10 rounded-full" />
               <div className="flex-1 space-y-2">
-                <Skeleton className="h-4 w-32 bg-white/5" />
-                <Skeleton className="h-3 w-20 bg-white/5" />
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-20" />
               </div>
             </div>
           ))}
@@ -83,28 +83,28 @@ export function GamificationLeaderboard() {
 
   if (!leaderboard || leaderboard.length === 0) {
     return (
-      <Card className="rounded-2xl sm:rounded-3xl border-white/[0.08] bg-gradient-to-br from-[#1a1a1a] to-[#111111] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
-        <CardHeader className="border-b border-white/[0.08] p-4 sm:p-6">
+      <Card className="rounded-2xl sm:rounded-3xl bg-card border shadow-lg">
+        <CardHeader className="border-b border-border p-4 sm:p-6">
           <div className="flex items-center gap-3">
-            <Trophy className="w-6 h-6 text-[#ffd60a]" />
-            <h2 className="text-lg sm:text-xl font-bold text-white/95">Top Tasker</h2>
+            <Trophy className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
+            <h2 className="text-lg sm:text-xl font-bold text-foreground">Top Tasker</h2>
           </div>
         </CardHeader>
         <CardContent className="p-4 sm:p-6">
-          <p className="text-sm text-white/50 text-center">Nessun dato disponibile</p>
+          <p className="text-sm text-muted-foreground text-center">Nessun dato disponibile</p>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="rounded-2xl sm:rounded-3xl border-white/[0.08] bg-gradient-to-br from-[#1a1a1a] to-[#111111] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
-      <CardHeader className="border-b border-white/[0.08] p-4 sm:p-6">
+    <Card className="rounded-2xl sm:rounded-3xl bg-card border shadow-lg">
+      <CardHeader className="border-b border-border p-4 sm:p-6">
         <div className="flex items-center gap-3">
-          <Trophy className="w-6 h-6 text-[#ffd60a]" />
+          <Trophy className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-white/95">Top Tasker</h2>
-            <p className="text-xs text-white/50 mt-0.5">Classifica mensile</p>
+            <h2 className="text-lg sm:text-xl font-bold text-foreground">Top Tasker</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Classifica mensile</p>
           </div>
         </div>
       </CardHeader>
@@ -119,23 +119,23 @@ export function GamificationLeaderboard() {
           return (
             <div
               key={user.userId}
-              className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white/[0.03] border border-white/[0.06] hover-elevate transition-all"
+              className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-muted border-border hover-elevate transition-all"
               data-testid={`leaderboard-user-${rank}`}
             >
               <div className="flex flex-col items-center gap-1 min-w-[40px]">
                 {MedalIcon ? (
                   <>
                     <MedalIcon className={`w-6 h-6 sm:w-7 sm:h-7 ${medalColor}`} />
-                    <span className="text-xs font-bold text-white/70">#{rank}</span>
+                    <span className="text-xs font-bold text-muted-foreground">#{rank}</span>
                   </>
                 ) : (
-                  <span className="text-xl font-bold text-white/70">#{rank}</span>
+                  <span className="text-xl font-bold text-muted-foreground">#{rank}</span>
                 )}
               </div>
 
-              <Avatar className="w-10 h-10 sm:w-12 sm:h-12 border-2 border-white/10">
+              <Avatar className="w-10 h-10 sm:w-12 sm:h-12 border-2 border-border">
                 <AvatarImage src={undefined} />
-                <AvatarFallback className="bg-[#0a84ff]/20 text-[#0a84ff] text-sm font-bold">
+                <AvatarFallback className="bg-primary/20 text-primary text-sm font-bold">
                   {displayName.slice(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
@@ -143,14 +143,14 @@ export function GamificationLeaderboard() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm sm:text-base font-bold text-white/95 truncate" data-testid={`leaderboard-username-${rank}`}>
+                    <p className="text-sm sm:text-base font-bold text-foreground truncate" data-testid={`leaderboard-username-${rank}`}>
                       {displayName}
                     </p>
                     <div className="flex items-center gap-2 mt-1">
-                      <Badge variant="secondary" className="text-xs px-2 py-0.5 bg-[#ffd60a]/10 text-[#ffd60a] border-[#ffd60a]/30">
+                      <Badge variant="secondary" className="text-xs px-2 py-0.5 bg-yellow-500/10 dark:bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 border-yellow-500/30">
                         {user.totalPoints} pts
                       </Badge>
-                      <span className="text-xs text-white/50">
+                      <span className="text-xs text-muted-foreground">
                         {user.taskCount} task
                       </span>
                     </div>
