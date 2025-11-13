@@ -146,17 +146,11 @@ export function GamificationLeaderboard() {
   return (
     <Card className="rounded-2xl sm:rounded-3xl border-white/[0.08] bg-gradient-to-br from-[#1a1a1a] to-[#111111] shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
       <CardHeader className="border-b border-white/[0.08] p-4 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Trophy className="w-6 h-6 text-[#ffd60a]" />
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold text-white/95">Top Tasker</h2>
-              <p className="text-xs text-white/50 mt-0.5">Classifica mensile</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#ffd60a]/10 border border-[#ffd60a]/30 w-fit">
-            <Gift className="w-4 h-4 text-[#ffd60a]" />
-            <span className="text-xs font-medium text-[#ffd60a]">Premio: Amazon 30€</span>
+        <div className="flex items-center gap-3">
+          <Trophy className="w-6 h-6 text-[#ffd60a]" />
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-white/95">Top Tasker</h2>
+            <p className="text-xs text-white/50 mt-0.5">Classifica mensile</p>
           </div>
         </div>
       </CardHeader>
