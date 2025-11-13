@@ -158,3 +158,5 @@ export function createTaskCostService(storage: IStorage) {
     assertNoAbsenceConflict: (entry: InsertTaskTimeEntry) => assertNoAbsenceConflict(storage, entry),
   };
 }
+
+export { calculateTaskCost, finalizeTaskCost, assertNoAbsenceConflict };

@@ -18,7 +18,7 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { sendNewTaskNotification } from "./notifications";
 import { getLeaderboard, getUserBadges, getUserTaskScores, awardPointsForTask, checkAndAwardBadges, getMonthlyWinner, getMonthlyLeaderboard } from "./gamification";
-import { createTaskCostService } from "./services/taskCostService";
+import { createTaskCostService, finalizeTaskCost } from "./services/taskCostService";
 import ExcelJS from "exceljs";
 
 
@@ -1470,6 +1470,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
       }
 
+      // Finalize cost summary if task was just completed for the first time
+      if (task && task.completed === true && !existingTask.completedAt) {
+        try {
+          const summary = await finalizeTaskCost(storage, id);
+          console.log(`Cost finalized for task ${id}: ${summary.totalHours}h, ${summary.totalCost}€`);
+        } catch (err: any) {
+          console.error(`Failed to finalize cost for task ${id}:`, err.message);
+          // Don't fail task completion if cost calculation fails
+        }
+      }
+
       res.json(task);
     } catch (error: any) {
       console.error("Error updating task:", error);
@@ -2710,11 +2721,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       // Build filter metadata
-      const allProjects = await storage.getAllProjects();
+      const allProjects = await storage.getProjects();
       const allUsers = await storage.getAllUsers();
       
       const filterMetadata = {
-        projects: allProjects.map(p => ({ id: p.id, title: p.title })),
+        projects: allProjects.map((p: any) => ({ id: p.id, title: p.title })),
         members: allUsers
           .filter(u => u.status !== 'pending')
           .map(u => ({
