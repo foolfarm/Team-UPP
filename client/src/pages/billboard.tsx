@@ -1023,12 +1023,12 @@ export default function Billboard() {
 
         </main>
 
-        {/* Right Column - Announcements, Registrations, and Leaderboard */}
+        {/* Right Column - Announcements, Leaderboard, and Registrations */}
         <aside className="w-full lg:w-96 flex-shrink-0">
           <div className="lg:sticky lg:top-6 space-y-6">
             <AnnouncementsPanel isAdmin={user?.isAdmin || false} />
-            <RegistrationsPanel />
             <GamificationLeaderboard />
+            <RegistrationsPanel />
           </div>
         </aside>
       </div>
