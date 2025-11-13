@@ -278,6 +278,26 @@ export const userBadges = pgTable("user_badges", {
   uniqueIndex("user_badges_user_type_unique_idx").on(table.userId, table.badgeType),
 ]);
 
+// Gift Card Requests table (tracks monthly gift card requests from winners)
+export const giftCardRequests = pgTable("gift_card_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  periodYear: integer("period_year").notNull(), // Year of the winning period (e.g., 2025)
+  periodMonth: integer("period_month").notNull(), // Month of the winning period (1-12)
+  status: varchar("status", { length: 20 }).default("pending").notNull(), // "pending", "approved", "fulfilled", "rejected"
+  requestMessage: text("request_message"), // Optional message from the winner
+  adminNotes: text("admin_notes"), // Optional admin notes
+  processedById: varchar("processed_by_id").references(() => users.id, { onDelete: "set null" }), // Admin who processed the request
+  processedAt: timestamp("processed_at"), // When the request was processed
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("gift_card_requests_user_idx").on(table.userId),
+  index("gift_card_requests_status_idx").on(table.status),
+  index("gift_card_requests_period_idx").on(table.periodYear, table.periodMonth),
+  uniqueIndex("gift_card_requests_user_period_unique_idx").on(table.userId, table.periodYear, table.periodMonth),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
@@ -297,6 +317,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   uploadedRepositoryFiles: many(repositoryFiles),
   gamificationScores: many(gamificationScores),
   badges: many(userBadges),
+  giftCardRequests: many(giftCardRequests, { relationName: "userGiftCardRequests" }),
+  processedGiftCardRequests: many(giftCardRequests, { relationName: "processedGiftCardRequests" }),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -444,6 +466,19 @@ export const userBadgesRelations = relations(userBadges, ({ one }) => ({
   }),
 }));
 
+export const giftCardRequestsRelations = relations(giftCardRequests, ({ one }) => ({
+  user: one(users, {
+    fields: [giftCardRequests.userId],
+    references: [users.id],
+    relationName: "userGiftCardRequests",
+  }),
+  processedBy: one(users, {
+    fields: [giftCardRequests.processedById],
+    references: [users.id],
+    relationName: "processedGiftCardRequests",
+  }),
+}));
+
 // Zod schemas for validation
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
@@ -569,6 +604,16 @@ export const insertUserBadgeSchema = createInsertSchema(userBadges).omit({
   earnedAt: true,
 });
 
+export const insertGiftCardRequestSchema = createInsertSchema(giftCardRequests).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  processedById: true,
+  processedAt: true,
+}).extend({
+  requestMessage: z.string().max(1000).optional(),
+});
+
 export const updateUserSchema = z.object({
   username: z.string().min(3).optional(),
   email: z.string().email().optional().nullable(),
@@ -612,3 +657,5 @@ export type InsertGamificationScore = z.infer<typeof insertGamificationScoreSche
 export type GamificationScore = typeof gamificationScores.$inferSelect;
 export type InsertUserBadge = z.infer<typeof insertUserBadgeSchema>;
 export type UserBadge = typeof userBadges.$inferSelect;
+export type InsertGiftCardRequest = z.infer<typeof insertGiftCardRequestSchema>;
+export type GiftCardRequest = typeof giftCardRequests.$inferSelect;

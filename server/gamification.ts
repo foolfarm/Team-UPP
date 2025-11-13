@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { gamificationScores, userBadges, users, tasks } from "@shared/schema";
 import { eq, and, desc, sql, gte } from "drizzle-orm";
-import { differenceInDays, startOfWeek, endOfWeek } from "date-fns";
+import { differenceInDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 
 /**
  * Calculate points for a completed task based on deadline
@@ -335,4 +335,77 @@ export async function getUserTaskScores(
     .limit(limit);
 
   return scores;
+}
+
+/**
+ * Get monthly leaderboard - Top users by total points in a month
+ * Returns top N users with their total points and task count for the specified month
+ */
+export async function getMonthlyLeaderboard(
+  limit: number = 3,
+  year?: number,
+  month?: number
+): Promise<Array<{
+  userId: string;
+  username: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  profileImageUrl: string | null;
+  totalPoints: number;
+  taskCount: number;
+  averagePoints: number;
+}>> {
+  // Default to current month if not specified
+  const now = new Date();
+  const targetYear = year || now.getFullYear();
+  const targetMonth = month || now.getMonth() + 1; // JavaScript months are 0-indexed
+  
+  // Create date for first day of target month
+  const targetDate = new Date(targetYear, targetMonth - 1, 1);
+  const start = startOfMonth(targetDate);
+  const end = endOfMonth(targetDate);
+
+  const leaderboard = await db
+    .select({
+      userId: users.id,
+      username: users.username,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      profileImageUrl: users.profileImageUrl,
+      totalPoints: sql<number>`SUM(${gamificationScores.points})`.mapWith(Number),
+      taskCount: sql<number>`COUNT(${gamificationScores.id})`.mapWith(Number),
+      averagePoints: sql<number>`ROUND(AVG(${gamificationScores.points}), 2)`.mapWith(Number),
+    })
+    .from(gamificationScores)
+    .innerJoin(users, eq(gamificationScores.userId, users.id))
+    .where(
+      and(
+        gte(gamificationScores.completedAt, start),
+        sql`${gamificationScores.completedAt} <= ${end}`
+      )
+    )
+    .groupBy(users.id, users.username, users.firstName, users.lastName, users.profileImageUrl)
+    .orderBy(desc(sql`SUM(${gamificationScores.points})`))
+    .limit(limit);
+
+  return leaderboard;
+}
+
+/**
+ * Get the winner of a specific month
+ * Returns the user with most points in the given month, or null if no data
+ */
+export async function getMonthlyWinner(
+  year: number,
+  month: number
+): Promise<{
+  userId: string;
+  username: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  totalPoints: number;
+  taskCount: number;
+} | null> {
+  const leaderboard = await getMonthlyLeaderboard(1, year, month);
+  return leaderboard.length > 0 ? leaderboard[0] : null;
 }
