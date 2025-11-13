@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, LogOut, CalendarPlus, Mail } from "lucide-react";
 import { format, isPast, isWithinInterval, addDays, startOfToday, isBefore } from "date-fns";
 import { it } from "date-fns/locale";
@@ -133,7 +134,7 @@ export default function Billboard() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [groupBy, setGroupBy] = useState<GroupBy>("assignee");
-  const [showCompleted, setShowCompleted] = useState(true);
+  const [activeTab, setActiveTab] = useState<"active" | "completed">("active");
   const [showAdminDialog, setShowAdminDialog] = useState(false);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -291,7 +292,11 @@ export default function Billboard() {
     return email;
   };
 
-  const filteredTasks = allTasks?.filter(task => showCompleted ? true : !task.completed) || [];
+  const filteredTasks = allTasks?.filter(task => {
+    if (activeTab === "active") return !task.completed;
+    if (activeTab === "completed") return task.completed;
+    return true;
+  }) || [];
 
   const groupedTasks = filteredTasks.reduce((acc, task) => {
     let key: string;
@@ -469,15 +474,24 @@ export default function Billboard() {
               </Select>
             </div>
 
-            <Button
-              variant={showCompleted ? "default" : "outline"}
-              size="default"
-              onClick={() => setShowCompleted(!showCompleted)}
-              data-testid="button-toggle-completed"
-              className="h-10 md:h-12 px-4 md:px-6 rounded-lg md:rounded-xl bg-white/5 border-white/10 hover:bg-white/10 text-white/90 font-medium transition-all text-sm md:text-base"
-            >
-              {showCompleted ? "✓ Mostra completati" : "Mostra completati"}
-            </Button>
+            <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "active" | "completed")}>
+              <TabsList className="h-10 md:h-12 bg-white/5 border border-white/10 p-1">
+                <TabsTrigger 
+                  value="active" 
+                  data-testid="tab-active-tasks"
+                  className="h-8 md:h-10 px-4 md:px-6 text-sm md:text-base font-medium data-[state=active]:bg-[#0a84ff] data-[state=active]:text-white"
+                >
+                  Task Attivi
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="completed" 
+                  data-testid="tab-completed-tasks"
+                  className="h-8 md:h-10 px-4 md:px-6 text-sm md:text-base font-medium data-[state=active]:bg-green-500 data-[state=active]:text-white"
+                >
+                  Task Completati
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-4">
@@ -1000,7 +1014,7 @@ export default function Billboard() {
                 <Clock className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
                 <h3 className="text-xl font-semibold mb-2">Nessuna attività</h3>
                 <p className="text-muted-foreground">
-                  {showCompleted ? "Non ci sono attività da visualizzare" : "Tutte le attività sono completate"}
+                  {activeTab === "active" ? "Non ci sono task attivi" : "Non ci sono task completati"}
                 </p>
               </div>
             )}
