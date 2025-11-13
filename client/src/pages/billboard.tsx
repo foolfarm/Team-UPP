@@ -373,26 +373,28 @@ export default function Billboard() {
               </div>
 
               {user ? (
-                <div className="flex items-center gap-2 sm:gap-3 md:gap-4 bg-white/[0.05] px-3 py-2 sm:px-4 sm:py-2.5 md:px-6 md:py-3 rounded-xl md:rounded-2xl border border-white/[0.08]">
-                  <Avatar className="h-8 w-8 md:h-10 md:w-10 border-2 border-white/10">
-                    <AvatarFallback className="bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white font-semibold text-xs md:text-sm">
-                      {user.username.substring(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="text-sm md:text-base font-semibold text-white/95 truncate max-w-[120px] sm:max-w-none">
-                    {user.username}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={logout}
-                    disabled={isLoggingOut}
-                    data-testid="button-logout"
-                    className="gap-1 md:gap-2 hover:bg-white/10 text-white/70 hover:text-white/95 h-8 md:h-9 px-2 md:px-3 text-xs md:text-sm"
-                  >
-                    <LogOut className="h-3 w-3 md:h-4 md:w-4" />
-                    <span className="hidden sm:inline">{isLoggingOut ? "Uscita..." : "Logout"}</span>
-                  </Button>
+                <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
+                  <div className="flex items-center gap-2 sm:gap-3 md:gap-4 bg-white/[0.05] px-3 py-2 sm:px-4 sm:py-2.5 md:px-6 md:py-3 rounded-xl md:rounded-2xl border border-white/[0.08]">
+                    <Avatar className="h-8 w-8 md:h-10 md:w-10 border-2 border-white/10">
+                      <AvatarFallback className="bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white font-semibold text-xs md:text-sm">
+                        {user.username.substring(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-sm md:text-base font-semibold text-white/95 truncate max-w-[120px] sm:max-w-none">
+                      {user.username}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={logout}
+                      disabled={isLoggingOut}
+                      data-testid="button-logout"
+                      className="gap-1 md:gap-2 hover:bg-white/10 text-white/70 hover:text-white/95 h-8 md:h-9 px-2 md:px-3 text-xs md:text-sm"
+                    >
+                      <LogOut className="h-3 w-3 md:h-4 md:w-4" />
+                      <span className="hidden sm:inline">{isLoggingOut ? "Uscita..." : "Logout"}</span>
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <Link href="/login">

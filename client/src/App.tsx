@@ -1,5 +1,4 @@
 import { Switch, Route } from "wouter";
-import { useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -8,6 +7,8 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Footer } from "@/components/footer";
 import { ProcessingRecordingsIndicator } from "@/components/processing-recordings-indicator";
+import { ThemeProvider } from "@/contexts/theme-context";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/hooks/useAuth";
 import { Menu } from "lucide-react";
 import Landing from "@/pages/landing";
@@ -41,11 +42,14 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
         <AppSidebar />
         <div className="flex flex-col flex-1 min-w-0">
           {/* Header with sidebar trigger */}
-          <header className="flex items-center p-3 sm:p-4 border-b border-border sticky top-0 bg-background z-50">
-            <SidebarTrigger className="min-h-[44px] min-w-[44px] p-0 flex items-center justify-center" data-testid="button-sidebar-trigger">
-              <Menu className="w-5 h-5" />
-            </SidebarTrigger>
-            <h1 className="text-base sm:text-lg md:text-xl font-semibold ml-2">TeamUpp</h1>
+          <header className="flex items-center justify-between p-3 sm:p-4 border-b border-border sticky top-0 bg-background z-50">
+            <div className="flex items-center">
+              <SidebarTrigger className="min-h-[44px] min-w-[44px] p-0 flex items-center justify-center" data-testid="button-sidebar-trigger">
+                <Menu className="w-5 h-5" />
+              </SidebarTrigger>
+              <h1 className="text-base sm:text-lg md:text-xl font-semibold ml-2">TeamUpp</h1>
+            </div>
+            <ThemeToggle />
           </header>
           
           <ProcessingRecordingsIndicator />
@@ -116,16 +120,14 @@ function Router() {
 }
 
 function App() {
-  useEffect(() => {
-    document.documentElement.classList.add('dark');
-  }, []);
-
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Router />
-        <Toaster />
-      </TooltipProvider>
+      <ThemeProvider>
+        <TooltipProvider>
+          <Router />
+          <Toaster />
+        </TooltipProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }
