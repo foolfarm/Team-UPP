@@ -68,6 +68,7 @@ export interface IStorage {
   createLead(lead: InsertLead): Promise<Lead>;
   updateLeadStatus(id: string, status: string): Promise<Lead | undefined>;
 
+  getTaskTimeEntry(id: string): Promise<TaskTimeEntry | undefined>;
   getTaskTimeEntries(taskId: string): Promise<TaskTimeEntry[]>;
   getUserTimeEntries(userId: string, startDate?: Date, endDate?: Date): Promise<TaskTimeEntry[]>;
   createTaskTimeEntry(entry: InsertTaskTimeEntry): Promise<TaskTimeEntry>;
@@ -293,6 +294,11 @@ export class DatabaseStorage implements IStorage {
       .where(eq(leads.id, id))
       .returning();
     return lead;
+  }
+
+  async getTaskTimeEntry(id: string): Promise<TaskTimeEntry | undefined> {
+    const [entry] = await db.select().from(taskTimeEntries).where(eq(taskTimeEntries.id, id));
+    return entry;
   }
 
   async getTaskTimeEntries(taskId: string): Promise<TaskTimeEntry[]> {

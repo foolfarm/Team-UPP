@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
-import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, insertLeadSchema, insertGiftCardRequestSchema, updateUserSchema, type UpsertUser } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, insertLeadSchema, insertGiftCardRequestSchema, insertTaskTimeEntrySchema, createTimeEntryInputSchema, updateTimeEntryInputSchema, updateUserSchema, type UpsertUser, type InsertTaskTimeEntry, type User, type TaskTimeEntry } from "@shared/schema";
 import { db } from "./db";
 import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles, giftCardRequests } from "@shared/schema";
 import { eq, and, gte, lte, sql, isNull } from "drizzle-orm";
@@ -18,6 +18,7 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { sendNewTaskNotification } from "./notifications";
 import { getLeaderboard, getUserBadges, getUserTaskScores, awardPointsForTask, checkAndAwardBadges, getMonthlyWinner, getMonthlyLeaderboard } from "./gamification";
+import { createTaskCostService } from "./services/taskCostService";
 
 
 // Rate limiting for login attempts
@@ -1495,6 +1496,301 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting task:", error);
       res.status(500).json({ message: "Failed to delete task" });
+    }
+  });
+
+  // Authorization helper functions for time entries
+  function isUserAuthorizedForTask(user: User, task: any): boolean {
+    // Admin can access any task
+    if (user.isAdmin) return true;
+    
+    // Task owner
+    if (task.ownerId === user.id) return true;
+    
+    // Task approver
+    if (task.approverId === user.id) return true;
+    
+    // Task assignees (check if user.id is in assignees array)
+    if (task.assignees) {
+      // Handle both array of user IDs and array of assignee objects
+      const isAssignee = task.assignees.some((a: any) => 
+        typeof a === 'string' ? a === user.id : a.userId === user.id
+      );
+      if (isAssignee) return true;
+    }
+    
+    return false;
+  }
+
+  function isUserAuthorizedForEntry(user: User, entry: TaskTimeEntry): boolean {
+    // Admin can modify any entry
+    if (user.isAdmin) return true;
+    
+    // Entry creator
+    if (entry.loggedById === user.id) return true;
+    
+    return false;
+  }
+
+  // Task Time Entries Routes
+  const costService = createTaskCostService(storage);
+
+  // GET /api/tasks/:taskId/time-entries - List all time entries for a task
+  app.get('/api/tasks/:taskId/time-entries', isAuthenticated, async (req: any, res) => {
+    try {
+      const { taskId } = req.params;
+      
+      // Fetch task with assignees relation for membership check
+      const task = await db.query.tasks.findFirst({
+        where: eq(tasks.id, taskId),
+        with: {
+          assignees: true,
+        },
+      });
+      
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      // AUTHORIZATION: Verify user can view time entries for this task
+      if (!isUserAuthorizedForTask(req.user, task)) {
+        return res.status(403).json({ 
+          message: "You are not authorized to view time entries for this task. You must be assigned to the task." 
+        });
+      }
+      
+      // Fetch and return time entries
+      const entries = await storage.getTaskTimeEntries(taskId);
+      return res.status(200).json(entries);
+    } catch (error: any) {
+      console.error("Error fetching time entries:", error);
+      return res.status(500).json({ message: "Failed to fetch time entries" });
+    }
+  });
+
+  // POST /api/tasks/:taskId/time-entries - Create new time entry
+  app.post('/api/tasks/:taskId/time-entries', isAuthenticated, async (req: any, res) => {
+    try {
+      const { taskId } = req.params;
+      
+      // Validate task exists and fetch with assignees
+      const task = await db.query.tasks.findFirst({
+        where: eq(tasks.id, taskId),
+        with: {
+          assignees: true,
+        },
+      });
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      // AUTHORIZATION: Verify user can log time on this task
+      if (!isUserAuthorizedForTask(req.user, task)) {
+        return res.status(403).json({ 
+          message: "You are not authorized to log time on this task. You must be assigned to the task." 
+        });
+      }
+      
+      // Validate ONLY user-provided fields using secure input schema
+      let input;
+      try {
+        input = createTimeEntryInputSchema.parse(req.body);
+      } catch (error: any) {
+        return res.status(400).json({ message: error.errors?.[0]?.message || "Invalid request data" });
+      }
+      
+      // Validate workDate <= today
+      const today = new Date();
+      today.setHours(23, 59, 59, 999);
+      if (input.workDate > today) {
+        return res.status(400).json({ message: "Work date cannot be in the future" });
+      }
+      
+      // Fetch hourly rate (server-controlled)
+      const rateRecord = await storage.getCurrentHourlyRate(req.user.id, input.workDate);
+      if (!rateRecord) {
+        return res.status(400).json({ 
+          message: `No hourly rate defined for ${req.user.firstName} ${req.user.lastName} on ${input.workDate.toISOString().split('T')[0]}` 
+        });
+      }
+      
+      // Calculate cost (server-controlled)
+      const hourlyRate = parseFloat(rateRecord.hourlyRate);
+      const cost = input.hours * hourlyRate;
+      
+      // Build complete entry with ALL server-side fields
+      const entryData: InsertTaskTimeEntry = {
+        taskId,
+        userId: req.user.id,
+        userName: `${req.user.firstName} ${req.user.lastName}`,
+        hours: input.hours,
+        workDate: input.workDate,
+        notes: input.notes,
+        source: "manual",
+        hourlyRateApplied: rateRecord.hourlyRate,
+        cost: cost.toString(),
+        loggedById: req.user.id,
+      };
+      
+      // Validate absence conflict
+      try {
+        await costService.assertNoAbsenceConflict(entryData);
+      } catch (error: any) {
+        return res.status(400).json({ message: error.message });
+      }
+      
+      // Create time entry
+      const createdEntry = await storage.createTaskTimeEntry(entryData);
+      res.status(201).json(createdEntry);
+    } catch (error: any) {
+      console.error("Error creating task time entry:", error);
+      res.status(500).json({ message: "Failed to create time entry" });
+    }
+  });
+
+  // PATCH /api/tasks/:taskId/time-entries/:id - Update existing time entry
+  app.patch('/api/tasks/:taskId/time-entries/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { taskId, id } = req.params;
+      
+      // Validate task exists
+      const task = await storage.getTask(taskId);
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      // Validate ONLY user-provided fields using secure input schema
+      let input;
+      try {
+        input = updateTimeEntryInputSchema.parse(req.body);
+      } catch (error: any) {
+        return res.status(400).json({ message: error.errors?.[0]?.message || "Invalid request data" });
+      }
+      
+      // Fetch existing entry
+      const existing = await storage.getTaskTimeEntry(id);
+      if (!existing) {
+        return res.status(404).json({ message: "Time entry not found" });
+      }
+      
+      // SECURITY: Verify entry belongs to this task
+      if (existing.taskId !== taskId) {
+        return res.status(403).json({ message: "Time entry does not belong to this task" });
+      }
+
+      // AUTHORIZATION: Verify user can modify this entry
+      if (!isUserAuthorizedForEntry(req.user, existing)) {
+        return res.status(403).json({ 
+          message: "You can only edit your own time entries unless you are an admin." 
+        });
+      }
+      
+      // SECURITY: Strict whitelist - explicitly assign ONLY allowed fields (never spread)
+      let updates: Partial<InsertTaskTimeEntry> = {};
+      
+      // Only copy validated user inputs (never spread req.body or input)
+      if (input.hours !== undefined) updates.hours = input.hours;
+      if (input.workDate !== undefined) updates.workDate = input.workDate;
+      if (input.notes !== undefined) updates.notes = input.notes;
+      
+      // If workDate or hours changed, recalculate cost and revalidate
+      if (input.workDate !== undefined || input.hours !== undefined) {
+        const workDate = input.workDate || existing.workDate;
+        const hours = input.hours ?? parseFloat(existing.hours);
+        
+        // Validate workDate <= today
+        const today = new Date();
+        today.setHours(23, 59, 59, 999);
+        if (workDate > today) {
+          return res.status(400).json({ message: "Work date cannot be in the future" });
+        }
+        
+        // Fetch rate for workDate (server-controlled)
+        const rateRecord = await storage.getCurrentHourlyRate(existing.userId!, workDate);
+        if (!rateRecord) {
+          return res.status(400).json({ message: "No hourly rate defined for this date" });
+        }
+        
+        // Recalculate cost (server-controlled)
+        const hourlyRate = parseFloat(rateRecord.hourlyRate);
+        const cost = hours * hourlyRate;
+        
+        // Add server-controlled fields to updates
+        updates.hourlyRateApplied = rateRecord.hourlyRate;
+        updates.cost = cost.toString();
+        
+        // Revalidate absence if workDate changed
+        if (input.workDate !== undefined) {
+          const entryDataForValidation = {
+            userId: existing.userId!,
+            userName: existing.userName!,
+            workDate,
+            hours,
+            notes: input.notes !== undefined ? input.notes : existing.notes,
+            source: existing.source,
+            taskId: existing.taskId,
+            hourlyRateApplied: rateRecord.hourlyRate,
+            cost: cost.toString(),
+            loggedById: existing.loggedById!,
+          };
+          
+          try {
+            await costService.assertNoAbsenceConflict(entryDataForValidation);
+          } catch (error: any) {
+            return res.status(400).json({ message: error.message });
+          }
+        }
+      }
+      
+      // Update time entry
+      const updated = await storage.updateTaskTimeEntry(id, updates);
+      
+      if (!updated) {
+        return res.status(404).json({ message: "Time entry not found" });
+      }
+      
+      res.status(200).json(updated);
+    } catch (error: any) {
+      console.error("Error updating task time entry:", error);
+      res.status(500).json({ message: "Failed to update time entry" });
+    }
+  });
+
+  // DELETE /api/tasks/:taskId/time-entries/:id - Delete time entry
+  app.delete('/api/tasks/:taskId/time-entries/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { taskId, id } = req.params;
+      
+      // Validate task exists
+      const task = await storage.getTask(taskId);
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      // SECURITY: Fetch entry and verify it belongs to this task
+      const entry = await storage.getTaskTimeEntry(id);
+      if (!entry) {
+        return res.status(404).json({ message: "Time entry not found" });
+      }
+      
+      if (entry.taskId !== taskId) {
+        return res.status(403).json({ message: "Time entry does not belong to this task" });
+      }
+
+      // AUTHORIZATION: Verify user can delete this entry
+      if (!isUserAuthorizedForEntry(req.user, entry)) {
+        return res.status(403).json({ 
+          message: "You can only delete your own time entries unless you are an admin." 
+        });
+      }
+      
+      // Delete time entry
+      await storage.deleteTaskTimeEntry(id);
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting task time entry:", error);
+      res.status(500).json({ message: "Failed to delete time entry" });
     }
   });
 

@@ -695,6 +695,10 @@ export const insertGiftCardRequestSchema = createInsertSchema(giftCardRequests).
   requestMessage: z.string().max(1000).optional(),
 });
 
+// Time Entry Source Whitelist (SECURITY: validates source field)
+export const TIME_ENTRY_SOURCES = ["manual", "imported", "system"] as const;
+export type TimeEntrySource = typeof TIME_ENTRY_SOURCES[number];
+
 export const insertTaskTimeEntrySchema = createInsertSchema(taskTimeEntries).omit({
   id: true,
   loggedAt: true,
@@ -703,6 +707,18 @@ export const insertTaskTimeEntrySchema = createInsertSchema(taskTimeEntries).omi
 }).extend({
   hours: z.coerce.number().positive("Le ore devono essere maggiori di zero"),
   workDate: z.coerce.date(),
+});
+
+export const createTimeEntryInputSchema = z.object({
+  hours: z.number().positive("Hours must be positive"),
+  workDate: z.coerce.date(),
+  notes: z.string().optional(),
+});
+
+export const updateTimeEntryInputSchema = z.object({
+  hours: z.number().positive("Hours must be positive").optional(),
+  workDate: z.coerce.date().optional(),
+  notes: z.string().optional(),
 });
 
 export const insertUserHourlyRateSchema = createInsertSchema(userHourlyRates).omit({
