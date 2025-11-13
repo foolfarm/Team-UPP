@@ -1017,7 +1017,7 @@ export default function Billboard() {
                       <Card 
                         key={task.id} 
                         className="group relative overflow-hidden rounded-2xl sm:rounded-3xl bg-card hover-elevate transition-all duration-300 border shadow-lg cursor-pointer"
-                        data-testid={`task-card-${task.id}`}
+                        data-testid={`button-expand-task-${task.id}`}
                         onClick={toggleExpand}
                       >
                         {!isExpanded ? (
