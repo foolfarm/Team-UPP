@@ -8,6 +8,7 @@ import {
   taskTimeEntries,
   userHourlyRates,
   taskCostSummaries,
+  absences,
   type User,
   type UpsertUser,
   type Project,
@@ -26,6 +27,8 @@ import {
   type InsertUserHourlyRate,
   type TaskCostSummary,
   type InsertTaskCostSummary,
+  type Absence,
+  type InsertAbsence,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, desc, count, gte, lte, isNull } from "drizzle-orm";
@@ -77,6 +80,8 @@ export interface IStorage {
 
   getTaskCostSummary(taskId: string): Promise<TaskCostSummary | undefined>;
   upsertTaskCostSummary(summary: InsertTaskCostSummary): Promise<TaskCostSummary>;
+
+  getAbsencesForUser(userId: string, startDate?: Date, endDate?: Date): Promise<Absence[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -431,6 +436,27 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return summary;
+  }
+
+  async getAbsencesForUser(userId: string, startDate?: Date, endDate?: Date): Promise<Absence[]> {
+    let predicate = eq(absences.userId, userId);
+    
+    const conditions = [];
+    if (startDate) {
+      conditions.push(
+        or(
+          gte(absences.endDate, startDate),
+          isNull(absences.endDate)
+        )!
+      );
+    }
+    if (endDate) conditions.push(lte(absences.startDate, endDate));
+    
+    if (conditions.length > 0) {
+      predicate = and(predicate, ...conditions)!;
+    }
+    
+    return await db.select().from(absences).where(predicate).orderBy(absences.startDate);
   }
 }
 
