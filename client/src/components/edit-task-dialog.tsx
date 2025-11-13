@@ -41,6 +41,7 @@ type Task = {
   description: string | null;
   status: string;
   priority: string | null;
+  startDate: Date | null;
   deadline: Date | null;
   projectId: string;
   ownerId: string;
@@ -71,6 +72,7 @@ type Task = {
 const taskFormSchema = insertTaskSchema.extend({
   status: z.enum(["pending", "in_progress", "completed"]),
   priority: z.enum(["low", "medium", "high"]),
+  startDate: z.string().optional(),
   deadline: z.string().optional(),
   assigneeIds: z.array(z.string()).optional(),
   ownerId: z.string().min(1, "Il proprietario è obbligatorio"),
@@ -121,6 +123,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       ownerId: task.ownerId,
       approverId: task.approverId || "",
       assigneeIds: task.assignees?.map(a => a.userId) || [],
+      startDate: task.startDate ? new Date(task.startDate).toISOString().split('T')[0] : "",
       deadline: task.deadline ? new Date(task.deadline).toISOString().split('T')[0] : "",
       status: task.status as "pending" | "in_progress" | "completed",
       priority: (task.priority as "low" | "medium" | "high") || "medium",
@@ -131,6 +134,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
       ownerId: user?.id || "",
       approverId: "",
       assigneeIds: [],
+      startDate: "",
       deadline: "",
       status: "pending",
       priority: "medium",
@@ -147,6 +151,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
         ownerId: data.ownerId,
         approverId: data.approverId || null,
         assigneeIds: data.assigneeIds || [],
+        startDate: data.startDate ? new Date(data.startDate).toISOString() : null,
         deadline: data.deadline ? new Date(data.deadline).toISOString() : null,
         // Map status to completed boolean for backend (don't send status string)
         completed: status === "completed",
@@ -279,7 +284,7 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
               )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="status"
@@ -321,6 +326,27 @@ export function EditTaskDialog({ task, open, onOpenChange }: EditTaskDialogProps
                         <SelectItem value="high">Alta</SelectItem>
                       </SelectContent>
                     </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="startDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Inizio</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="date"
+                        {...field}
+                        value={field.value || ""}
+                        data-testid="input-edit-task-start-date"
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
