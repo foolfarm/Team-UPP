@@ -29,7 +29,7 @@ Preferred communication style: Simple, everyday language.
 
 ### UI/UX Decisions
 - **Design System**: Premium Apple-inspired theme supporting both light and dark modes with deep blacks/whites, blue accent, Inter font, enhanced shadows, generous spacing, rounded borders, and glassmorphism effects.
-- **Theme System**: User-toggleable light/dark theme with ThemeProvider context, localStorage persistence, and lightbulb toggle button in authenticated header.
+- **Theme System**: User-toggleable light/dark theme with ThemeProvider context, localStorage persistence, and lightbulb toggle button in authenticated header. All components use semantic Tailwind tokens (`bg-card`, `bg-muted`, `text-foreground`, `border-border`, etc.) to ensure consistent theming across the entire application.
 - **Responsiveness**: Mobile-first design ensuring optimal experience across various devices. Billboard layout uses xl breakpoint (1280px) for side-by-side layout.
 - **Component Architecture**: Atomic design principles with reusable UI components and a focus on accessibility (ARIA attributes).
 
