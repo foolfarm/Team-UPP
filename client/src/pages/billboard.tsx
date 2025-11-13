@@ -9,11 +9,18 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, CalendarPlus, Mail, ChevronDown, ChevronUp, Users } from "lucide-react";
 import { format, isPast, isWithinInterval, addDays, startOfToday, isBefore } from "date-fns";
 import { it } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { createTimeEntryInputSchema } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -55,6 +62,7 @@ type TaskWithRelations = {
   status: string;
   priority: string | null;
   deadline: Date | null;
+  startDate: Date | null;
   completed: boolean;
   projectId: string;
   ownerId: string;
@@ -124,8 +132,265 @@ type Invitation = {
   } | null;
 };
 
+type TimeEntry = {
+  id: string;
+  taskId: string;
+  userId: string | null;
+  workDate: Date;
+  hours: number;
+  notes: string | null;
+  userName: string | null;
+  cost: number;
+  hourlyRateApplied: number;
+  loggedById: string | null;
+  loggedAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
+};
 
 type GroupBy = "assignee" | "status" | "deadline" | "project";
+
+// Time Entry Form Component
+function TimeEntryForm({ taskId, onSuccess }: { taskId: string; onSuccess?: () => void }) {
+  const { toast } = useToast();
+  
+  const form = useForm({
+    resolver: zodResolver(createTimeEntryInputSchema),
+    defaultValues: {
+      hours: 1,
+      workDate: new Date(),
+      notes: "",
+    },
+  });
+  
+  const createMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return await apiRequest("POST", `/api/tasks/${taskId}/time-entries`, data);
+    },
+    onSuccess: () => {
+      toast({ title: "Registrazione ore aggiunta con successo" });
+      form.reset({
+        hours: 1,
+        workDate: new Date(),
+        notes: "",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId, "time-entries"] });
+      onSuccess?.();
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Errore nell'aggiunta della registrazione", 
+        description: error.message || "Si è verificato un errore",
+        variant: "destructive" 
+      });
+    },
+  });
+  
+  const onSubmit = (data: any) => {
+    createMutation.mutate(data);
+  };
+  
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" onClick={(e) => e.stopPropagation()}>
+        <FormField
+          control={form.control}
+          name="workDate"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Data lavoro</FormLabel>
+              <FormControl>
+                <DatePicker 
+                  value={field.value} 
+                  onChange={field.onChange}
+                  placeholder="Seleziona data"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <FormField
+          control={form.control}
+          name="hours"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Ore</FormLabel>
+              <FormControl>
+                <Input 
+                  type="number" 
+                  step="0.5"
+                  min="0.5"
+                  placeholder="Es: 2.5"
+                  data-testid="input-hours"
+                  {...field}
+                  onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : 0)}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <FormField
+          control={form.control}
+          name="notes"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Note (opzionale)</FormLabel>
+              <FormControl>
+                <Textarea 
+                  placeholder="Descrizione del lavoro svolto..."
+                  data-testid="textarea-notes"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <div className="flex gap-2">
+          <Button 
+            type="submit" 
+            disabled={createMutation.isPending}
+            data-testid="button-submit-time-entry"
+          >
+            {createMutation.isPending ? "Aggiunta..." : "Aggiungi registrazione"}
+          </Button>
+          <Button 
+            type="button" 
+            variant="outline" 
+            onClick={(e) => {
+              e.stopPropagation();
+              form.reset({
+                hours: 1,
+                workDate: new Date(),
+                notes: "",
+              });
+            }}
+            data-testid="button-clear-time-entry"
+          >
+            Cancella
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+}
+
+// Time Entries List Component
+function TimeEntriesList({ taskId, currentUserId, isAdmin }: { taskId: string; currentUserId: string | undefined; isAdmin: boolean | undefined }) {
+  const { toast } = useToast();
+  
+  const { data: entries, isLoading } = useQuery<TimeEntry[]>({
+    queryKey: ["/api/tasks", taskId, "time-entries"],
+  });
+  
+  const deleteMutation = useMutation({
+    mutationFn: async (entryId: string) => {
+      return await apiRequest("DELETE", `/api/tasks/${taskId}/time-entries/${entryId}`);
+    },
+    onSuccess: () => {
+      toast({ title: "Registrazione ore eliminata" });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks", taskId, "time-entries"] });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Errore nell'eliminazione", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+  
+  if (isLoading) {
+    return (
+      <div className="space-y-2">
+        {[1, 2].map((i) => (
+          <Card key={i} className="animate-pulse">
+            <CardContent className="p-4">
+              <div className="h-4 bg-muted rounded w-3/4 mb-2"></div>
+              <div className="h-3 bg-muted rounded w-1/2"></div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+  
+  if (!entries || entries.length === 0) {
+    return (
+      <div className="text-center py-8 text-muted-foreground" data-testid="text-no-time-entries">
+        <Clock className="w-8 h-8 mx-auto mb-2 opacity-50" />
+        <p className="text-sm">Nessuna registrazione ore</p>
+      </div>
+    );
+  }
+  
+  return (
+    <div className="space-y-3" data-testid="list-time-entries">
+      {entries.map((entry) => {
+        const canDelete = isAdmin || entry.loggedById === currentUserId;
+        
+        return (
+          <Card key={entry.id} className="hover-elevate" data-testid={`time-entry-${entry.id}`}>
+            <CardContent className="p-4">
+              <div className="flex justify-between items-start gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Badge variant="outline" className="text-xs">
+                      {format(new Date(entry.workDate), "d MMM yyyy", { locale: it })}
+                    </Badge>
+                    <Badge variant="secondary" className="text-xs">
+                      {entry.hours}h
+                    </Badge>
+                  </div>
+                  <p className="text-sm font-medium text-foreground" data-testid={`time-entry-user-${entry.id}`}>
+                    {entry.userName || "Utente sconosciuto"}
+                  </p>
+                  {entry.notes && (
+                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2" data-testid={`time-entry-notes-${entry.id}`}>
+                      {entry.notes}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <div className="text-right">
+                    <p className="text-sm font-semibold text-primary" data-testid={`time-entry-cost-${entry.id}`}>
+                      €{Number(entry.cost).toFixed(2)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      €{Number(entry.hourlyRateApplied).toFixed(2)}/h
+                    </p>
+                  </div>
+                  {canDelete && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (confirm("Eliminare questa registrazione ore?")) {
+                          deleteMutation.mutate(entry.id);
+                        }
+                      }}
+                      disabled={deleteMutation.isPending}
+                      data-testid={`button-delete-time-entry-${entry.id}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Billboard() {
   const { user, isAuthenticated, isLoading, logout, isLoggingOut } = useAuth();
@@ -1027,6 +1292,27 @@ export default function Billboard() {
                                     </Button>
                                   </div>
                                 )}
+                              </div>
+
+                              {/* Time Entry Section */}
+                              <div className="pt-6 border-t border-border space-y-4">
+                                <h4 className="text-lg font-semibold flex items-center gap-2">
+                                  <Clock className="w-5 h-5 text-primary" />
+                                  Registrazione Ore
+                                </h4>
+                                
+                                <TimeEntryForm taskId={task.id} />
+                                
+                                <div className="pt-4">
+                                  <h5 className="text-sm font-medium mb-3 text-muted-foreground">
+                                    Ore Registrate
+                                  </h5>
+                                  <TimeEntriesList 
+                                    taskId={task.id} 
+                                    currentUserId={user?.id}
+                                    isAdmin={user?.isAdmin}
+                                  />
+                                </div>
                               </div>
                             </CardContent>
                           </>
