@@ -826,44 +826,51 @@ export default function Billboard() {
                       >
                         {!isExpanded ? (
                           <CardHeader className="p-4 sm:p-5">
-                            <div className="flex items-center gap-3">
-                              <Avatar className="h-10 w-10 border-2 border-white/10 flex-shrink-0">
+                            <div className="flex items-start gap-3">
+                              <Avatar className="h-11 w-11 border-2 border-white/10 flex-shrink-0">
                                 <AvatarImage src={owner.profileImageUrl || undefined} />
-                                <AvatarFallback className="text-xs font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
+                                <AvatarFallback className="text-sm font-semibold bg-gradient-to-br from-[#0a84ff] to-[#007aff] text-white">
                                   {getInitials(owner.firstName, owner.lastName, owner.email)}
                                 </AvatarFallback>
                               </Avatar>
-                              <div className="flex-1 min-w-0">
-                                <h3 className="font-semibold text-sm sm:text-base leading-snug text-white/95 truncate" data-testid={`task-title-${task.id}`}>
-                                  {task.title}
-                                </h3>
-                                <p className="text-xs text-white/60 truncate" data-testid={`task-owner-${task.id}`}>
-                                  {getUserName(owner.firstName, owner.lastName, owner.email)}
-                                </p>
+                              
+                              <div className="flex-1 min-w-0 space-y-2.5">
+                                <div className="flex items-start justify-between gap-2">
+                                  <h3 className="font-semibold text-base sm:text-lg leading-tight tracking-tight text-white/95 line-clamp-2 flex-1" data-testid={`task-title-${task.id}`}>
+                                    {task.title}
+                                  </h3>
+                                  <ChevronDown className="w-5 h-5 text-white/40 flex-shrink-0 mt-0.5" />
+                                </div>
+                                
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/8 border border-white/12">
+                                    <span className="text-sm font-medium text-white/90" data-testid={`task-owner-${task.id}`}>
+                                      {getUserName(owner.firstName, owner.lastName, owner.email)}
+                                    </span>
+                                  </div>
+                                  
+                                  {assignees.length > 0 && (
+                                    <Badge variant="outline" className="text-sm px-2.5 py-1 bg-white/8 border-white/12 text-white/80">
+                                      <Users className="w-3.5 h-3.5 mr-1.5" />
+                                      {assignees.length} Co-owner{assignees.length > 1 ? 's' : ''}
+                                    </Badge>
+                                  )}
+                                  
+                                  {task.deadline && (
+                                    <Badge className={`${deadlineStatus.color} text-sm font-medium px-2.5 py-1 uppercase tracking-wide`}>
+                                      <Calendar className="w-3.5 h-3.5 mr-1.5" />
+                                      {deadlineStatus.label}
+                                    </Badge>
+                                  )}
+                                  
+                                  {task.completed && (
+                                    <Badge variant="outline" className="text-sm px-2.5 py-1 bg-green-500/10 border-green-500/30 text-green-500">
+                                      <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                                      Completato
+                                    </Badge>
+                                  )}
+                                </div>
                               </div>
-                              <div className="flex items-center gap-2 flex-shrink-0">
-                                {isExpanded ? <ChevronUp className="w-5 h-5 text-white/40" /> : <ChevronDown className="w-5 h-5 text-white/40" />}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 mt-3 flex-wrap">
-                              {assignees.length > 0 && (
-                                <Badge variant="outline" className="text-xs px-2 py-1 bg-white/5 border-white/10">
-                                  <Users className="w-3 h-3 mr-1" />
-                                  {assignees.length}
-                                </Badge>
-                              )}
-                              {task.deadline && (
-                                <Badge className={`${deadlineStatus.color} text-xs px-2 py-1`}>
-                                  <Calendar className="w-3 h-3 mr-1" />
-                                  {deadlineStatus.label}
-                                </Badge>
-                              )}
-                              {task.completed && (
-                                <Badge variant="outline" className="text-xs px-2 py-1 bg-green-500/10 border-green-500/30 text-green-500">
-                                  <CheckCircle2 className="w-3 h-3 mr-1" />
-                                  Completato
-                                </Badge>
-                              )}
                             </div>
                           </CardHeader>
                         ) : (
