@@ -843,17 +843,37 @@ export default function Billboard() {
                                 </div>
                                 
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/8 border border-white/12">
-                                    <span className="text-sm font-medium text-white/90" data-testid={`task-owner-${task.id}`}>
+                                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0a84ff]/10 border border-[#0a84ff]/30">
+                                    <span className="text-sm font-medium text-[#0a84ff]" data-testid={`task-owner-${task.id}`}>
                                       {getUserName(owner.firstName, owner.lastName, owner.email)}
                                     </span>
                                   </div>
                                   
+                                  {task.approverId && approver && (
+                                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/30">
+                                      <span className="text-xs text-purple-400 uppercase font-semibold tracking-wide">Approver:</span>
+                                      <span className="text-sm font-medium text-purple-300">
+                                        {getUserName(approver.firstName, approver.lastName, approver.email)}
+                                      </span>
+                                    </div>
+                                  )}
+                                  
                                   {assignees.length > 0 && (
-                                    <Badge variant="outline" className="text-sm px-2.5 py-1 bg-white/8 border-white/12 text-white/80">
-                                      <Users className="w-3.5 h-3.5 mr-1.5" />
-                                      {assignees.length} Co-owner{assignees.length > 1 ? 's' : ''}
-                                    </Badge>
+                                    <>
+                                      {assignees.slice(0, 2).map((assignee) => (
+                                        <div key={assignee.id} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/8 border border-white/12">
+                                          <Users className="w-3 h-3 text-white/60" />
+                                          <span className="text-sm font-medium text-white/80">
+                                            {getUserName(assignee.user.firstName, assignee.user.lastName, assignee.user.email)}
+                                          </span>
+                                        </div>
+                                      ))}
+                                      {assignees.length > 2 && (
+                                        <Badge variant="outline" className="text-sm px-2.5 py-1 bg-white/8 border-white/12 text-white/70">
+                                          +{assignees.length - 2} altri
+                                        </Badge>
+                                      )}
+                                    </>
                                   )}
                                   
                                   {task.deadline && (
