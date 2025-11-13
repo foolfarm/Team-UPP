@@ -9,7 +9,7 @@ Key capabilities include:
 - **Project & Task Management**: Admins manage projects, regular users request project openings. All authenticated users can edit project tasks.
 - **Democratic Events Management**: Authenticated users manage events with registration, Google Calendar integration, and participant tracking.
 - **Completion Confirmation System**: Democratic task/project completion workflow with admin-only confirmation.
-- **Gamification System (Top Tasker)**: Automated scoring system rewarding task owners for on-time completion with a weekly leaderboard, medal display, and achievement badges.
+- **Gamification System (Top Tasker)**: Automated scoring system rewarding task owners for on-time completion with a monthly leaderboard, medal display, achievement badges, and Amazon gift card rewards (30€) for monthly winners.
 - **AI-Powered Meeting Recordings**: All authenticated users can record meetings with automatic transcription and AI-generated summaries.
 - **AI-Powered Text Rewriting**: All authenticated users can improve task and project titles/descriptions using GPT-4o-mini, with rate limiting and bilingual support.
 - **Admin Announcements Panel**: Post-it style announcements for admins.
@@ -47,7 +47,7 @@ Preferred communication style: Simple, everyday language.
 - **AI Features**: AI-powered transcription and summarization for meeting recordings; AI text rewriting for task/project descriptions.
 - **Admin Features**: User management (excluding invited users from the main list), analytics dashboard with project metrics and Excel export, lead management with status tracking.
 - **Public-facing features**: `/info` landing page with product details and screenshots; `/demo` interactive sandbox environment.
-- **Gamification**: Scoring system for task completion rewarding owners, weekly leaderboard, and achievement badges (Puntuale, Fulmineo, Team Hero). This includes a tabbed interface for active and completed tasks and a quick completion button.
+- **Gamification**: Scoring system for task completion rewarding owners, monthly leaderboard with top 3 display, achievement badges (Puntuale, Fulmineo, Team Hero), and gift card reward system. Monthly winners (rank #1) can request Amazon 30€ gift card via in-app form, triggering admin email notification. Includes tabbed interface for active and completed tasks and quick completion button.
 
 ## External Dependencies
 
