@@ -19,6 +19,7 @@ import { ObjectPermission } from "./objectAcl";
 import { sendNewTaskNotification } from "./notifications";
 import { getLeaderboard, getUserBadges, getUserTaskScores, awardPointsForTask, checkAndAwardBadges, getMonthlyWinner, getMonthlyLeaderboard } from "./gamification";
 import { createTaskCostService } from "./services/taskCostService";
+import ExcelJS from "exceljs";
 
 
 // Rate limiting for login attempts
@@ -2712,6 +2713,239 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error fetching completed tasks:", error);
       return res.status(500).json({ message: "Failed to fetch completed tasks" });
+    }
+  });
+
+  // GET export completed tasks to Excel (admin only)
+  app.get("/api/admin/tasks/completed/export", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const {
+        projectId,
+        startDate,
+        endDate,
+        memberId,
+        minCost,
+        maxCost,
+        sortBy = "completionDate",
+        sortOrder = "desc"
+      } = req.query;
+      
+      // Validate dates
+      let parsedStartDate: Date | undefined, parsedEndDate: Date | undefined;
+      if (startDate) {
+        parsedStartDate = new Date(startDate as string);
+        if (isNaN(parsedStartDate.getTime())) {
+          return res.status(400).json({ message: "Invalid startDate format" });
+        }
+      }
+      if (endDate) {
+        parsedEndDate = new Date(endDate as string);
+        if (isNaN(parsedEndDate.getTime())) {
+          return res.status(400).json({ message: "Invalid endDate format" });
+        }
+      }
+      
+      // Validate numeric filters
+      let parsedMinCost: number | undefined, parsedMaxCost: number | undefined;
+      if (minCost) {
+        parsedMinCost = parseFloat(minCost as string);
+        if (isNaN(parsedMinCost)) {
+          return res.status(400).json({ message: "Invalid minCost value" });
+        }
+      }
+      if (maxCost) {
+        parsedMaxCost = parseFloat(maxCost as string);
+        if (isNaN(parsedMaxCost)) {
+          return res.status(400).json({ message: "Invalid maxCost value" });
+        }
+      }
+      
+      // Validate sortBy
+      const validSortFields = ["completionDate", "cost", "hours", "taskNumber"];
+      if (sortBy && !validSortFields.includes(sortBy as string)) {
+        return res.status(400).json({ message: "Invalid sortBy field" });
+      }
+      
+      // Validate sortOrder
+      const validSortOrders = ["asc", "desc"];
+      if (sortOrder && !validSortOrders.includes(sortOrder as string)) {
+        return res.status(400).json({ message: "Invalid sortOrder value" });
+      }
+      
+      const completedTasks = await storage.getCompletedTasks({
+        projectId: projectId as string,
+        startDate: parsedStartDate,
+        endDate: parsedEndDate,
+      });
+      
+      const tasksWithCosts = await Promise.all(
+        completedTasks.map(async (task) => {
+          const costSummary = await storage.getTaskCostSummary(task.id);
+          const owner = await storage.getUser(task.ownerId);
+          const project = await storage.getProject(task.projectId);
+          
+          return {
+            id: task.id,
+            taskNumber: task.taskNumber.toString(),
+            projectTitle: project?.title || "Unknown",
+            title: task.title,
+            description: task.description || "",
+            completionDate: task.completedAt,
+            ownerId: task.ownerId,
+            ownerName: owner ? `${owner.firstName} ${owner.lastName}` : "Unknown",
+            costSummary: costSummary ? {
+              totalHours: parseFloat(costSummary.totalHours),
+              totalCost: parseFloat(costSummary.totalCost),
+              participantBreakdown: costSummary.breakdown,
+            } : null,
+          };
+        })
+      );
+      
+      // Apply post-filters (memberId, minCost, maxCost)
+      let filtered = tasksWithCosts.filter((task) => {
+        // If cost filters are present, exclude tasks without cost summary
+        if ((parsedMinCost !== undefined || parsedMaxCost !== undefined) && !task.costSummary) {
+          return false;
+        }
+        
+        // If member filter is present, exclude tasks without cost summary
+        if (memberId && !task.costSummary) {
+          return false;
+        }
+        
+        // Check memberId in participant breakdown
+        if (memberId && task.costSummary) {
+          const breakdown = task.costSummary.participantBreakdown as Record<string, any>;
+          if (!breakdown[memberId as string]) {
+            return false;
+          }
+        }
+        
+        // Check minCost
+        if (parsedMinCost !== undefined && task.costSummary) {
+          if (task.costSummary.totalCost < parsedMinCost) {
+            return false;
+          }
+        }
+        
+        // Check maxCost
+        if (parsedMaxCost !== undefined && task.costSummary) {
+          if (task.costSummary.totalCost > parsedMaxCost) {
+            return false;
+          }
+        }
+        
+        return true;
+      });
+      
+      filtered.sort((a, b) => {
+        let aValue: any, bValue: any;
+        
+        switch (sortBy) {
+          case "cost":
+            aValue = a.costSummary?.totalCost || 0;
+            bValue = b.costSummary?.totalCost || 0;
+            break;
+          case "hours":
+            aValue = a.costSummary?.totalHours || 0;
+            bValue = b.costSummary?.totalHours || 0;
+            break;
+          case "taskNumber":
+            aValue = parseInt(a.taskNumber);
+            bValue = parseInt(b.taskNumber);
+            break;
+          case "completionDate":
+          default:
+            aValue = a.completionDate?.getTime() || 0;
+            bValue = b.completionDate?.getTime() || 0;
+        }
+        
+        if (sortOrder === "asc") {
+          return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+        } else {
+          return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
+        }
+      });
+      
+      // Create Excel workbook
+      const workbook = new ExcelJS.Workbook();
+      
+      // Sheet 1: Summary
+      const summarySheet = workbook.addWorksheet('Summary');
+      summarySheet.columns = [
+        { header: 'Task Number', key: 'taskNumber', width: 15 },
+        { header: 'Project', key: 'project', width: 20 },
+        { header: 'Task Title', key: 'title', width: 30 },
+        { header: 'Owner', key: 'owner', width: 20 },
+        { header: 'Completion Date', key: 'completionDate', width: 15 },
+        { header: 'Total Hours', key: 'totalHours', width: 12 },
+        { header: 'Total Cost (€)', key: 'totalCost', width: 15 },
+      ];
+      
+      // Add rows to summary sheet
+      filtered.forEach(task => {
+        summarySheet.addRow({
+          taskNumber: task.taskNumber,
+          project: task.projectTitle,
+          title: task.title,
+          owner: task.ownerName,
+          completionDate: task.completionDate ? task.completionDate.toLocaleDateString() : '',
+          totalHours: task.costSummary?.totalHours || 0,
+          totalCost: task.costSummary?.totalCost || 0,
+        });
+      });
+      
+      // Sheet 2: Resource Breakdown
+      const breakdownSheet = workbook.addWorksheet('Resource Breakdown');
+      breakdownSheet.columns = [
+        { header: 'Task Number', key: 'taskNumber', width: 15 },
+        { header: 'User', key: 'user', width: 20 },
+        { header: 'Rate (€/h)', key: 'rate', width: 12 },
+        { header: 'Hours', key: 'hours', width: 10 },
+        { header: 'Cost (€)', key: 'cost', width: 15 },
+      ];
+      
+      // Add breakdown rows
+      filtered.forEach(task => {
+        if (task.costSummary?.participantBreakdown) {
+          const breakdown = task.costSummary.participantBreakdown;
+          Object.values(breakdown).forEach((participant: any) => {
+            // For each rate in rateBreakdown
+            participant.rateBreakdown.forEach((rateEntry: any) => {
+              breakdownSheet.addRow({
+                taskNumber: task.taskNumber,
+                user: participant.userName,
+                rate: rateEntry.rate,
+                hours: rateEntry.hours,
+                cost: rateEntry.cost,
+              });
+            });
+          });
+        }
+      });
+      
+      // Style headers (bold)
+      [summarySheet, breakdownSheet].forEach(sheet => {
+        sheet.getRow(1).font = { bold: true };
+      });
+      
+      // Set response headers for file download
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename=completed-tasks-${new Date().toISOString().split('T')[0]}.xlsx`
+      );
+      
+      // Write to response
+      await workbook.xlsx.write(res);
+      res.end();
+    } catch (error: any) {
+      console.error("Error exporting completed tasks:", error);
+      return res.status(500).json({ message: "Failed to export completed tasks" });
     }
   });
 
