@@ -171,7 +171,7 @@ export function DeadlineBanner({ userId }: DeadlineBannerProps) {
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-3">
-                <h3 className="text-lg sm:text-xl font-bold text-white/95">
+<h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white/95">
                   Task in Scadenza
                 </h3>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -193,7 +193,7 @@ export function DeadlineBanner({ userId }: DeadlineBannerProps) {
                 </div>
               </div>
 
-              <p className="text-sm sm:text-base text-white/70 mb-4">
+              <p className="text-sm sm:text-base text-gray-700 dark:text-white/70 mb-4">
                 Hai <strong>{sortedTasks.length}</strong> task in scadenza nei prossimi 7 giorni
               </p>
 
@@ -202,7 +202,7 @@ export function DeadlineBanner({ userId }: DeadlineBannerProps) {
                   {(showAllTasks ? sortedTasks : sortedTasks.slice(0, 5)).map((task) => (
                     <div
                       key={task.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg bg-white/5 border border-white/10"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg bg-gray-100/50 dark:bg-white/5 border border-gray-300 dark:border-white/10"
                       data-testid={`deadline-task-${task.id}`}
                     >
                       <div className="flex items-start gap-2 flex-1 min-w-0">
@@ -210,10 +210,10 @@ export function DeadlineBanner({ userId }: DeadlineBannerProps) {
                           #{String(task.taskNumber).padStart(3, "0")}
                         </Badge>
                         <div className="flex-1 min-w-0">
-                          <p className="font-medium text-white/95 truncate" data-testid={`task-title-${task.id}`}>
+                          <p className="font-medium text-gray-900 dark:text-white/95 truncate" data-testid={`task-title-${task.id}`}>
                             {task.title}
                           </p>
-                          <p className="text-xs text-white/60 truncate">
+                          <p className="text-xs text-gray-600 dark:text-white/60 truncate">
                             {task.project.title}
                           </p>
                         </div>
@@ -234,7 +234,7 @@ export function DeadlineBanner({ userId }: DeadlineBannerProps) {
                         size="sm"
                         onClick={() => setShowAllTasks(true)}
                         data-testid="button-show-all-tasks"
-                        className="text-white/70 hover:text-white/95"
+                        className="text-gray-700 dark:text-white/70 hover:text-gray-900 dark:hover:text-white/95"
                       >
                         Mostra tutti i {sortedTasks.length} task
                       </Button>
@@ -247,7 +247,7 @@ export function DeadlineBanner({ userId }: DeadlineBannerProps) {
                         size="sm"
                         onClick={() => setShowAllTasks(false)}
                         data-testid="button-show-less-tasks"
-                        className="text-white/70 hover:text-white/95"
+                        className="text-gray-700 dark:text-white/70 hover:text-gray-900 dark:hover:text-white/95"
                       >
                         Mostra meno
                       </Button>
