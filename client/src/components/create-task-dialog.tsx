@@ -713,7 +713,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                 type="submit"
                 disabled={createMutation.isPending}
                 className="w-full sm:w-auto min-h-[44px]"
-                data-testid="button-create-task"
+                data-testid="button-submit-task"
               >
                 {createMutation.isPending 
                   ? (mode === "duplicate" ? "Duplicazione..." : "Creazione...")
