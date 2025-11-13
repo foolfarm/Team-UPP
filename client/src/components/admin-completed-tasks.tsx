@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -179,6 +179,34 @@ export function AdminCompletedTasks() {
 
   const projects = filterMetadata.projects;
   const members = filterMetadata.members;
+
+  // Filtered tasks (server-side filtered based on appliedFilters)
+  const filteredTasks = tasks;
+
+  // Calculate totals from filtered tasks
+  const totals = useMemo(() => {
+    if (!filteredTasks || filteredTasks.length === 0) {
+      return { 
+        taskCount: 0, 
+        totalHours: 0, 
+        totalCost: 0,
+        avgHours: 0,
+        avgCost: 0
+      };
+    }
+    
+    const totalHours = filteredTasks.reduce((sum, task) => sum + (task.costSummary?.totalHours || 0), 0);
+    const totalCost = filteredTasks.reduce((sum, task) => sum + (task.costSummary?.totalCost || 0), 0);
+    const taskCount = filteredTasks.length;
+    
+    return {
+      taskCount,
+      totalHours,
+      totalCost,
+      avgHours: taskCount > 0 ? totalHours / taskCount : 0,
+      avgCost: taskCount > 0 ? totalCost / taskCount : 0,
+    };
+  }, [filteredTasks]);
 
   const handleSort = (column: SortBy) => {
     if (sortBy === column) {
@@ -467,6 +495,37 @@ export function AdminCompletedTasks() {
           </CardContent>
         </Card>
       )}
+
+      {/* Totals Banner */}
+      <Card className="mb-6" data-testid="card-totals">
+        <CardHeader>
+          <CardTitle>Totali</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Task Completati</p>
+              <p className="text-2xl font-bold" data-testid="total-tasks">{totals.taskCount}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Ore Totali</p>
+              <p className="text-2xl font-bold" data-testid="total-hours">{totals.totalHours.toFixed(1)}h</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Costo Totale</p>
+              <p className="text-2xl font-bold" data-testid="total-cost">€{totals.totalCost.toFixed(2)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Media Ore/Task</p>
+              <p className="text-2xl font-bold" data-testid="avg-hours">{totals.avgHours.toFixed(1)}h</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Media Costo/Task</p>
+              <p className="text-2xl font-bold" data-testid="avg-cost">€{totals.avgCost.toFixed(2)}</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Data Grid */}
       <Card data-testid="card-data-grid">
