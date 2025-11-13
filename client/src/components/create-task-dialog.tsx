@@ -68,6 +68,7 @@ interface CreateTaskDialogProps {
 const createTaskFormSchemaBase = insertTaskSchema
   .omit({ projectId: true })
   .extend({
+    startDate: z.string().optional(),
     deadline: z.string().optional(),
     projectSelection: z.string().optional(),
     newProjectName: z.string().optional(),
@@ -151,6 +152,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
       ownerId: user?.id || "",
       approverId: "",
       assigneeIds: [],
+      startDate: "",
       deadline: "",
       status: "pending",
       priority: "medium",
@@ -170,6 +172,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
           ownerId: initialTask.ownerId || user?.id || "",
           approverId: initialTask.approverId || "",
           assigneeIds: initialTask.assigneeIds || [],
+          startDate: "", // Reset start date when duplicating
           // Convert Date deadline to "yyyy-MM-dd" string format
           deadline: initialTask.deadline ? format(new Date(initialTask.deadline), "yyyy-MM-dd") : "",
           status: "pending",  // Always set to pending when duplicating
@@ -189,6 +192,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
           ownerId: user?.id || "",
           approverId: "",
           assigneeIds: [],
+          startDate: "",
           deadline: "",
           status: "pending",
           priority: "medium",
@@ -230,6 +234,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
         assigneeIds: data.assigneeIds || [],
         // Append T00:00:00Z to ensure date is stored at midnight UTC
         // This prevents timezone-related date shifts (e.g., selecting Nov 15 shows Nov 14 in UTC-5)
+        startDate: data.startDate ? `${data.startDate}T00:00:00Z` : null,
         deadline: data.deadline ? `${data.deadline}T00:00:00Z` : null,
         status: data.status,
         priority: data.priority,
@@ -259,6 +264,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
         ownerId: user?.id || "",
         approverId: "",
         assigneeIds: [],
+        startDate: "",
         deadline: "",
         status: "pending",
         priority: "medium",
@@ -407,7 +413,7 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
               </>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="status"
@@ -449,6 +455,52 @@ export function CreateTaskDialog({ projectId, open, onOpenChange, initialTask, m
                         <SelectItem value="high">Alta</SelectItem>
                       </SelectContent>
                     </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="startDate"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Inizio</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-full pl-3 text-left font-normal",
+                              !field.value && "text-muted-foreground"
+                            )}
+                            data-testid="button-task-start-date"
+                          >
+                            {field.value ? (
+                              format(parse(field.value, "yyyy-MM-dd", new Date()), "PPP", { locale: it })
+                            ) : (
+                              <span>Seleziona una data</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={field.value ? parse(field.value, "yyyy-MM-dd", new Date()) : undefined}
+                          onSelect={(date) => {
+                            field.onChange(date ? format(date, "yyyy-MM-dd") : "");
+                          }}
+                          initialFocus
+                          locale={it}
+                          data-testid="calendar-task-start-date"
+                        />
+                      </PopoverContent>
+                    </Popover>
                     <FormMessage />
                   </FormItem>
                 )}
