@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -28,6 +27,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import type { Project, Task, User } from "@shared/schema";
 import { CreateTaskDialog } from "@/components/create-task-dialog";
 import { EditProjectDialog } from "@/components/edit-project-dialog";
+import { TaskCompletionModal } from "@/components/task-completion-modal";
 
 type ProjectWithDetails = Project & {
   tasks: (Task & { 
@@ -46,11 +46,12 @@ export default function ProjectDetail() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const { isAuthenticated, isAdmin, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isAdmin, isLoading: authLoading } = useAuth();
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isEditProjectOpen, setIsEditProjectOpen] = useState(false);
   const [highlightedTaskId, setHighlightedTaskId] = useState<string | null>(null);
+  const [taskToComplete, setTaskToComplete] = useState<Task & { owner: User; approver: User | null } | null>(null);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -96,14 +97,23 @@ export default function ProjectDetail() {
     }
   }, [isLoading, project]);
 
-  const toggleTaskMutation = useMutation({
-    mutationFn: async ({ taskId, completed }: { taskId: string; completed: boolean }) => {
-      return await apiRequest("PATCH", `/api/tasks/${taskId}`, { completed });
+  const completeTaskMutation = useMutation({
+    mutationFn: async ({ taskId, confirmedHours }: { taskId: string; confirmedHours: number }) => {
+      return await apiRequest("PATCH", `/api/tasks/${taskId}`, { 
+        completed: true,
+        confirmedHours 
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
       queryClient.invalidateQueries({ queryKey: ["/api/tasks/my"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      setTaskToComplete(null);
+      toast({
+        title: "Successo",
+        description: "Task completato con successo",
+      });
     },
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {
@@ -119,7 +129,41 @@ export default function ProjectDetail() {
       }
       toast({
         title: "Errore",
-        description: "Impossibile aggiornare il task",
+        description: "Impossibile completare il task",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const reopenTaskMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      return await apiRequest("PATCH", `/api/tasks/${taskId}`, { completed: false });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks/my"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({
+        title: "Successo",
+        description: "Task riaperto con successo",
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Errore",
+        description: "Impossibile riaprire il task",
         variant: "destructive",
       });
     },
@@ -335,16 +379,7 @@ export default function ProjectDetail() {
                           data-testid={`task-${task.id}`}
                           data-task-id={task.id}
                         >
-                          <Checkbox
-                            checked={task.completed}
-                            onCheckedChange={(checked) => {
-                              toggleTaskMutation.mutate({
-                                taskId: task.id,
-                                completed: !!checked,
-                              });
-                            }}
-                            data-testid={`checkbox-task-${task.id}`}
-                          />
+                          <Circle className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1 flex-wrap">
                               <Badge 
@@ -390,14 +425,28 @@ export default function ProjectDetail() {
                               )}
                             </div>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => deleteTaskMutation.mutate(task.id)}
-                            data-testid={`button-delete-task-${task.id}`}
-                          >
-                            <Trash2 className="w-4 h-4 text-destructive" />
-                          </Button>
+                          <div className="flex gap-2">
+                            {(task.ownerId === user?.id || user?.isAdmin) && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setTaskToComplete(task)}
+                                data-testid={`button-complete-task-${task.id}`}
+                                className="bg-green-500/10 dark:bg-green-500/20 border-green-500/30 text-green-600 dark:text-green-500 hover:bg-green-500/20"
+                              >
+                                <CheckCircle2 className="w-4 h-4 mr-2" />
+                                Completa
+                              </Button>
+                            )}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => deleteTaskMutation.mutate(task.id)}
+                              data-testid={`button-delete-task-${task.id}`}
+                            >
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -420,16 +469,7 @@ export default function ProjectDetail() {
                           data-testid={`task-${task.id}`}
                           data-task-id={task.id}
                         >
-                          <Checkbox
-                            checked={task.completed}
-                            onCheckedChange={(checked) => {
-                              toggleTaskMutation.mutate({
-                                taskId: task.id,
-                                completed: !!checked,
-                              });
-                            }}
-                            data-testid={`checkbox-task-${task.id}`}
-                          />
+                          <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-500 shrink-0 mt-0.5" />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1 flex-wrap">
                               <Badge 
@@ -477,14 +517,28 @@ export default function ProjectDetail() {
                               )}
                             </div>
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => deleteTaskMutation.mutate(task.id)}
-                            data-testid={`button-delete-task-${task.id}`}
-                          >
-                            <Trash2 className="w-4 h-4 text-destructive" />
-                          </Button>
+                          <div className="flex gap-2">
+                            {(task.ownerId === user?.id || user?.isAdmin) && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => reopenTaskMutation.mutate(task.id)}
+                                data-testid={`button-reopen-task-${task.id}`}
+                                disabled={reopenTaskMutation.isPending}
+                              >
+                                <Circle className="w-4 h-4 mr-2" />
+                                Riapri
+                              </Button>
+                            )}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => deleteTaskMutation.mutate(task.id)}
+                              data-testid={`button-delete-task-${task.id}`}
+                            >
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -515,6 +569,24 @@ export default function ProjectDetail() {
           open={isEditProjectOpen}
           onOpenChange={setIsEditProjectOpen}
         />
+
+        {taskToComplete && (
+          <TaskCompletionModal
+            taskId={taskToComplete.id}
+            taskTitle={taskToComplete.title}
+            open={!!taskToComplete}
+            onOpenChange={(open) => {
+              if (!open) setTaskToComplete(null);
+            }}
+            onConfirm={(confirmedHours: number) => {
+              completeTaskMutation.mutate({
+                taskId: taskToComplete.id,
+                confirmedHours,
+              });
+            }}
+            isLoading={completeTaskMutation.isPending}
+          />
+        )}
 
         <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
           <AlertDialogContent>
