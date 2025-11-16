@@ -44,10 +44,24 @@ Preferred communication style: Simple, everyday language.
 - **Database Schema**: Core tables include `sessions`, `users`, `projects`, `tasks`, `events`, `recordings`, `announcements`, `projectRequests`, `absences`, `leads`, `gamificationScores`, and `userBadges`. Extensive foreign keys with cascade deletes. PostgreSQL via Neon serverless driver, Drizzle Kit for migrations.
 
 ### Feature Specifications
-- **Task Management**: Supports owner, optional approver, and multiple co-owners. Duplication of tasks. All authenticated users can edit and close tasks. Email notifications are sent for new task assignments to all involved users (owner, approver, assignees, including invited users).
+- **Task Management**: 
+  - Owner-only task completion with mandatory hours confirmation
+  - Tasks support owner, optional approver, and multiple co-owners
+  - Duplication of tasks
+  - Time tracking system with time entries, hourly rates, and cost calculations
+  - **Task Completion Flow**: Only task owner can close tasks. Upon closure, system displays modal with suggested hours (sum of time entries), owner confirms/modifies hours, cost automatically calculated using owner's hourly rate × confirmed hours
+  - All authenticated users can edit tasks and add time entries
+  - Email notifications sent for new task assignments to all involved users (owner, approver, assignees, including invited users)
+- **Time Tracking & Cost System**:
+  - Time entry logging per task with work date, hours, and user tracking
+  - User hourly rates with historical tracking (effectiveDate for rate changes)
+  - Absence validation preventing time entries on absent days
+  - Automated cost calculation on task completion using owner's confirmed hours × historical hourly rate
+  - Cost summaries stored with participant breakdown for admin reporting
+  - Admin completed tasks panel with advanced filtering (project, date range, member, cost) and Excel export
 - **Events Management**: Authenticated users can create, edit, delete events; public viewing and registration.
 - **AI Features**: AI-powered transcription and summarization for meeting recordings; AI text rewriting for task/project descriptions.
-- **Admin Features**: User management (excluding invited users from the main list), analytics dashboard with project metrics and Excel export, lead management with status tracking.
+- **Admin Features**: User management (excluding invited users from the main list), analytics dashboard with project metrics and Excel export, lead management with status tracking, completed tasks reporting with cost tracking.
 - **Public-facing features**: `/info` landing page with product details and screenshots; `/demo` interactive sandbox environment.
 - **Gamification**: Scoring system for task completion rewarding owners, monthly leaderboard with top 3 display, and achievement badges (Puntuale, Fulmineo, Team Hero). Includes tabbed interface for active and completed tasks and quick completion button.
 
