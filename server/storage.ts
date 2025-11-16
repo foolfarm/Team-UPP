@@ -476,7 +476,7 @@ export class DatabaseStorage implements IStorage {
     startDate?: Date;
     endDate?: Date;
   } = {}): Promise<Task[]> {
-    const conditions = [eq(tasks.status, 'completed')];
+    const conditions = [eq(tasks.completed, true)];
     
     if (filters.projectId) {
       conditions.push(eq(tasks.projectId, filters.projectId));
