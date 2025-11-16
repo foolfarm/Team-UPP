@@ -72,6 +72,7 @@ export const tasks = pgTable("tasks", {
   completed: boolean("completed").default(false).notNull(),
   completedAt: timestamp("completed_at"), // When task was marked as completed
   confirmedCompletedAt: timestamp("confirmed_completed_at"), // When admin confirmed completion
+  confirmedHours: numeric("confirmed_hours", { precision: 10, scale: 2 }), // Hours confirmed by owner at task completion
   startDate: timestamp("start_date"), // When task started (can be retroactive)
   deadline: timestamp("deadline"),
   priority: varchar("priority", { length: 50 }),

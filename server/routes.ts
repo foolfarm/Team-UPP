@@ -1364,24 +1364,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
         assigneeIds: req.body.assigneeIds,
         deadline: req.body.deadline ? new Date(req.body.deadline) : undefined,
       };
-      // Extract completed field before parsing
-      const { completed, ...restPayload } = payload;
+      // Extract completed field and confirmedHours before parsing
+      const { completed, confirmedHours, ...restPayload } = payload;
       const validatedData = insertTaskSchema.partial().parse(restPayload);
       const { assigneeIds, ...taskData } = validatedData;
+
+      // AUTHORIZATION: Only task owner can mark task as completed
+      if (completed === true && !existingTask.completed) {
+        if (existingTask.ownerId !== req.user.id) {
+          return res.status(403).json({ 
+            message: "Solo il proprietario del task può chiuderlo" 
+          });
+        }
+        
+        // Require confirmedHours when completing a task
+        if (!confirmedHours || parseFloat(confirmedHours) <= 0) {
+          return res.status(400).json({ 
+            message: "Le ore confermate sono obbligatorie per chiudere il task" 
+          });
+        }
+      }
 
       // Use transaction to update task and assignees atomically
       const task = await db.transaction(async (tx) => {
         // ownerId and approverId are already in taskData from the validated schema
         let finalTaskData: any = { ...taskData };
 
-        // Set completedAt when task is marked as completed
+        // Set completedAt and confirmedHours when task is marked as completed
         if (completed === true && !existingTask.completed) {
           finalTaskData.completed = true;
           finalTaskData.completedAt = new Date();
+          finalTaskData.confirmedHours = confirmedHours.toString();
         } else if (completed === false && existingTask.completed) {
-          // Clear completedAt if task is uncompleted
+          // Clear completedAt and confirmedHours if task is uncompleted
           finalTaskData.completed = false;
           finalTaskData.completedAt = null;
+          finalTaskData.confirmedHours = null;
         } else if (completed !== undefined) {
           finalTaskData.completed = completed;
         }
@@ -1546,6 +1564,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Task Time Entries Routes
   const costService = createTaskCostService(storage);
+
+  // GET /api/tasks/:id/suggested-hours - Get suggested hours for task completion (sum of time entries)
+  app.get('/api/tasks/:id/suggested-hours', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Verify task exists
+      const task = await db.query.tasks.findFirst({
+        where: eq(tasks.id, id),
+      });
+      
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      // AUTHORIZATION: Only owner can close task
+      if (task.ownerId !== req.user.id) {
+        return res.status(403).json({ 
+          message: "Solo il proprietario del task può chiuderlo" 
+        });
+      }
+      
+      // Calculate suggested hours (sum of time entries)
+      const entries = await storage.getTaskTimeEntries(id);
+      const suggestedHours = entries.reduce((sum, entry) => sum + parseFloat(entry.hours), 0);
+      
+      return res.status(200).json({ 
+        suggestedHours,
+        entryCount: entries.length 
+      });
+    } catch (error: any) {
+      console.error("Error calculating suggested hours:", error);
+      return res.status(500).json({ message: "Failed to calculate suggested hours" });
+    }
+  });
 
   // GET /api/tasks/:taskId/time-entries - List all time entries for a task
   app.get('/api/tasks/:taskId/time-entries', isAuthenticated, async (req: any, res) => {

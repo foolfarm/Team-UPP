@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Calendar, CheckCircle2, Circle, Clock, User, Plus, Copy, Check, X, Pencil, Trash2, CalendarPlus, Mail, ChevronDown, ChevronUp, Users } from "lucide-react";
+import { TaskCompletionModal } from "@/components/task-completion-modal";
 import { format, isPast, isWithinInterval, addDays, startOfToday, isBefore } from "date-fns";
 import { it } from "date-fns/locale";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -410,6 +411,7 @@ export default function Billboard() {
   const [taskToDelete, setTaskToDelete] = useState<string | null>(null);
   const [taskToEdit, setTaskToEdit] = useState<TaskWithRelations | null>(null);
   const [taskToDuplicate, setTaskToDuplicate] = useState<TaskWithRelations | null>(null);
+  const [taskToComplete, setTaskToComplete] = useState<TaskWithRelations | null>(null);
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -495,8 +497,8 @@ export default function Billboard() {
   });
 
   const completeTaskMutation = useMutation({
-    mutationFn: async (taskId: string) => {
-      return apiRequest("PATCH", `/api/tasks/${taskId}`, { completed: true });
+    mutationFn: async ({ taskId, confirmedHours }: { taskId: string; confirmedHours: number }) => {
+      return apiRequest("PATCH", `/api/tasks/${taskId}`, { completed: true, confirmedHours });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
@@ -506,11 +508,12 @@ export default function Billboard() {
         title: "Task completato",
         description: "Il task è stato completato con successo",
       });
+      setTaskToComplete(null);
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
         title: "Errore",
-        description: "Impossibile completare il task",
+        description: error.message || "Impossibile completare il task",
         variant: "destructive",
       });
     },
@@ -1229,22 +1232,19 @@ export default function Billboard() {
                                   <span className="truncate">Aggiungi a Calendar</span>
                                 </Button>
                                 
-                                {canEdit && !task.completed && (
+                                {task.ownerId === user?.id && !task.completed && (
                                   <Button
                                     variant="outline"
                                     size="default"
                                     className="w-full min-h-[44px] h-11 sm:h-12 rounded-xl text-sm sm:text-base bg-green-500/10 dark:bg-green-500/20 border-green-500/30 text-green-600 dark:text-green-500 hover:bg-green-500/20"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      completeTaskMutation.mutate(task.id);
+                                      setTaskToComplete(task);
                                     }}
-                                    disabled={completeTaskMutation.isPending}
                                     data-testid={`button-complete-task-${task.id}`}
                                   >
                                     <CheckCircle2 className="w-4 h-4 mr-2" />
-                                    <span className="truncate">
-                                      {completeTaskMutation.isPending ? "Completamento..." : "Completa"}
-                                    </span>
+                                    <span className="truncate">Completa</span>
                                   </Button>
                                 )}
                                 
@@ -1373,6 +1373,19 @@ export default function Billboard() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <TaskCompletionModal
+        taskId={taskToComplete?.id || ""}
+        taskTitle={taskToComplete?.title || ""}
+        open={!!taskToComplete}
+        onOpenChange={(open) => !open && setTaskToComplete(null)}
+        onConfirm={(confirmedHours) => {
+          if (taskToComplete) {
+            completeTaskMutation.mutate({ taskId: taskToComplete.id, confirmedHours });
+          }
+        }}
+        isLoading={completeTaskMutation.isPending}
+      />
     </div>
   );
 }
