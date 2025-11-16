@@ -1232,7 +1232,7 @@ export default function Billboard() {
                                   <span className="truncate">Aggiungi a Calendar</span>
                                 </Button>
                                 
-                                {task.ownerId === user?.id && !task.completed && (
+                                {(task.ownerId === user?.id || user?.isAdmin) && !task.completed && (
                                   <Button
                                     variant="outline"
                                     size="default"

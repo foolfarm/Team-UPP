@@ -45,11 +45,11 @@ Preferred communication style: Simple, everyday language.
 
 ### Feature Specifications
 - **Task Management**: 
-  - Owner-only task completion with mandatory hours confirmation
+  - Owner or Admin task completion with mandatory hours confirmation
   - Tasks support owner, optional approver, and multiple co-owners
   - Duplication of tasks
   - Time tracking system with time entries, hourly rates, and cost calculations
-  - **Task Completion Flow**: Only task owner can close tasks. Upon closure, system displays modal with suggested hours (sum of time entries), owner confirms/modifies hours, cost automatically calculated using owner's hourly rate × confirmed hours
+  - **Task Completion Flow**: Only task owner or admin can close tasks. Upon closure, system displays modal with suggested hours (sum of time entries), user confirms/modifies hours, cost automatically calculated using owner's hourly rate × confirmed hours (note: cost always based on owner's rate, even if admin closes the task)
   - All authenticated users can edit tasks and add time entries
   - Email notifications sent for new task assignments to all involved users (owner, approver, assignees, including invited users)
 - **Time Tracking & Cost System**:

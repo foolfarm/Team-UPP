@@ -1369,11 +1369,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertTaskSchema.partial().parse(restPayload);
       const { assigneeIds, ...taskData } = validatedData;
 
-      // AUTHORIZATION: Only task owner can mark task as completed
+      // AUTHORIZATION: Only task owner or admin can mark task as completed
       if (completed === true && !existingTask.completed) {
-        if (existingTask.ownerId !== req.user.id) {
+        if (existingTask.ownerId !== req.user.id && !req.user.isAdmin) {
           return res.status(403).json({ 
-            message: "Solo il proprietario del task può chiuderlo" 
+            message: "Solo il proprietario del task o un admin può chiuderlo" 
           });
         }
         
@@ -1579,10 +1579,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Task not found" });
       }
       
-      // AUTHORIZATION: Only owner can close task
-      if (task.ownerId !== req.user.id) {
+      // AUTHORIZATION: Only owner or admin can close task
+      if (task.ownerId !== req.user.id && !req.user.isAdmin) {
         return res.status(403).json({ 
-          message: "Solo il proprietario del task può chiuderlo" 
+          message: "Solo il proprietario del task o un admin può chiuderlo" 
         });
       }
       
