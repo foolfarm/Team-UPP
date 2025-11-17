@@ -3101,21 +3101,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log(`[Backfill] Admin ${req.user.id} (${req.user.email}) triggered cost backfill at ${new Date().toISOString()}`);
       
-      // Import backfill function
-      const { backfillTaskCosts } = await import('./scripts/backfill-task-costs');
+      // Import backfill function (using direct version for production compatibility)
+      const { productionBackfillDirect } = await import('./scripts/production-backfill-direct');
       
       // Run backfill
-      const result = await backfillTaskCosts();
+      const result = await productionBackfillDirect();
       
       console.log(`[Backfill] Completed: ${result.processed} successful, ${result.failed} failed out of ${result.total} total`);
       
       res.json({
         success: true,
-        message: `Backfill completato: ${result.processed} task processati con successo`,
+        message: result.message,
         processed: result.processed,
         failed: result.failed,
         total: result.total,
-        errors: result.errors,
       });
       
     } catch (error) {
