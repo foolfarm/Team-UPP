@@ -29,7 +29,8 @@ type ParticipantBreakdown = {
   userId: string;
   userName: string;
   totalHours: number;
-  totalCost: number;
+  totalCost?: number; // Optional for compatibility
+  subtotal?: number;  // Backend uses this field
   rateBreakdown: Array<{
     rate: number;
     hours: number;
@@ -621,10 +622,10 @@ export function AdminCompletedTasks() {
                                           </span>
                                           <div className="flex gap-2">
                                             <Badge variant="secondary" data-testid={`badge-participant-hours-${participant.userId}`}>
-                                              {participant.totalHours.toFixed(2)} h
+                                              {(participant.totalHours ?? 0).toFixed(2)} h
                                             </Badge>
                                             <Badge variant="default" data-testid={`badge-participant-cost-${participant.userId}`}>
-                                              €{participant.totalCost.toFixed(2)}
+                                              €{(participant.subtotal ?? participant.totalCost ?? 0).toFixed(2)}
                                             </Badge>
                                           </div>
                                         </CardTitle>
@@ -640,9 +641,9 @@ export function AdminCompletedTasks() {
                                             data-testid={`breakdown-rate-${participant.userId}-${idx}`}
                                           >
                                             <span className="text-muted-foreground">
-                                              €{rate.rate.toFixed(2)}/h × {rate.hours.toFixed(2)}h
+                                              €{(rate.rate ?? 0).toFixed(2)}/h × {(rate.hours ?? 0).toFixed(2)}h
                                             </span>
-                                            <span className="font-medium">€{rate.cost.toFixed(2)}</span>
+                                            <span className="font-medium">€{(rate.cost ?? 0).toFixed(2)}</span>
                                           </div>
                                         ))}
                                       </CardContent>
