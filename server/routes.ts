@@ -3096,6 +3096,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // POST backfill task costs (admin only) - For production database migration
+  app.post('/api/admin/backfill-costs', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      console.log(`[Backfill] Admin ${req.user.id} (${req.user.email}) triggered cost backfill at ${new Date().toISOString()}`);
+      
+      // Import backfill function
+      const { backfillTaskCosts } = await import('./scripts/backfill-task-costs');
+      
+      // Run backfill
+      const result = await backfillTaskCosts();
+      
+      console.log(`[Backfill] Completed: ${result.processed} successful, ${result.failed} failed out of ${result.total} total`);
+      
+      res.json({
+        success: true,
+        message: `Backfill completato: ${result.processed} task processati con successo`,
+        processed: result.processed,
+        failed: result.failed,
+        total: result.total,
+        errors: result.errors,
+      });
+      
+    } catch (error) {
+      console.error("[Backfill] Error running cost backfill:", error);
+      const err = error as Error;
+      res.status(500).json({
+        success: false,
+        message: "Errore durante il backfill dei costi",
+        error: err.message,
+      });
+    }
+  });
+
   // ANNOUNCEMENTS (POST-IT STYLE NOTES)
   
   // GET all announcements (authenticated users)
