@@ -1,0 +1,119 @@
+import { db } from '../db';
+import { tasks, taskTimeEntries, taskCostSummaries } from '@shared/schema';
+import { eq, and, isNull, sql } from 'drizzle-orm';
+import { storage } from '../storage';
+import { finalizeTaskCost } from '../services/taskCostService';
+
+/**
+ * Backfill script to recalculate cost summaries for completed tasks
+ * 
+ * This script:
+ * 1. Finds completed tasks without confirmed_hours
+ * 2. Calculates confirmed hours from time entries (or uses default of 1h)
+ * 3. Updates the confirmed_hours field
+ * 4. Calls finalizeTaskCost to create the cost summary
+ */
+
+async function backfillTaskCosts() {
+  console.log('🔄 Starting task cost backfill...\n');
+
+  try {
+    // Find all completed tasks without confirmed hours or cost summary
+    const completedTasks = await db.query.tasks.findMany({
+      where: and(
+        eq(tasks.completed, true),
+        isNull(tasks.confirmedHours)
+      ),
+      with: {
+        owner: true,
+      },
+    });
+
+    console.log(`📊 Found ${completedTasks.length} completed tasks without confirmed hours\n`);
+
+    let successCount = 0;
+    let failCount = 0;
+    const errors: Array<{ taskId: string; taskNumber: string; error: string }> = [];
+
+    for (const task of completedTasks) {
+      const taskNum = `#${task.taskNumber?.toString().padStart(3, '0')}`;
+      const ownerName = task.owner ? `${task.owner.firstName} ${task.owner.lastName}` : 'Unknown';
+      
+      try {
+        console.log(`\n📝 Processing ${taskNum}: "${task.title}" (Owner: ${ownerName})`);
+
+        // Calculate suggested hours from time entries
+        const entries = await db.query.taskTimeEntries.findMany({
+          where: eq(taskTimeEntries.taskId, task.id),
+        });
+
+        let suggestedHours = 0;
+        if (entries.length > 0) {
+          suggestedHours = entries.reduce((sum, entry) => sum + parseFloat(entry.hours), 0);
+          console.log(`   ⏱️  Calculated from ${entries.length} time entries: ${suggestedHours.toFixed(2)}h`);
+        } else {
+          // No time entries, use default of 1 hour
+          suggestedHours = 1;
+          console.log(`   ⚠️  No time entries found, using default: ${suggestedHours}h`);
+        }
+
+        // Update confirmed_hours
+        await db.update(tasks)
+          .set({ 
+            confirmedHours: suggestedHours.toString(),
+            updatedAt: new Date()
+          })
+          .where(eq(tasks.id, task.id));
+
+        console.log(`   ✅ Updated confirmed_hours to ${suggestedHours}h`);
+
+        // Finalize cost summary
+        const summary = await finalizeTaskCost(storage, task.id);
+        console.log(`   💰 Created cost summary: ${summary.totalHours}h × rate = €${summary.totalCost}`);
+
+        successCount++;
+      } catch (error: any) {
+        failCount++;
+        const errorMsg = error.message || String(error);
+        console.error(`   ❌ Failed: ${errorMsg}`);
+        errors.push({
+          taskId: task.id,
+          taskNumber: taskNum,
+          error: errorMsg,
+        });
+      }
+    }
+
+    // Print summary
+    console.log('\n' + '='.repeat(60));
+    console.log('📊 BACKFILL SUMMARY');
+    console.log('='.repeat(60));
+    console.log(`✅ Successfully processed: ${successCount} tasks`);
+    console.log(`❌ Failed: ${failCount} tasks`);
+    console.log('='.repeat(60));
+
+    if (errors.length > 0) {
+      console.log('\n❌ ERRORS:');
+      errors.forEach(({ taskNumber, error }) => {
+        console.log(`   ${taskNumber}: ${error}`);
+      });
+    }
+
+    console.log('\n✨ Backfill completed!\n');
+
+  } catch (error) {
+    console.error('💥 Fatal error during backfill:', error);
+    process.exit(1);
+  }
+}
+
+// Run the backfill
+backfillTaskCosts()
+  .then(() => {
+    console.log('🎉 Script finished successfully');
+    process.exit(0);
+  })
+  .catch((error) => {
+    console.error('💥 Script failed:', error);
+    process.exit(1);
+  });
