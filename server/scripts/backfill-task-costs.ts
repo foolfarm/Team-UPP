@@ -3,8 +3,6 @@ import { tasks, taskTimeEntries, taskCostSummaries } from '@shared/schema';
 import { eq, and, isNull, sql } from 'drizzle-orm';
 import { storage } from '../storage';
 import { finalizeTaskCost } from '../services/taskCostService';
-import { fileURLToPath } from 'url';
-import path from 'path';
 
 /**
  * Backfill script to recalculate cost summaries for completed tasks
@@ -119,17 +117,24 @@ export async function backfillTaskCosts() {
 
 // Only run if executed as a standalone script (not imported as module)
 // ESM-safe guard for TypeScript with tsx
-const __filename = fileURLToPath(import.meta.url);
-const isMainModule = process.argv[1] && path.resolve(process.argv[1]) === __filename;
+async function runAsScript() {
+  const { fileURLToPath } = await import('url');
+  const path = await import('path');
+  
+  const __filename = fileURLToPath(import.meta.url);
+  const isMainModule = process.argv[1] && path.resolve(process.argv[1]) === __filename;
 
-if (isMainModule) {
-  backfillTaskCosts()
-    .then(() => {
-      console.log('🎉 Script finished successfully');
-      process.exit(0);
-    })
-    .catch((error) => {
-      console.error('💥 Script failed:', error);
-      process.exit(1);
-    });
+  if (isMainModule) {
+    backfillTaskCosts()
+      .then(() => {
+        console.log('🎉 Script finished successfully');
+        process.exit(0);
+      })
+      .catch((error) => {
+        console.error('💥 Script failed:', error);
+        process.exit(1);
+      });
+  }
 }
+
+runAsScript().catch(console.error);
