@@ -25,7 +25,7 @@ export async function backfillTaskCosts() {
       FROM tasks t
       LEFT JOIN task_cost_summaries tcs ON t.id = tcs.task_id
       WHERE t.completed = true 
-        AND (t.confirmed_hours IS NULL OR tcs.id IS NULL)
+        AND (t.confirmed_hours IS NULL OR tcs.task_id IS NULL)
     `);
     
     // Get full task objects with owner for the found task IDs
