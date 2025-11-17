@@ -3128,6 +3128,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // POST update cost summaries (admin only) - Updates zero-cost summaries with correct costs
+  app.post('/api/admin/update-costs', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      console.log(`[Update Costs] Admin ${req.user.id} (${req.user.email}) triggered cost update at ${new Date().toISOString()}`);
+      
+      // Import update function
+      const { updateCostSummaries } = await import('./scripts/update-cost-summaries');
+      
+      // Run update
+      const result = await updateCostSummaries();
+      
+      console.log(`[Update Costs] Completed: ${result.updated} cost summaries updated out of ${result.total} total`);
+      
+      res.json({
+        success: true,
+        message: result.message,
+        updated: result.updated,
+        total: result.total,
+      });
+      
+    } catch (error) {
+      console.error("[Update Costs] Error updating cost summaries:", error);
+      const err = error as Error;
+      res.status(500).json({
+        success: false,
+        message: "Errore durante l'aggiornamento dei costi",
+        error: err.message,
+      });
+    }
+  });
+
   // ANNOUNCEMENTS (POST-IT STYLE NOTES)
   
   // GET all announcements (authenticated users)
