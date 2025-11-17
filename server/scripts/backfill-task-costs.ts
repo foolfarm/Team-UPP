@@ -1,6 +1,6 @@
 import { db } from '../db';
 import { tasks, taskTimeEntries, taskCostSummaries } from '@shared/schema';
-import { eq, and, isNull, sql } from 'drizzle-orm';
+import { eq, and, isNull, sql, inArray } from 'drizzle-orm';
 import { storage } from '../storage';
 import { finalizeTaskCost } from '../services/taskCostService';
 
@@ -18,18 +18,40 @@ export async function backfillTaskCosts() {
   console.log('🔄 Starting task cost backfill...\n');
 
   try {
-    // Find all completed tasks without confirmed hours or cost summary
+    // Find all completed tasks without confirmed hours OR without cost summary
+    // Use raw SQL to check for missing cost_summary via LEFT JOIN
+    const completedTasksRaw = await db.execute(sql`
+      SELECT t.id 
+      FROM tasks t
+      LEFT JOIN task_cost_summaries tcs ON t.id = tcs.task_id
+      WHERE t.completed = true 
+        AND (t.confirmed_hours IS NULL OR tcs.id IS NULL)
+    `);
+    
+    // Get full task objects with owner for the found task IDs
+    const taskIds = completedTasksRaw.rows.map((row: any) => row.id);
+    
+    // If no tasks found, exit early
+    if (taskIds.length === 0) {
+      console.log('✅ No tasks need backfilling. All completed tasks have confirmed hours and cost summaries.\n');
+      return {
+        success: true,
+        total: 0,
+        processed: 0,
+        failed: 0,
+        errors: []
+      };
+    }
+    
+    // Fetch full task objects with owner
     const completedTasks = await db.query.tasks.findMany({
-      where: and(
-        eq(tasks.completed, true),
-        isNull(tasks.confirmedHours)
-      ),
+      where: inArray(tasks.id, taskIds),
       with: {
         owner: true,
       },
     });
 
-    console.log(`📊 Found ${completedTasks.length} completed tasks without confirmed hours\n`);
+    console.log(`📊 Found ${completedTasks.length} completed tasks without confirmed hours or cost summary\n`);
 
     let successCount = 0;
     let failCount = 0;
@@ -42,32 +64,37 @@ export async function backfillTaskCosts() {
       try {
         console.log(`\n📝 Processing ${taskNum}: "${task.title}" (Owner: ${ownerName})`);
 
-        // Calculate suggested hours from time entries
-        const entries = await db.query.taskTimeEntries.findMany({
-          where: eq(taskTimeEntries.taskId, task.id),
-        });
+        // Check if confirmed_hours already exists
+        if (!task.confirmedHours) {
+          // Calculate suggested hours from time entries
+          const entries = await db.query.taskTimeEntries.findMany({
+            where: eq(taskTimeEntries.taskId, task.id),
+          });
 
-        let suggestedHours = 0;
-        if (entries.length > 0) {
-          suggestedHours = entries.reduce((sum, entry) => sum + parseFloat(entry.hours), 0);
-          console.log(`   ⏱️  Calculated from ${entries.length} time entries: ${suggestedHours.toFixed(2)}h`);
+          let suggestedHours = 0;
+          if (entries.length > 0) {
+            suggestedHours = entries.reduce((sum, entry) => sum + parseFloat(entry.hours), 0);
+            console.log(`   ⏱️  Calculated from ${entries.length} time entries: ${suggestedHours.toFixed(2)}h`);
+          } else {
+            // No time entries, use default of 1 hour
+            suggestedHours = 1;
+            console.log(`   ⚠️  No time entries found, using default: ${suggestedHours}h`);
+          }
+
+          // Update confirmed_hours
+          await db.update(tasks)
+            .set({ 
+              confirmedHours: suggestedHours.toString(),
+              updatedAt: new Date()
+            })
+            .where(eq(tasks.id, task.id));
+
+          console.log(`   ✅ Updated confirmed_hours to ${suggestedHours}h`);
         } else {
-          // No time entries, use default of 1 hour
-          suggestedHours = 1;
-          console.log(`   ⚠️  No time entries found, using default: ${suggestedHours}h`);
+          console.log(`   ℹ️  Confirmed hours already set: ${task.confirmedHours}h`);
         }
 
-        // Update confirmed_hours
-        await db.update(tasks)
-          .set({ 
-            confirmedHours: suggestedHours.toString(),
-            updatedAt: new Date()
-          })
-          .where(eq(tasks.id, task.id));
-
-        console.log(`   ✅ Updated confirmed_hours to ${suggestedHours}h`);
-
-        // Finalize cost summary
+        // Finalize cost summary (creates if missing, updates if exists)
         const summary = await finalizeTaskCost(storage, task.id);
         console.log(`   💰 Created cost summary: ${summary.totalHours}h × rate = €${summary.totalCost}`);
 
