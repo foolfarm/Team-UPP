@@ -582,6 +582,8 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   updatedAt: true,
 }).extend({
   assigneeIds: z.array(z.string()).default([]), // Array of user IDs to assign to task
+  startDate: z.coerce.date().optional().nullable(),
+  deadline: z.coerce.date().optional().nullable(),
 });
 
 export const insertInvitationSchema = createInsertSchema(invitations).omit({
