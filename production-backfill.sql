@@ -12,8 +12,9 @@ SELECT
       SELECT uhr.hourly_rate
       FROM user_hourly_rates uhr
       WHERE uhr.user_id = t.owner_id
-        AND uhr.effective_date <= COALESCE(t.completed_at, NOW())
-      ORDER BY uhr.effective_date DESC
+        AND uhr.effective_from <= COALESCE(t.completed_at, NOW())
+        AND (uhr.effective_to IS NULL OR uhr.effective_to >= COALESCE(t.completed_at, NOW()))
+      ORDER BY uhr.effective_from DESC
       LIMIT 1
     ),
     0
@@ -29,8 +30,9 @@ SELECT
           SELECT uhr.hourly_rate
           FROM user_hourly_rates uhr
           WHERE uhr.user_id = t.owner_id
-            AND uhr.effective_date <= COALESCE(t.completed_at, NOW())
-          ORDER BY uhr.effective_date DESC
+            AND uhr.effective_from <= COALESCE(t.completed_at, NOW())
+            AND (uhr.effective_to IS NULL OR uhr.effective_to >= COALESCE(t.completed_at, NOW()))
+          ORDER BY uhr.effective_from DESC
           LIMIT 1
         ),
         0
@@ -40,8 +42,9 @@ SELECT
           SELECT uhr.hourly_rate
           FROM user_hourly_rates uhr
           WHERE uhr.user_id = t.owner_id
-            AND uhr.effective_date <= COALESCE(t.completed_at, NOW())
-          ORDER BY uhr.effective_date DESC
+            AND uhr.effective_from <= COALESCE(t.completed_at, NOW())
+            AND (uhr.effective_to IS NULL OR uhr.effective_to >= COALESCE(t.completed_at, NOW()))
+          ORDER BY uhr.effective_from DESC
           LIMIT 1
         ),
         0
