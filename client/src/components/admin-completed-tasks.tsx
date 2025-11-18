@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, Download, Filter, X, FileSpreadsheet, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, Download, Filter, X, FileSpreadsheet, Trash2, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import {
@@ -657,11 +657,15 @@ export function AdminCompletedTasks() {
                             size="icon"
                             variant="ghost"
                             onClick={(e) => handleDeleteClick(task, e)}
-                            disabled={deleteMutation.isPending}
+                            disabled={deleteMutation.isPending && taskToDelete?.id === task.id}
                             data-testid={`button-delete-${task.id}`}
                             className="hover:bg-destructive/10 hover:text-destructive"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            {deleteMutation.isPending && taskToDelete?.id === task.id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-4 h-4" />
+                            )}
                           </Button>
                         </TableCell>
                       </TableRow>
