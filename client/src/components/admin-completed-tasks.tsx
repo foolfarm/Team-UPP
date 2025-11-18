@@ -21,9 +21,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, Download, Filter, X, FileSpreadsheet } from "lucide-react";
+import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, Download, Filter, X, FileSpreadsheet, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 type ParticipantBreakdown = {
   userId: string;
@@ -132,6 +145,9 @@ export function AdminCompletedTasks() {
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(true);
+  const [taskToDelete, setTaskToDelete] = useState<CompletedTask | null>(null);
+  
+  const { toast } = useToast();
 
   const { data, isLoading } = useQuery({
     queryKey: [
@@ -226,6 +242,38 @@ export function AdminCompletedTasks() {
       newExpanded.add(taskId);
     }
     setExpandedRows(newExpanded);
+  };
+
+  const deleteMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      return await apiRequest("DELETE", `/api/tasks/${taskId}`, undefined);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/tasks/completed"] });
+      toast({
+        title: "Task Eliminato",
+        description: "Il task è stato eliminato con successo.",
+      });
+      setTaskToDelete(null);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Errore",
+        description: error.message || "Impossibile eliminare il task.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteClick = (task: CompletedTask, e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent row expansion
+    setTaskToDelete(task);
+  };
+
+  const confirmDelete = () => {
+    if (taskToDelete) {
+      deleteMutation.mutate(taskToDelete.id);
+    }
   };
 
   const applyFilters = () => {
@@ -554,6 +602,7 @@ export function AdminCompletedTasks() {
                     <SortableHeader column="completionDate" label="Data Completamento" />
                     <SortableHeader column="hours" label="Ore Totali" />
                     <SortableHeader column="cost" label="Costo Totale" />
+                    <TableHead className="w-16 text-right">Azioni</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -599,12 +648,24 @@ export function AdminCompletedTasks() {
                             €{task.costSummary?.totalCost.toFixed(2) || "0.00"}
                           </Badge>
                         </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={(e) => handleDeleteClick(task, e)}
+                            disabled={deleteMutation.isPending}
+                            data-testid={`button-delete-${task.id}`}
+                            className="hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </TableCell>
                       </TableRow>
 
                       {/* Expandable Resource Breakdown Row */}
                       {expandedRows.has(task.id) && (
                         <TableRow data-testid={`row-breakdown-${task.id}`}>
-                          <TableCell colSpan={8} className="bg-muted/30 p-6">
+                          <TableCell colSpan={9} className="bg-muted/30 p-6">
                             <div className="space-y-4">
                               <h4 className="text-sm font-semibold flex items-center gap-2">
                                 Dettaglio Risorse
@@ -666,6 +727,32 @@ export function AdminCompletedTasks() {
           )}
         </CardContent>
       </Card>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!taskToDelete} onOpenChange={() => setTaskToDelete(null)}>
+        <AlertDialogContent data-testid="dialog-delete-task">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Conferma Eliminazione</AlertDialogTitle>
+            <AlertDialogDescription>
+              Sei sicuro di voler eliminare il task <strong>#{taskToDelete?.taskNumber}</strong> - <strong>{taskToDelete?.title}</strong>?
+              <br />
+              <br />
+              Questa azione è irreversibile e eliminerà anche tutte le registrazioni orarie, i costi e i dettagli associati a questo task.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete">Annulla</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              disabled={deleteMutation.isPending}
+              data-testid="button-confirm-delete"
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+            >
+              {deleteMutation.isPending ? "Eliminazione..." : "Elimina"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
