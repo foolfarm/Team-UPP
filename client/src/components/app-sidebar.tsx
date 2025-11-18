@@ -74,6 +74,11 @@ const adminMenuItems = [
     icon: ListChecks,
   },
   {
+    title: "Progetti",
+    url: "/admin/project-costs",
+    icon: FolderKanban,
+  },
+  {
     title: "Analytics",
     url: "/analytics",
     icon: BarChart3,
