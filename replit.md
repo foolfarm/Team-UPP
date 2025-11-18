@@ -4,6 +4,9 @@
 TeamUpp is an internal billboard-style task tracking application for the Foolfarm team, designed to visualize activities as cards with assignments and deadlines. It also incorporates a democratic events management system where all authenticated users can create, edit, and delete events, with public viewing and registration.
 
 ## Recent Changes (November 18, 2025)
+- **Completed Task Delete Functionality**: Implemented admin-only deletion of completed tasks with confirmation dialog and proper security (isAdmin middleware)
+- **Cache Invalidation Fix**: Corrected query cache invalidation strategy using `exact: false` to match all filtered/sorted query variants
+- **End-to-End Testing**: Verified deletion flow with Playwright (AlertDialog confirmation, DELETE 200 OK, UI auto-refresh, success toast)
 - **Fixed Task Completati Page Crash**: Resolved frontend crash caused by incorrect JSON structure in `breakdown` field of `task_cost_summaries` table
 - **Populated User Hourly Rates**: Successfully migrated all production users from `daily_rate` to `user_hourly_rates` table with historical tracking
 - **Cost Calculation Fix**: All 16 completed tasks now have correctly calculated costs based on owner hourly rates (€6.25/h to €70.50/h range)
