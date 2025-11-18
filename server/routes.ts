@@ -3030,6 +3030,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // GET project costs aggregated (admin only)
+  app.get("/api/admin/projects/costs", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      // Get all projects
+      const allProjects = await storage.getProjects();
+      
+      // For each project, get completed tasks and aggregate costs
+      const projectCosts = await Promise.all(
+        allProjects.map(async (project) => {
+          const completedTasks = await storage.getCompletedTasks({
+            projectId: project.id,
+          });
+          
+          // Get cost summaries for all completed tasks
+          const tasksWithCosts = await Promise.all(
+            completedTasks.map(async (task) => {
+              const costSummary = await storage.getTaskCostSummary(task.id);
+              const owner = await storage.getUser(task.ownerId);
+              
+              return {
+                id: task.id,
+                taskNumber: task.taskNumber.toString(),
+                title: task.title,
+                ownerName: owner ? `${owner.firstName} ${owner.lastName}` : "Unknown",
+                completionDate: task.completedAt,
+                totalHours: costSummary ? parseFloat(costSummary.totalHours) : 0,
+                totalCost: costSummary ? parseFloat(costSummary.totalCost) : 0,
+              };
+            })
+          );
+          
+          // Aggregate totals for the project
+          const totalHours = tasksWithCosts.reduce((sum, task) => sum + task.totalHours, 0);
+          const totalCost = tasksWithCosts.reduce((sum, task) => sum + task.totalCost, 0);
+          const completedTasksCount = completedTasks.length;
+          
+          return {
+            id: project.id,
+            title: project.title,
+            description: project.description || "",
+            completedTasksCount,
+            totalHours,
+            totalCost,
+            tasks: tasksWithCosts,
+          };
+        })
+      );
+      
+      // Filter out projects with no completed tasks and sort by total cost descending
+      const projectsWithTasks = projectCosts
+        .filter(p => p.completedTasksCount > 0)
+        .sort((a, b) => b.totalCost - a.totalCost);
+      
+      return res.json(projectsWithTasks);
+    } catch (error: any) {
+      console.error("Error fetching project costs:", error);
+      return res.status(500).json({ message: "Failed to fetch project costs" });
+    }
+  });
+
   // POST send test email (admin only)
   app.post('/api/admin/test-email', isAuthenticated, isAdmin, async (req: any, res) => {
     try {
