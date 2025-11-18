@@ -249,7 +249,11 @@ export function AdminCompletedTasks() {
       return await apiRequest("DELETE", `/api/tasks/${taskId}`, undefined);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/tasks/completed"] });
+      // Invalidate all queries that start with /api/admin/tasks/completed
+      queryClient.invalidateQueries({ 
+        queryKey: ["/api/admin/tasks/completed"],
+        exact: false 
+      });
       toast({
         title: "Task Eliminato",
         description: "Il task è stato eliminato con successo.",
