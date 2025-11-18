@@ -3,6 +3,13 @@
 ## Overview
 TeamUpp is an internal billboard-style task tracking application for the Foolfarm team, designed to visualize activities as cards with assignments and deadlines. It also incorporates a democratic events management system where all authenticated users can create, edit, and delete events, with public viewing and registration.
 
+## Recent Changes (November 18, 2025)
+- **Fixed Task Completati Page Crash**: Resolved frontend crash caused by incorrect JSON structure in `breakdown` field of `task_cost_summaries` table
+- **Populated User Hourly Rates**: Successfully migrated all production users from `daily_rate` to `user_hourly_rates` table with historical tracking
+- **Cost Calculation Fix**: All 16 completed tasks now have correctly calculated costs based on owner hourly rates (€6.25/h to €70.50/h range)
+- **TypeScript Code Quality**: Eliminated all 20 LSP errors in `admin-completed-tasks.tsx` by adding explicit type annotations
+- **Production Data Migration**: Converted breakdown JSON from string to object format and added missing `userId` field for proper frontend rendering
+
 Key capabilities include:
 - **Light/Dark Theme Toggle**: Users can switch between light and dark themes using a lightbulb icon in the header, with preference saved to localStorage.
 - **Hierarchical Task Numbering**: Project-based and global progressive numbering for tasks.
@@ -41,7 +48,9 @@ Preferred communication style: Simple, everyday language.
 - **Data Layer**: Drizzle ORM with `IStorage` abstraction and Zod schemas for validation.
 - **AI Integration**: OpenAI SDK for GPT-5 (meeting summaries), GPT-4o-mini (text rewriting), and Whisper-1 (audio transcription). Includes dynamic import, per-user rate limiting, and cost monitoring.
 - **Scheduled Tasks**: Cron jobs for daily task notifications, nightly cost recalculation, and a recording timeout sweep.
-- **Database Schema**: Core tables include `sessions`, `users`, `projects`, `tasks`, `events`, `recordings`, `announcements`, `projectRequests`, `absences`, `leads`, `gamificationScores`, and `userBadges`. Extensive foreign keys with cascade deletes. PostgreSQL via Neon serverless driver, Drizzle Kit for migrations.
+- **Database Schema**: Core tables include `sessions`, `users`, `projects`, `tasks`, `events`, `recordings`, `announcements`, `projectRequests`, `absences`, `leads`, `gamificationScores`, `userBadges`, `user_hourly_rates`, and `task_cost_summaries`. Extensive foreign keys with cascade deletes. PostgreSQL via Neon serverless driver, Drizzle Kit for migrations.
+  - **user_hourly_rates**: Tracks historical hourly rates per user with `effective_from` and `effective_to` dates for accurate cost calculations
+  - **task_cost_summaries**: Stores total_hours, total_cost, and participant breakdown (JSON) for completed tasks
 
 ### Feature Specifications
 - **Task Management**: 
@@ -54,11 +63,12 @@ Preferred communication style: Simple, everyday language.
   - Email notifications sent for new task assignments to all involved users (owner, approver, assignees, including invited users)
 - **Time Tracking & Cost System**:
   - Time entry logging per task with work date, hours, and user tracking
-  - User hourly rates with historical tracking (effectiveDate for rate changes)
+  - User hourly rates with historical tracking via `user_hourly_rates` table (`effective_from`/`effective_to` columns)
   - Absence validation preventing time entries on absent days
   - Automated cost calculation on task completion using owner's confirmed hours × historical hourly rate
-  - Cost summaries stored with participant breakdown for admin reporting
-  - Admin completed tasks panel with advanced filtering (project, date range, member, cost) and Excel export
+  - Cost summaries stored in `task_cost_summaries` with JSON breakdown containing: userId, userName, totalHours, subtotal, and rateBreakdown array
+  - Admin completed tasks panel (`/admin/completed-tasks`) with advanced filtering (project, date range, member, cost), expandable cost breakdowns, and Excel export
+  - Production hourly rates: Ilaria (€6.25/h), Michael (€54/h), Marco (€26/h), Antonio (€30.88/h), Giacomo (€64.25/h), Andrea (€70.50/h), Alessandro (€52/h)
 - **Events Management**: Authenticated users can create, edit, delete events; public viewing and registration.
 - **AI Features**: AI-powered transcription and summarization for meeting recordings; AI text rewriting for task/project descriptions.
 - **Admin Features**: User management (excluding invited users from the main list), analytics dashboard with project metrics and Excel export, lead management with status tracking, completed tasks reporting with cost tracking.

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, Fragment } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -196,8 +196,8 @@ export function AdminCompletedTasks() {
       };
     }
     
-    const totalHours = filteredTasks.reduce((sum, task) => sum + (task.costSummary?.totalHours || 0), 0);
-    const totalCost = filteredTasks.reduce((sum, task) => sum + (task.costSummary?.totalCost || 0), 0);
+    const totalHours = filteredTasks.reduce((sum: number, task: CompletedTask) => sum + (task.costSummary?.totalHours || 0), 0);
+    const totalCost = filteredTasks.reduce((sum: number, task: CompletedTask) => sum + (task.costSummary?.totalCost || 0), 0);
     const taskCount = filteredTasks.length;
     
     return {
@@ -382,7 +382,7 @@ export function AdminCompletedTasks() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Tutti i progetti</SelectItem>
-                    {projects?.map((project) => (
+                    {projects?.map((project: { id: string; title: string }) => (
                       <SelectItem key={project.id} value={project.id}>
                         {project.title}
                       </SelectItem>
@@ -427,7 +427,7 @@ export function AdminCompletedTasks() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Tutti i membri</SelectItem>
-                    {members?.map((member) => (
+                    {members?.map((member: { id: string; name: string }) => (
                       <SelectItem key={member.id} value={member.id}>
                         {member.name}
                       </SelectItem>
@@ -557,11 +557,10 @@ export function AdminCompletedTasks() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {tasks.map((task) => (
-                    <>
+                  {tasks.map((task: CompletedTask) => (
+                    <Fragment key={task.id}>
                       {/* Main Task Row */}
                       <TableRow
-                        key={task.id}
                         className="cursor-pointer hover-elevate"
                         onClick={() => toggleRow(task.id)}
                         data-testid={`row-task-${task.id}`}
@@ -613,7 +612,7 @@ export function AdminCompletedTasks() {
                               
                               {task.costSummary && Object.values(task.costSummary.participantBreakdown).length > 0 ? (
                                 <div className="grid gap-4 md:grid-cols-2">
-                                  {Object.values(task.costSummary.participantBreakdown).map((participant) => (
+                                  {Object.values(task.costSummary.participantBreakdown).map((participant: ParticipantBreakdown) => (
                                     <Card key={participant.userId} data-testid={`card-participant-${participant.userId}`}>
                                       <CardHeader className="pb-3">
                                         <CardTitle className="text-base flex items-center justify-between">
@@ -634,7 +633,7 @@ export function AdminCompletedTasks() {
                                         <p className="text-xs text-muted-foreground font-medium mb-2">
                                           Dettaglio tariffe:
                                         </p>
-                                        {participant.rateBreakdown.map((rate, idx) => (
+                                        {participant.rateBreakdown.map((rate: { rate: number; hours: number; cost: number }, idx: number) => (
                                           <div
                                             key={idx}
                                             className="flex items-center justify-between text-sm py-1 px-2 rounded bg-background"
@@ -659,7 +658,7 @@ export function AdminCompletedTasks() {
                           </TableCell>
                         </TableRow>
                       )}
-                    </>
+                    </Fragment>
                   ))}
                 </TableBody>
               </Table>
