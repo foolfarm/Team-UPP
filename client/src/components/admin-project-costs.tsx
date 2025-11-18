@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, Fragment } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -140,117 +140,114 @@ export default function AdminProjectCosts() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {projects.map((project) => (
-                  <Fragment key={project.id}>
-                    <TableRow
-                      className="cursor-pointer hover-elevate"
-                      onClick={() => toggleProject(project.id)}
-                      data-testid={`row-project-${project.id}`}
-                    >
-                      <TableCell>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="w-6 h-6"
-                          data-testid={`button-expand-${project.id}`}
-                        >
-                          {expandedProjects.has(project.id) ? (
-                            <ChevronDown className="w-4 h-4" />
+                {projects.map((project) => [
+                  <TableRow
+                    key={`project-${project.id}`}
+                    className="cursor-pointer hover-elevate"
+                    onClick={() => toggleProject(project.id)}
+                    data-testid={`row-project-${project.id}`}
+                  >
+                    <TableCell>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="w-6 h-6"
+                        data-testid={`button-expand-${project.id}`}
+                      >
+                        {expandedProjects.has(project.id) ? (
+                          <ChevronDown className="w-4 h-4" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4" />
+                        )}
+                      </Button>
+                    </TableCell>
+                    <TableCell data-testid={`text-project-title-${project.id}`}>
+                      <div>
+                        <p className="font-semibold">{project.title}</p>
+                        {project.description && (
+                          <p className="text-xs text-muted-foreground line-clamp-1">
+                            {project.description}
+                          </p>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right" data-testid={`text-tasks-count-${project.id}`}>
+                      <Badge variant="secondary">
+                        {project.completedTasksCount}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right" data-testid={`text-hours-${project.id}`}>
+                      <Badge variant="secondary">
+                        {project.totalHours.toFixed(2)}h
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right" data-testid={`text-cost-${project.id}`}>
+                      <Badge variant="default" className="bg-primary/10 text-primary border-primary/20">
+                        €{project.totalCost.toFixed(2)}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>,
+                  expandedProjects.has(project.id) && (
+                    <TableRow key={`tasks-${project.id}`} data-testid={`row-tasks-${project.id}`}>
+                      <TableCell colSpan={5} className="bg-muted/30 p-6">
+                        <div className="space-y-4">
+                          <h4 className="text-sm font-semibold">Task Completati</h4>
+                          
+                          {project.tasks.length > 0 ? (
+                            <div className="border rounded-lg overflow-hidden">
+                              <Table>
+                                <TableHeader>
+                                  <TableRow className="bg-background">
+                                    <TableHead data-testid={`header-task-number-${project.id}`}>Task #</TableHead>
+                                    <TableHead data-testid={`header-task-title-${project.id}`}>Titolo</TableHead>
+                                    <TableHead data-testid={`header-task-owner-${project.id}`}>Owner</TableHead>
+                                    <TableHead data-testid={`header-task-completion-${project.id}`}>Completato</TableHead>
+                                    <TableHead className="text-right" data-testid={`header-task-hours-${project.id}`}>Ore</TableHead>
+                                    <TableHead className="text-right" data-testid={`header-task-cost-${project.id}`}>Costo</TableHead>
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {project.tasks.map((task) => (
+                                    <TableRow key={task.id} data-testid={`row-task-${task.id}`}>
+                                      <TableCell className="font-mono text-sm" data-testid={`text-task-number-${task.id}`}>
+                                        #{task.taskNumber}
+                                      </TableCell>
+                                      <TableCell data-testid={`text-task-title-${task.id}`}>
+                                        {task.title}
+                                      </TableCell>
+                                      <TableCell className="text-muted-foreground" data-testid={`text-task-owner-${task.id}`}>
+                                        {task.ownerName}
+                                      </TableCell>
+                                      <TableCell data-testid={`text-task-completion-${task.id}`}>
+                                        {task.completionDate
+                                          ? format(new Date(task.completionDate), "dd MMM yyyy", { locale: it })
+                                          : "N/A"}
+                                      </TableCell>
+                                      <TableCell className="text-right" data-testid={`text-task-hours-${task.id}`}>
+                                        <Badge variant="outline" className="font-mono">
+                                          {task.totalHours.toFixed(2)}h
+                                        </Badge>
+                                      </TableCell>
+                                      <TableCell className="text-right" data-testid={`text-task-cost-${task.id}`}>
+                                        <Badge variant="outline" className="font-mono">
+                                          €{task.totalCost.toFixed(2)}
+                                        </Badge>
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            </div>
                           ) : (
-                            <ChevronRight className="w-4 h-4" />
-                          )}
-                        </Button>
-                      </TableCell>
-                      <TableCell data-testid={`text-project-title-${project.id}`}>
-                        <div>
-                          <p className="font-semibold">{project.title}</p>
-                          {project.description && (
-                            <p className="text-xs text-muted-foreground line-clamp-1">
-                              {project.description}
+                            <p className="text-sm text-muted-foreground" data-testid={`text-no-tasks-${project.id}`}>
+                              Nessun task completato per questo progetto
                             </p>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right" data-testid={`text-tasks-count-${project.id}`}>
-                        <Badge variant="secondary">
-                          {project.completedTasksCount}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right" data-testid={`text-hours-${project.id}`}>
-                        <Badge variant="secondary">
-                          {project.totalHours.toFixed(2)}h
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right" data-testid={`text-cost-${project.id}`}>
-                        <Badge variant="default" className="bg-primary/10 text-primary border-primary/20">
-                          €{project.totalCost.toFixed(2)}
-                        </Badge>
-                      </TableCell>
                     </TableRow>
-
-                    {/* Expandable Task Details */}
-                    {expandedProjects.has(project.id) && (
-                      <TableRow data-testid={`row-tasks-${project.id}`}>
-                        <TableCell colSpan={5} className="bg-muted/30 p-6">
-                          <div className="space-y-4">
-                            <h4 className="text-sm font-semibold">Task Completati</h4>
-                            
-                            {project.tasks.length > 0 ? (
-                              <div className="border rounded-lg overflow-hidden">
-                                <Table>
-                                  <TableHeader>
-                                    <TableRow className="bg-background">
-                                      <TableHead data-testid={`header-task-number-${project.id}`}>Task #</TableHead>
-                                      <TableHead data-testid={`header-task-title-${project.id}`}>Titolo</TableHead>
-                                      <TableHead data-testid={`header-task-owner-${project.id}`}>Owner</TableHead>
-                                      <TableHead data-testid={`header-task-completion-${project.id}`}>Completato</TableHead>
-                                      <TableHead className="text-right" data-testid={`header-task-hours-${project.id}`}>Ore</TableHead>
-                                      <TableHead className="text-right" data-testid={`header-task-cost-${project.id}`}>Costo</TableHead>
-                                    </TableRow>
-                                  </TableHeader>
-                                  <TableBody>
-                                    {project.tasks.map((task) => (
-                                      <TableRow key={task.id} data-testid={`row-task-${task.id}`}>
-                                        <TableCell className="font-mono text-sm" data-testid={`text-task-number-${task.id}`}>
-                                          #{task.taskNumber}
-                                        </TableCell>
-                                        <TableCell data-testid={`text-task-title-${task.id}`}>
-                                          {task.title}
-                                        </TableCell>
-                                        <TableCell className="text-muted-foreground" data-testid={`text-task-owner-${task.id}`}>
-                                          {task.ownerName}
-                                        </TableCell>
-                                        <TableCell data-testid={`text-task-completion-${task.id}`}>
-                                          {task.completionDate
-                                            ? format(new Date(task.completionDate), "dd MMM yyyy", { locale: it })
-                                            : "N/A"}
-                                        </TableCell>
-                                        <TableCell className="text-right" data-testid={`text-task-hours-${task.id}`}>
-                                          <Badge variant="outline" className="font-mono">
-                                            {task.totalHours.toFixed(2)}h
-                                          </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right" data-testid={`text-task-cost-${task.id}`}>
-                                          <Badge variant="outline" className="font-mono">
-                                            €{task.totalCost.toFixed(2)}
-                                          </Badge>
-                                        </TableCell>
-                                      </TableRow>
-                                    ))}
-                                  </TableBody>
-                                </Table>
-                              </div>
-                            ) : (
-                              <p className="text-sm text-muted-foreground" data-testid={`text-no-tasks-${project.id}`}>
-                                Nessun task completato per questo progetto
-                              </p>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </Fragment>
-                ))}
+                  )
+                ])}
               </TableBody>
             </Table>
           </div>

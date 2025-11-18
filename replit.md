@@ -4,6 +4,8 @@
 TeamUpp is an internal billboard-style task tracking application for the Foolfarm team, designed to visualize activities as cards with assignments and deadlines. It also incorporates a democratic events management system where all authenticated users can create, edit, and delete events, with public viewing and registration.
 
 ## Recent Changes (November 18, 2025)
+- **Project Costs Aggregation Feature**: New admin page (`/admin/project-costs`) showing total costs, hours, and task count aggregated by project with expandable task details
+- **Enhanced Delete UX**: Added loading spinner and disabled state to delete button during mutation for better user feedback
 - **Completed Task Delete Functionality**: Implemented admin-only deletion of completed tasks with confirmation dialog and proper security (isAdmin middleware)
 - **Cache Invalidation Fix**: Corrected query cache invalidation strategy using `exact: false` to match all filtered/sorted query variants
 - **End-to-End Testing**: Verified deletion flow with Playwright (AlertDialog confirmation, DELETE 200 OK, UI auto-refresh, success toast)
@@ -71,6 +73,7 @@ Preferred communication style: Simple, everyday language.
   - Automated cost calculation on task completion using owner's confirmed hours × historical hourly rate
   - Cost summaries stored in `task_cost_summaries` with JSON breakdown containing: userId, userName, totalHours, subtotal, and rateBreakdown array
   - Admin completed tasks panel (`/admin/completed-tasks`) with advanced filtering (project, date range, member, cost), expandable cost breakdowns, and Excel export
+  - **Project costs aggregation panel** (`/admin/project-costs`): Admin-only page displaying aggregate metrics per project (total costs, hours, task count) with expandable rows showing individual task details sorted by total cost descending
   - Production hourly rates: Ilaria (€6.25/h), Michael (€54/h), Marco (€26/h), Antonio (€30.88/h), Giacomo (€64.25/h), Andrea (€70.50/h), Alessandro (€52/h)
 - **Events Management**: Authenticated users can create, edit, delete events; public viewing and registration.
 - **AI Features**: AI-powered transcription and summarization for meeting recordings; AI text rewriting for task/project descriptions.
