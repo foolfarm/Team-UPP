@@ -82,7 +82,7 @@ export default function MyTasks() {
       <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 md:py-6">
         <div className="mb-4 md:mb-6">
           <h1 className="text-2xl md:text-3xl font-bold">I Miei Task</h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-sm md:text-base text-muted-foreground mt-1">
             Tutti i task assegnati a te
           </p>
         </div>
@@ -103,8 +103,8 @@ export default function MyTasks() {
             {pendingTasks.length > 0 && (
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Circle className="w-5 h-5" />
+                  <CardTitle className="flex items-center gap-2 text-lg md:text-xl">
+                    <Circle className="w-4 h-4 md:w-5 md:h-5" />
                     Da completare ({pendingTasks.length})
                   </CardTitle>
                 </CardHeader>
@@ -113,7 +113,7 @@ export default function MyTasks() {
                     {pendingTasks.map((task) => (
                       <div
                         key={task.id}
-                        className="flex items-start gap-3 p-4 border border-border rounded-md hover-elevate"
+                        className="flex items-start gap-2 md:gap-3 p-3 md:p-4 border border-border rounded-md hover-elevate"
                         data-testid={`task-${task.id}`}
                       >
                         <Checkbox
@@ -125,41 +125,42 @@ export default function MyTasks() {
                             });
                           }}
                           data-testid={`checkbox-task-${task.id}`}
+                          className="mt-1"
                         />
                         <div className="flex-1 min-w-0">
                           <Link href={`/projects/${task.projectId}`}>
-                            <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <div className="flex items-center gap-1 md:gap-2 mb-1 flex-wrap">
                               <Badge 
                                 variant="outline" 
-                                className="text-xs px-2 py-0.5 font-mono shrink-0"
+                                className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 font-mono shrink-0"
                                 data-testid={`task-number-${task.id}`}
                               >
                                 {task.project?.title || 'NO PROJECT'}-task {task.projectTaskNumber}
                               </Badge>
                               <Badge 
                                 variant="outline"
-                                className="text-xs px-2 py-0.5 font-mono shrink-0 text-muted-foreground"
+                                className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 font-mono shrink-0 text-muted-foreground"
                                 data-testid={`task-global-number-${task.id}`}
                               >
                                 #{String(task.taskNumber).padStart(3, '0')}
                               </Badge>
-                              <p className="font-medium hover:text-primary cursor-pointer">
+                              <p className="text-sm md:text-base font-medium hover:text-primary cursor-pointer">
                                 {task.title}
                               </p>
                             </div>
                           </Link>
                           {task.description && (
-                            <p className="text-sm text-muted-foreground mb-2">
+                            <p className="text-xs md:text-sm text-muted-foreground mb-2 line-clamp-2">
                               {task.description}
                             </p>
                           )}
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <Badge variant="secondary">
+                          <div className="flex items-center gap-1 md:gap-2 flex-wrap">
+                            <Badge variant="secondary" className="text-[10px] md:text-xs">
                               {task.project.title}
                             </Badge>
                             {task.deadline && (
-                              <Badge variant="outline">
-                                {format(new Date(task.deadline), "d MMMM yyyy", { locale: it })}
+                              <Badge variant="outline" className="text-[10px] md:text-xs">
+                                {format(new Date(task.deadline), "d MMM yyyy", { locale: it })}
                               </Badge>
                             )}
                           </div>
@@ -174,8 +175,8 @@ export default function MyTasks() {
             {completedTasks.length > 0 && (
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5" />
+                  <CardTitle className="flex items-center gap-2 text-lg md:text-xl">
+                    <CheckCircle2 className="w-4 h-4 md:w-5 md:h-5" />
                     Completati ({completedTasks.length})
                   </CardTitle>
                 </CardHeader>
@@ -184,7 +185,7 @@ export default function MyTasks() {
                     {completedTasks.map((task) => (
                       <div
                         key={task.id}
-                        className="flex items-start gap-3 p-4 border border-border rounded-md opacity-60"
+                        className="flex items-start gap-2 md:gap-3 p-3 md:p-4 border border-border rounded-md opacity-60"
                         data-testid={`task-${task.id}`}
                       >
                         <Checkbox
@@ -196,41 +197,42 @@ export default function MyTasks() {
                             });
                           }}
                           data-testid={`checkbox-task-${task.id}`}
+                          className="mt-1"
                         />
                         <div className="flex-1 min-w-0">
                           <Link href={`/projects/${task.projectId}`}>
-                            <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <div className="flex items-center gap-1 md:gap-2 mb-1 flex-wrap">
                               <Badge 
                                 variant="outline" 
-                                className="text-xs px-2 py-0.5 font-mono shrink-0 line-through"
+                                className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 font-mono shrink-0 line-through"
                                 data-testid={`task-number-${task.id}`}
                               >
                                 {task.project?.title || 'NO PROJECT'}-task {task.projectTaskNumber}
                               </Badge>
                               <Badge 
                                 variant="outline"
-                                className="text-xs px-2 py-0.5 font-mono shrink-0 text-muted-foreground line-through"
+                                className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 font-mono shrink-0 text-muted-foreground line-through"
                                 data-testid={`task-global-number-${task.id}`}
                               >
                                 #{String(task.taskNumber).padStart(3, '0')}
                               </Badge>
-                              <p className="font-medium line-through hover:text-primary cursor-pointer">
+                              <p className="text-sm md:text-base font-medium line-through hover:text-primary cursor-pointer">
                                 {task.title}
                               </p>
                             </div>
                           </Link>
                           {task.description && (
-                            <p className="text-sm text-muted-foreground mb-2 line-through">
+                            <p className="text-xs md:text-sm text-muted-foreground mb-2 line-through line-clamp-2">
                               {task.description}
                             </p>
                           )}
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <Badge variant="secondary">
+                          <div className="flex items-center gap-1 md:gap-2 flex-wrap">
+                            <Badge variant="secondary" className="text-[10px] md:text-xs">
                               {task.project.title}
                             </Badge>
                             {task.deadline && (
-                              <Badge variant="outline">
-                                {format(new Date(task.deadline), "d MMMM yyyy", { locale: it })}
+                              <Badge variant="outline" className="text-[10px] md:text-xs">
+                                {format(new Date(task.deadline), "d MMM yyyy", { locale: it })}
                               </Badge>
                             )}
                           </div>
