@@ -698,7 +698,12 @@ export function AppSidebar() {
             variant="outline"
             size="sm"
             className="w-full"
-            onClick={logout}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              console.log("[AppSidebar] Logout button clicked");
+              logout();
+            }}
             disabled={isLoggingOut}
             data-testid="button-logout"
           >
