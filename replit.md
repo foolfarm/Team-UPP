@@ -4,6 +4,7 @@
 TeamUpp is an internal billboard-style task tracking application for the Foolfarm team, designed to visualize activities as cards with assignments and deadlines. It also incorporates a democratic events management system where all authenticated users can create, edit, and delete events, with public viewing and registration.
 
 ## Recent Changes (November 19, 2025)
+- **I Miei Task Visibility Fix**: Fixed critical bug where tasks didn't appear in "I Miei Task" page after completion. Modified `/api/tasks/my` endpoint to include tasks where user is owner, approver, or assignee (previously only showed tasks where user was assignee)
 - **Production Logout Fix**: Added `res.clearCookie('connect.sid')` to logout endpoint with proper security flags (httpOnly, secure in production, sameSite: lax) to ensure session cookie is removed from browser
 - **Mobile Responsiveness Improvements**: Comprehensive mobile-first responsive design updates across Dashboard, I Miei Task, and Billboard/Project Detail pages:
   - Reduced text sizes on mobile with md: breakpoints (text-2xl md:text-3xl for titles, text-3xl md:text-4xl for numbers)
@@ -12,7 +13,7 @@ TeamUpp is an internal billboard-style task tracking application for the Foolfar
   - Responsive icons and avatars (w-4 h-4 md:w-5 md:h-5 for icons, w-5 h-5 md:w-6 md:h-6 for avatars)
   - Flexible button layouts with hidden text on small screens
   - Line clamping for task descriptions (line-clamp-2) to prevent overflow
-- **End-to-End Testing**: Verified logout fix and responsive design with Playwright (login, navigation, logout, session validation all working correctly)
+- **End-to-End Testing**: Verified logout fix, responsive design, and I Miei Task visibility with Playwright tests
 
 ## Previous Changes (November 18, 2025)
 - **Project Costs Aggregation Feature**: New admin page (`/admin/project-costs`) showing total costs, hours, and task count aggregated by project with expandable task details
