@@ -3,7 +3,18 @@
 ## Overview
 TeamUpp is an internal billboard-style task tracking application for the Foolfarm team, designed to visualize activities as cards with assignments and deadlines. It also incorporates a democratic events management system where all authenticated users can create, edit, and delete events, with public viewing and registration.
 
-## Recent Changes (November 18, 2025)
+## Recent Changes (November 19, 2025)
+- **Production Logout Fix**: Added `res.clearCookie('connect.sid')` to logout endpoint with proper security flags (httpOnly, secure in production, sameSite: lax) to ensure session cookie is removed from browser
+- **Mobile Responsiveness Improvements**: Comprehensive mobile-first responsive design updates across Dashboard, I Miei Task, and Billboard/Project Detail pages:
+  - Reduced text sizes on mobile with md: breakpoints (text-2xl md:text-3xl for titles, text-3xl md:text-4xl for numbers)
+  - Smaller badges on mobile (text-[10px] md:text-xs) for better readability
+  - Reduced padding on mobile (p-3 md:p-4 for cards, p-4 md:p-6 for containers)
+  - Responsive icons and avatars (w-4 h-4 md:w-5 md:h-5 for icons, w-5 h-5 md:w-6 md:h-6 for avatars)
+  - Flexible button layouts with hidden text on small screens
+  - Line clamping for task descriptions (line-clamp-2) to prevent overflow
+- **End-to-End Testing**: Verified logout fix and responsive design with Playwright (login, navigation, logout, session validation all working correctly)
+
+## Previous Changes (November 18, 2025)
 - **Project Costs Aggregation Feature**: New admin page (`/admin/project-costs`) showing total costs, hours, and task count aggregated by project with expandable task details
 - **Enhanced Delete UX**: Added loading spinner and disabled state to delete button during mutation for better user feedback
 - **Completed Task Delete Functionality**: Implemented admin-only deletion of completed tasks with confirmation dialog and proper security (isAdmin middleware)
