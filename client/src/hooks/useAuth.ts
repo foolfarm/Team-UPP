@@ -27,11 +27,27 @@ export function useAuth() {
   // Logout mutation
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest("POST", "/api/auth/logout", undefined);
+      console.log("[useAuth] Starting logout...");
+      try {
+        const response = await apiRequest("POST", "/api/auth/logout", undefined);
+        console.log("[useAuth] Logout response:", response.status);
+        return response;
+      } catch (error) {
+        console.error("[useAuth] Logout error:", error);
+        throw error;
+      }
     },
     onSuccess: async () => {
+      console.log("[useAuth] Logout successful, clearing session...");
       queryClient.setQueryData(["/api/auth/session"], null);
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/session"] });
+      console.log("[useAuth] Redirecting to login...");
+      setLocation("/login");
+    },
+    onError: (error) => {
+      console.error("[useAuth] Logout mutation error:", error);
+      // Force redirect to login even if logout failed
+      queryClient.setQueryData(["/api/auth/session"], null);
       setLocation("/login");
     },
   });
