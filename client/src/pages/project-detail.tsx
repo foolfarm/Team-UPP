@@ -277,7 +277,7 @@ export default function ProjectDetail() {
 
   return (
     <div className="flex-1 overflow-auto">
-      <div className="max-w-7xl mx-auto px-6 py-6">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 md:py-6">
         <Button
           variant="ghost"
           onClick={() => setLocation("/projects")}
@@ -289,35 +289,39 @@ export default function ProjectDetail() {
         </Button>
 
         <Card className="mb-6">
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between mb-4">
-              <div className="flex-1">
-                <h1 className="text-3xl font-bold mb-2" data-testid="text-project-title">{project.title}</h1>
+          <CardContent className="p-4 md:p-6">
+            <div className="flex flex-col md:flex-row items-start justify-between gap-4 mb-4">
+              <div className="flex-1 w-full md:w-auto">
+                <h1 className="text-2xl md:text-3xl font-bold mb-2" data-testid="text-project-title">{project.title}</h1>
                 {project.description && (
-                  <p className="text-muted-foreground" data-testid="text-project-description">
+                  <p className="text-sm md:text-base text-muted-foreground" data-testid="text-project-description">
                     {project.description}
                   </p>
                 )}
               </div>
               {isAdmin && (
-                <div className="flex gap-2 ml-4">
+                <div className="flex gap-2 w-full md:w-auto">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => setIsEditProjectOpen(true)}
                     data-testid="button-edit-project"
+                    className="flex-1 md:flex-initial"
                   >
-                    <Edit className="w-4 h-4 mr-2" />
-                    Modifica Progetto
+                    <Edit className="w-4 h-4 md:mr-2" />
+                    <span className="hidden sm:inline">Modifica Progetto</span>
+                    <span className="sm:hidden">Modifica</span>
                   </Button>
                   <Button
                     variant="destructive"
                     size="sm"
                     onClick={() => setShowDeleteDialog(true)}
                     data-testid="button-delete-project"
+                    className="flex-1 md:flex-initial"
                   >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Elimina Progetto
+                    <Trash2 className="w-4 h-4 md:mr-2" />
+                    <span className="hidden sm:inline">Elimina Progetto</span>
+                    <span className="sm:hidden">Elimina</span>
                   </Button>
                 </div>
               )}
@@ -353,9 +357,9 @@ export default function ProjectDetail() {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-            <CardTitle>Task del Progetto</CardTitle>
-            <Button onClick={() => setIsCreateTaskOpen(true)} data-testid="button-add-task">
+          <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:space-y-0 pb-4">
+            <CardTitle className="text-lg md:text-xl">Task del Progetto</CardTitle>
+            <Button onClick={() => setIsCreateTaskOpen(true)} data-testid="button-add-task" className="w-full sm:w-auto">
               <Plus className="w-4 h-4 mr-2" />
               Nuovo Task
             </Button>
@@ -365,7 +369,7 @@ export default function ProjectDetail() {
               <div className="space-y-6">
                 {pendingTasks.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+                    <h3 className="text-xs md:text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
                       <Circle className="w-4 h-4" />
                       Da completare ({pendingTasks.length})
                     </h3>
@@ -373,59 +377,59 @@ export default function ProjectDetail() {
                       {pendingTasks.map((task) => (
                         <div
                           key={task.id}
-                          className={`flex items-start gap-3 p-4 border border-border rounded-md hover-elevate transition-all ${
+                          className={`flex items-start gap-2 md:gap-3 p-3 md:p-4 border border-border rounded-md hover-elevate transition-all ${
                             highlightedTaskId === task.id ? 'ring-2 ring-primary bg-accent/20' : ''
                           }`}
                           data-testid={`task-${task.id}`}
                           data-task-id={task.id}
                         >
-                          <Circle className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
+                          <Circle className="w-4 h-4 md:w-5 md:h-5 text-muted-foreground shrink-0 mt-0.5" />
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <div className="flex items-center gap-1 md:gap-2 mb-1 flex-wrap">
                               <Badge 
                                 variant="outline" 
-                                className="text-xs px-2 py-0.5 font-mono shrink-0"
+                                className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 font-mono shrink-0"
                                 data-testid={`task-number-${task.id}`}
                               >
                                 {project?.title || 'NO PROJECT'}-task {task.projectTaskNumber}
                               </Badge>
                               <Badge 
                                 variant="outline"
-                                className="text-xs px-2 py-0.5 font-mono shrink-0 text-muted-foreground"
+                                className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 font-mono shrink-0 text-muted-foreground"
                                 data-testid={`task-global-number-${task.id}`}
                               >
                                 #{String(task.taskNumber).padStart(3, '0')}
                               </Badge>
-                              <p className="font-medium">{task.title}</p>
+                              <p className="text-sm md:text-base font-medium">{task.title}</p>
                             </div>
                             {task.description && (
-                              <p className="text-sm text-muted-foreground mb-2">{task.description}</p>
+                              <p className="text-xs md:text-sm text-muted-foreground mb-2 line-clamp-2">{task.description}</p>
                             )}
-                            <div className="flex items-center gap-3 flex-wrap">
-                              <div className="flex items-center gap-2">
-                                <Avatar className="w-6 h-6">
+                            <div className="flex items-center gap-2 md:gap-3 flex-wrap">
+                              <div className="flex items-center gap-1 md:gap-2">
+                                <Avatar className="w-5 h-5 md:w-6 md:h-6">
                                   <AvatarImage src={task.owner.profileImageUrl || undefined} />
-                                  <AvatarFallback className="text-xs">
+                                  <AvatarFallback className="text-[10px] md:text-xs">
                                     {task.owner.firstName?.[0]}{task.owner.lastName?.[0]}
                                   </AvatarFallback>
                                 </Avatar>
-                                <span className="text-sm text-muted-foreground">
+                                <span className="text-xs md:text-sm text-muted-foreground">
                                   {task.owner.firstName} {task.owner.lastName}
                                 </span>
                               </div>
                               {task.approverId && task.approver && (
-                                <Badge variant="outline" className="text-xs">
+                                <Badge variant="outline" className="text-[10px] md:text-xs">
                                   Approver: {task.approver.firstName} {task.approver.lastName}
                                 </Badge>
                               )}
                               {task.deadline && (
-                                <Badge variant="outline">
+                                <Badge variant="outline" className="text-[10px] md:text-xs">
                                   {format(new Date(task.deadline), "d MMM", { locale: it })}
                                 </Badge>
                               )}
                             </div>
                           </div>
-                          <div className="flex gap-2">
+                          <div className="flex flex-col sm:flex-row gap-1 md:gap-2 shrink-0">
                             {(task.ownerId === user?.id || user?.isAdmin) && (
                               <Button
                                 variant="outline"
@@ -434,8 +438,8 @@ export default function ProjectDetail() {
                                 data-testid={`button-complete-task-${task.id}`}
                                 className="bg-green-500/10 dark:bg-green-500/20 border-green-500/30 text-green-600 dark:text-green-500 hover:bg-green-500/20"
                               >
-                                <CheckCircle2 className="w-4 h-4 mr-2" />
-                                Completa
+                                <CheckCircle2 className="w-3 h-3 md:w-4 md:h-4 sm:mr-2" />
+                                <span className="hidden sm:inline">Completa</span>
                               </Button>
                             )}
                             <Button
@@ -444,7 +448,7 @@ export default function ProjectDetail() {
                               onClick={() => deleteTaskMutation.mutate(task.id)}
                               data-testid={`button-delete-task-${task.id}`}
                             >
-                              <Trash2 className="w-4 h-4 text-destructive" />
+                              <Trash2 className="w-3 h-3 md:w-4 md:h-4 text-destructive" />
                             </Button>
                           </div>
                         </div>
@@ -455,7 +459,7 @@ export default function ProjectDetail() {
 
                 {completedTasks.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
+                    <h3 className="text-xs md:text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4" />
                       Completati ({completedTasks.length})
                     </h3>
@@ -463,61 +467,61 @@ export default function ProjectDetail() {
                       {completedTasks.map((task) => (
                         <div
                           key={task.id}
-                          className={`flex items-start gap-3 p-4 border border-border rounded-md opacity-60 transition-all ${
+                          className={`flex items-start gap-2 md:gap-3 p-3 md:p-4 border border-border rounded-md opacity-60 transition-all ${
                             highlightedTaskId === task.id ? 'ring-2 ring-primary bg-accent/20 opacity-100' : ''
                           }`}
                           data-testid={`task-${task.id}`}
                           data-task-id={task.id}
                         >
-                          <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-500 shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-4 h-4 md:w-5 md:h-5 text-green-600 dark:text-green-500 shrink-0 mt-0.5" />
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <div className="flex items-center gap-1 md:gap-2 mb-1 flex-wrap">
                               <Badge 
                                 variant="outline" 
-                                className="text-xs px-2 py-0.5 font-mono shrink-0 line-through"
+                                className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 font-mono shrink-0 line-through"
                                 data-testid={`task-number-${task.id}`}
                               >
                                 {project?.title || 'NO PROJECT'}-task {task.projectTaskNumber}
                               </Badge>
                               <Badge 
                                 variant="outline"
-                                className="text-xs px-2 py-0.5 font-mono shrink-0 text-muted-foreground line-through"
+                                className="text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 font-mono shrink-0 text-muted-foreground line-through"
                                 data-testid={`task-global-number-${task.id}`}
                               >
                                 #{String(task.taskNumber).padStart(3, '0')}
                               </Badge>
-                              <p className="font-medium line-through">{task.title}</p>
+                              <p className="text-sm md:text-base font-medium line-through">{task.title}</p>
                             </div>
                             {task.description && (
-                              <p className="text-sm text-muted-foreground mb-2 line-through">
+                              <p className="text-xs md:text-sm text-muted-foreground mb-2 line-through line-clamp-2">
                                 {task.description}
                               </p>
                             )}
-                            <div className="flex items-center gap-3 flex-wrap">
-                              <div className="flex items-center gap-2">
-                                <Avatar className="w-6 h-6">
+                            <div className="flex items-center gap-2 md:gap-3 flex-wrap">
+                              <div className="flex items-center gap-1 md:gap-2">
+                                <Avatar className="w-5 h-5 md:w-6 md:h-6">
                                   <AvatarImage src={task.owner.profileImageUrl || undefined} />
-                                  <AvatarFallback className="text-xs">
+                                  <AvatarFallback className="text-[10px] md:text-xs">
                                     {task.owner.firstName?.[0]}{task.owner.lastName?.[0]}
                                   </AvatarFallback>
                                 </Avatar>
-                                <span className="text-sm text-muted-foreground">
+                                <span className="text-xs md:text-sm text-muted-foreground">
                                   {task.owner.firstName} {task.owner.lastName}
                                 </span>
                               </div>
                               {task.approverId && task.approver && (
-                                <Badge variant="outline" className="text-xs">
+                                <Badge variant="outline" className="text-[10px] md:text-xs">
                                   Approver: {task.approver.firstName} {task.approver.lastName}
                                 </Badge>
                               )}
                               {task.deadline && (
-                                <Badge variant="outline">
+                                <Badge variant="outline" className="text-[10px] md:text-xs">
                                   {format(new Date(task.deadline), "d MMM", { locale: it })}
                                 </Badge>
                               )}
                             </div>
                           </div>
-                          <div className="flex gap-2">
+                          <div className="flex flex-col sm:flex-row gap-1 md:gap-2 shrink-0">
                             {(task.ownerId === user?.id || user?.isAdmin) && (
                               <Button
                                 variant="outline"
@@ -526,8 +530,8 @@ export default function ProjectDetail() {
                                 data-testid={`button-reopen-task-${task.id}`}
                                 disabled={reopenTaskMutation.isPending}
                               >
-                                <Circle className="w-4 h-4 mr-2" />
-                                Riapri
+                                <Circle className="w-3 h-3 md:w-4 md:h-4 sm:mr-2" />
+                                <span className="hidden sm:inline">Riapri</span>
                               </Button>
                             )}
                             <Button
@@ -536,7 +540,7 @@ export default function ProjectDetail() {
                               onClick={() => deleteTaskMutation.mutate(task.id)}
                               data-testid={`button-delete-task-${task.id}`}
                             >
-                              <Trash2 className="w-4 h-4 text-destructive" />
+                              <Trash2 className="w-3 h-3 md:w-4 md:h-4 text-destructive" />
                             </Button>
                           </div>
                         </div>
