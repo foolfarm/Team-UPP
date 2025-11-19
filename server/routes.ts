@@ -173,6 +173,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.error("Session destruction error:", err);
           return res.status(500).json({ message: "Failed to destroy session" });
         }
+        // Clear the session cookie from the browser
+        res.clearCookie('connect.sid', {
+          path: '/',
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+        });
         res.json({ message: "Logged out successfully" });
       });
     });
