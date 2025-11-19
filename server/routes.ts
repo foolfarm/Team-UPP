@@ -5,7 +5,7 @@ import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
 import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, insertLeadSchema, insertGiftCardRequestSchema, insertTaskTimeEntrySchema, createTimeEntryInputSchema, updateTimeEntryInputSchema, updateUserSchema, type UpsertUser, type InsertTaskTimeEntry, type User, type TaskTimeEntry } from "@shared/schema";
 import { db } from "./db";
 import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles, giftCardRequests } from "@shared/schema";
-import { eq, and, gte, lte, sql, isNull } from "drizzle-orm";
+import { eq, and, gte, lte, sql, isNull, or, inArray } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
 import bcrypt from "bcrypt";
@@ -1085,27 +1085,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.id;
       
-      // Get all tasks where user is in assignees
+      // Get task IDs where user is an assignee
       const myTaskAssignments = await db.query.taskAssignees.findMany({
         where: eq(taskAssignees.userId, userId),
+        columns: { taskId: true },
+      });
+      
+      const assignedTaskIds = myTaskAssignments.map(a => a.taskId);
+      
+      // Get all tasks where user is owner, approver, or assignee
+      const myTasks = await db.query.tasks.findMany({
+        where: or(
+          eq(tasks.ownerId, userId),
+          eq(tasks.approverId, userId),
+          assignedTaskIds.length > 0 ? inArray(tasks.id, assignedTaskIds) : sql`false`
+        ),
         with: {
-          task: {
+          project: true,
+          owner: true,
+          approver: true,
+          createdBy: true,
+          assignees: {
             with: {
-              project: true,
-              owner: true,
-              approver: true,
-              createdBy: true,
-              assignees: {
-                with: {
-                  user: true,
-                },
-              },
+              user: true,
             },
           },
         },
+        orderBy: (tasks, { desc }) => [desc(tasks.createdAt)],
       });
       
-      const myTasks = myTaskAssignments.map(assignment => assignment.task);
       res.json(myTasks);
     } catch (error) {
       console.error("Error fetching my tasks:", error);
