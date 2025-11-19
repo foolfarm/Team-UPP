@@ -58,13 +58,13 @@ export default function Dashboard() {
   return (
     <div className="flex-1 overflow-auto">
       <div className="max-w-7xl mx-auto px-6 py-6">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-3xl font-bold">Dashboard</h1>
-            <p className="text-muted-foreground mt-1">Panoramica dei progetti e task attivi</p>
+            <h1 className="text-2xl md:text-3xl font-bold">Dashboard</h1>
+            <p className="text-sm md:text-base text-muted-foreground mt-1">Panoramica dei progetti e task attivi</p>
           </div>
           <Link href="/projects/new">
-            <Button data-testid="button-new-project">
+            <Button data-testid="button-new-project" className="w-full sm:w-auto">
               <Plus className="w-4 h-4 mr-2" />
               Nuovo Progetto
             </Button>
@@ -73,56 +73,56 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 md:p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Progetti Attivi</p>
-                  <p className="text-4xl font-bold mt-2" data-testid="text-active-projects">{activeProjects}</p>
+                  <p className="text-xs md:text-sm font-medium text-muted-foreground">Progetti Attivi</p>
+                  <p className="text-3xl md:text-4xl font-bold mt-2" data-testid="text-active-projects">{activeProjects}</p>
                 </div>
-                <div className="p-3 rounded-md bg-primary/10">
-                  <FolderKanban className="w-6 h-6 text-primary" />
+                <div className="p-2 md:p-3 rounded-md bg-primary/10">
+                  <FolderKanban className="w-5 h-5 md:w-6 md:h-6 text-primary" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 md:p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Task Totali</p>
-                  <p className="text-4xl font-bold mt-2" data-testid="text-total-tasks">{totalTasks}</p>
+                  <p className="text-xs md:text-sm font-medium text-muted-foreground">Task Totali</p>
+                  <p className="text-3xl md:text-4xl font-bold mt-2" data-testid="text-total-tasks">{totalTasks}</p>
                 </div>
-                <div className="p-3 rounded-md bg-primary/10">
-                  <Clock className="w-6 h-6 text-primary" />
+                <div className="p-2 md:p-3 rounded-md bg-primary/10">
+                  <Clock className="w-5 h-5 md:w-6 md:h-6 text-primary" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 md:p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Task Completati</p>
-                  <p className="text-4xl font-bold mt-2" data-testid="text-completed-tasks">{completedTasks}</p>
+                  <p className="text-xs md:text-sm font-medium text-muted-foreground">Task Completati</p>
+                  <p className="text-3xl md:text-4xl font-bold mt-2" data-testid="text-completed-tasks">{completedTasks}</p>
                 </div>
-                <div className="p-3 rounded-md bg-primary/10">
-                  <CheckCircle2 className="w-6 h-6 text-primary" />
+                <div className="p-2 md:p-3 rounded-md bg-primary/10">
+                  <CheckCircle2 className="w-5 h-5 md:w-6 md:h-6 text-primary" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 md:p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">I Miei Task</p>
-                  <p className="text-4xl font-bold mt-2" data-testid="text-my-tasks">{pendingTasks}</p>
+                  <p className="text-xs md:text-sm font-medium text-muted-foreground">I Miei Task</p>
+                  <p className="text-3xl md:text-4xl font-bold mt-2" data-testid="text-my-tasks">{pendingTasks}</p>
                 </div>
-                <div className="p-3 rounded-md bg-primary/10">
-                  <UsersIcon className="w-6 h-6 text-primary" />
+                <div className="p-2 md:p-3 rounded-md bg-primary/10">
+                  <UsersIcon className="w-5 h-5 md:w-6 md:h-6 text-primary" />
                 </div>
               </div>
             </CardContent>
@@ -132,8 +132,8 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-                <CardTitle>Progetti Recenti</CardTitle>
+              <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:space-y-0 pb-4">
+                <CardTitle className="text-lg md:text-xl">Progetti Recenti</CardTitle>
                 <Link href="/projects">
                   <Button variant="ghost" size="sm" data-testid="button-view-all-projects">
                     Vedi tutti
@@ -208,7 +208,7 @@ export default function Dashboard() {
           <div>
             <Card>
               <CardHeader>
-                <CardTitle>I Miei Task</CardTitle>
+                <CardTitle className="text-lg md:text-xl">I Miei Task</CardTitle>
               </CardHeader>
               <CardContent>
                 {tasksLoading ? (
