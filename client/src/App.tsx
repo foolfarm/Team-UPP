@@ -13,9 +13,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { useMutation } from "@tanstack/react-query";
 import { Menu, LogOut } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
 import teamUppLogo from "@assets/generated_images/TeamUpp_logo_icon_design_6d72b36f.png";
 import foolFarmLogo from "@assets/Logo FF Usa_1762589317784.png";
 import Landing from "@/pages/landing";
@@ -42,22 +40,7 @@ import NotFound from "@/pages/not-found";
 
 function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   const defaultOpen = typeof window !== 'undefined' && window.innerWidth >= 768;
-  const { user } = useAuth();
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  const logoutMutation = useMutation({
-    mutationFn: async () => {
-      await apiRequest("/api/auth/logout", { method: "POST" });
-    },
-    onSuccess: () => {
-      window.location.href = "/login";
-    },
-  });
-
-  const logout = () => {
-    setIsLoggingOut(true);
-    logoutMutation.mutate();
-  };
+  const { user, logout, isLoggingOut } = useAuth();
   
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
