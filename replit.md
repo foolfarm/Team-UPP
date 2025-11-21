@@ -3,7 +3,17 @@
 ## Overview
 TeamUpp is an internal billboard-style task tracking application for the Foolfarm team, designed to visualize activities as cards with assignments and deadlines. It also incorporates a democratic events management system where all authenticated users can create, edit, and delete events, with public viewing and registration.
 
-## Recent Changes (November 19, 2025)
+## Recent Changes (November 21, 2025)
+- **Billboard Toolbar Restructuring**: Transformed toolbar from vertical sidebar layout to compact horizontal full-width bar positioned below header:
+  - Sticky positioning (`top-[65px]`) to remain visible during scroll
+  - Full-width design with glassmorphism effect (bg-card/95, backdrop-blur)
+  - All controls on single row: Vista dropdown, Active/Completed tabs, action buttons
+  - Responsive with overflow-x-auto for horizontal scrolling on mobile
+  - Admin-only buttons (Gestisci Eventi, Test Notifiche, Gestisci Inviti) conditionally rendered
+  - Hero Stats Bar repositioned after toolbar (instead of before)
+  - Verified with Playwright tests across desktop (1920x1080), tablet (768x1024), and mobile (375x667)
+
+## Previous Changes (November 19, 2025)
 - **I Miei Task Visibility Fix**: Fixed critical bug where tasks didn't appear in "I Miei Task" page after completion. Modified `/api/tasks/my` endpoint to include tasks where user is owner, approver, or assignee (previously only showed tasks where user was assignee)
 - **Production Logout Fix**: Added `res.clearCookie('connect.sid')` to logout endpoint with proper security flags (httpOnly, secure in production, sameSite: lax) to ensure session cookie is removed from browser
 - **Mobile Responsiveness Improvements**: Comprehensive mobile-first responsive design updates across Dashboard, I Miei Task, and Billboard/Project Detail pages:
