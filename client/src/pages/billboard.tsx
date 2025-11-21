@@ -603,64 +603,15 @@ export default function Billboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Hero Stats Bar */}
-      {user && allTasks && (
-        <div className="border-b border-border bg-muted/30">
-          <div className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-12 py-4 sm:py-6 md:py-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">Totale Task</p>
-                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold">{allTasks.length}</p>
-                  </div>
-                  <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-primary/40" />
-                </div>
-              </div>
-              
-              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">Completati</p>
-                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-green-600 dark:text-[#32d74b]">{allTasks.filter(t => t.completed).length}</p>
-                  </div>
-                  <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-green-600/40 dark:text-[#32d74b]/40" />
-                </div>
-              </div>
-              
-              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">In Corso</p>
-                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-yellow-600 dark:text-[#ffd60a]">{allTasks.filter(t => !t.completed).length}</p>
-                  </div>
-                  <Clock className="w-8 h-8 sm:w-10 sm:h-10 text-yellow-600/40 dark:text-[#ffd60a]/40" />
-                </div>
-              </div>
-              
-              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">Progetti</p>
-                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold">{new Set(allTasks.map(t => t.projectId)).size}</p>
-                  </div>
-                  <Calendar className="w-8 h-8 sm:w-10 sm:h-10 text-primary/40" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="mx-auto max-w-[1800px] px-4 py-6 md:px-8 md:py-8 lg:px-12 lg:py-12 flex flex-col xl:flex-row gap-6 xl:gap-8">
-        <main className="flex-1 min-w-0 w-full xl:w-auto overflow-x-hidden">
-          {/* Toolbar */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 md:gap-6 mb-8 md:mb-12 bg-card rounded-2xl md:rounded-3xl p-4 md:p-6 border shadow-lg">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
-            <div className="flex items-center gap-3">
-              <span className="text-xs md:text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Vista:</span>
+      {/* Compact Horizontal Toolbar */}
+      <div className="sticky top-[65px] z-40 border-b border-border bg-card/95 backdrop-blur-sm shadow-sm">
+        <div className="px-3 sm:px-4 md:px-6 lg:px-8 py-2.5">
+          <div className="flex items-center gap-2 sm:gap-3 md:gap-4 overflow-x-auto scrollbar-thin">
+            {/* Vista Select */}
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Vista:</span>
               <Select value={groupBy} onValueChange={(value) => setGroupBy(value as GroupBy)}>
-                <SelectTrigger className="w-full sm:w-48 h-10 md:h-12 bg-muted border-border rounded-lg md:rounded-xl font-medium" data-testid="select-group-by">
+                <SelectTrigger className="w-32 sm:w-40 h-9 bg-muted border-border rounded-lg font-medium text-xs sm:text-sm" data-testid="select-group-by">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -672,27 +623,31 @@ export default function Billboard() {
               </Select>
             </div>
 
-            <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "active" | "completed")}>
-              <TabsList className="h-10 md:h-12 bg-muted p-1">
+            {/* Tabs */}
+            <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "active" | "completed")} className="flex-shrink-0">
+              <TabsList className="h-9 bg-muted p-0.5">
                 <TabsTrigger 
                   value="active" 
                   data-testid="tab-active-tasks"
-                  className="h-8 md:h-10 px-4 md:px-6 text-sm md:text-base font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                  className="h-8 px-3 sm:px-4 text-xs sm:text-sm font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                 >
                   Task Attivi
                 </TabsTrigger>
                 <TabsTrigger 
                   value="completed" 
                   data-testid="tab-completed-tasks"
-                  className="h-8 md:h-10 px-4 md:px-6 text-sm md:text-base font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                  className="h-8 px-3 sm:px-4 text-xs sm:text-sm font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                 >
                   Task Completati
                 </TabsTrigger>
               </TabsList>
             </Tabs>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+            {/* Divider */}
+            <div className="h-6 w-px bg-border flex-shrink-0 hidden sm:block" />
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2 flex-shrink-0">
             {user && (
               <>
                 <CreateTaskDialog 
@@ -733,31 +688,34 @@ export default function Billboard() {
                 {user?.isAdmin ? (
                   <Button 
                     variant="outline"
+                    size="sm"
                     onClick={() => setShowCreateProjectDialog(true)}
                     data-testid="button-create-project-header"
-                    className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl font-semibold text-sm md:text-base"
+                    className="h-9 px-3 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap"
                   >
-                    <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
-                    <span className="hidden sm:inline">Crea</span> Progetto
+                    <Plus className="w-3.5 h-3.5 mr-1.5" />
+                    <span className="hidden md:inline">Crea </span>Progetto
                   </Button>
                 ) : (
                   <Button 
                     variant="outline"
+                    size="sm"
                     onClick={() => setShowRequestProjectDialog(true)}
                     data-testid="button-request-project-header"
-                    className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl font-semibold text-sm md:text-base"
+                    className="h-9 px-3 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap"
                   >
-                    <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
-                    <span className="hidden sm:inline">Apri</span> Progetto
+                    <Plus className="w-3.5 h-3.5 mr-1.5" />
+                    <span className="hidden md:inline">Apri </span>Progetto
                   </Button>
                 )}
                 <Button 
                   onClick={() => setShowCreateTaskDialog(true)}
                   data-testid="button-create-task-header"
-                  className="h-10 md:h-12 px-4 md:px-8 rounded-lg md:rounded-xl bg-primary font-semibold shadow-[0_4px_12px_rgba(10,132,255,0.4)] transition-all text-sm md:text-base"
+                  size="sm"
+                  className="h-9 px-3 rounded-lg bg-primary font-medium text-xs sm:text-sm whitespace-nowrap"
                 >
-                  <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
-                  <span className="hidden sm:inline">Crea</span> Task
+                  <Plus className="w-3.5 h-3.5 mr-1.5" />
+                  <span className="hidden md:inline">Crea </span>Task
                 </Button>
               </>
             )}
@@ -767,8 +725,8 @@ export default function Billboard() {
                 <AdminEventsDialog />
                 <Button 
                   variant="outline" 
-                  size="default" 
-                  className="h-10 md:h-12 px-4 md:px-6 rounded-lg md:rounded-xl text-sm md:text-base" 
+                  size="sm" 
+                  className="h-9 px-3 rounded-lg text-xs sm:text-sm whitespace-nowrap" 
                   data-testid="button-send-notifications"
                   onClick={() => {
                     if (confirm("Inviare le notifiche email di riepilogo attività a tutti gli utenti?")) {
@@ -777,14 +735,14 @@ export default function Billboard() {
                   }}
                   disabled={sendNotificationsMutation.isPending}
                 >
-                  <Mail className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
-                  <span className="hidden sm:inline">Test </span>Notifiche
+                  <Mail className="w-3.5 h-3.5 mr-1.5" />
+                  <span className="hidden lg:inline">Test </span>Notifiche
                 </Button>
                 <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
                   <DialogTrigger asChild>
-                    <Button variant="outline" size="default" className="h-10 md:h-12 px-4 md:px-6 rounded-lg md:rounded-xl text-sm md:text-base" data-testid="button-admin-invites">
-                      <Plus className="w-4 h-4 md:w-5 md:h-5 mr-1 md:mr-2" />
-                      <span className="hidden sm:inline">Gestisci </span>Inviti
+                    <Button variant="outline" size="sm" className="h-9 px-3 rounded-lg text-xs sm:text-sm whitespace-nowrap" data-testid="button-admin-invites">
+                      <Plus className="w-3.5 h-3.5 mr-1.5" />
+                      <span className="hidden lg:inline">Gestisci </span>Inviti
                     </Button>
                   </DialogTrigger>
                 <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-2xl max-h-[80vh] overflow-y-auto">
@@ -954,9 +912,62 @@ export default function Billboard() {
               </Dialog>
               </>
             )}
+            </div>
           </div>
         </div>
-        
+      </div>
+
+      {/* Hero Stats Bar */}
+      {user && allTasks && (
+        <div className="border-b border-border bg-muted/30">
+          <div className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-12 py-4 sm:py-6 md:py-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">Totale Task</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold">{allTasks.length}</p>
+                  </div>
+                  <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-primary/40" />
+                </div>
+              </div>
+              
+              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">Completati</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-green-600 dark:text-[#32d74b]">{allTasks.filter(t => t.completed).length}</p>
+                  </div>
+                  <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-green-600/40 dark:text-[#32d74b]/40" />
+                </div>
+              </div>
+              
+              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">In Corso</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold text-yellow-600 dark:text-[#ffd60a]">{allTasks.filter(t => !t.completed).length}</p>
+                  </div>
+                  <Clock className="w-8 h-8 sm:w-10 sm:h-10 text-yellow-600/40 dark:text-[#ffd60a]/40" />
+                </div>
+              </div>
+              
+              <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wider mb-1 sm:mb-2">Progetti</p>
+                    <p className="text-3xl sm:text-4xl lg:text-5xl font-bold">{new Set(allTasks.map(t => t.projectId)).size}</p>
+                  </div>
+                  <Calendar className="w-8 h-8 sm:w-10 sm:h-10 text-primary/40" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="mx-auto max-w-[1800px] px-4 py-6 md:px-8 md:py-8 lg:px-12 lg:py-12 flex flex-col xl:flex-row gap-6 xl:gap-8">
+        <main className="flex-1 min-w-0 w-full xl:w-auto overflow-x-hidden">
         {/* Deadline Banner - Alert visibile per task in scadenza */}
         <DeadlineBanner userId={user?.id || null} />
         
