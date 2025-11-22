@@ -603,15 +603,16 @@ export default function Billboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Integrated Command Toolbar - Centered & Sticky with Header - Mobile Optimized */}
-      <div className="sticky top-[65px] z-40 border-b border-border bg-background/95 backdrop-blur-sm">
-        <div className="max-w-4xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-2 sm:py-3">
-          <div className="flex items-center justify-center gap-1.5 sm:gap-3 md:gap-4 flex-wrap">
-            {/* Vista Select - Compact on mobile */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-              <span className="hidden sm:inline text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Vista:</span>
+      {/* Billboard Command Toolbar - Two Tier Layout */}
+      <div className="border-b border-border bg-background">
+        <div className="max-w-4xl mx-auto px-4 py-4">
+          <div className="flex flex-col gap-3">
+            
+            {/* Row 1: Vista Selection + Filters */}
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">VISTA:</span>
               <Select value={groupBy} onValueChange={(value) => setGroupBy(value as GroupBy)}>
-                <SelectTrigger className="w-28 sm:w-40 h-8 sm:h-9 bg-muted border-border rounded-lg font-medium text-xs sm:text-sm" data-testid="select-group-by">
+                <SelectTrigger className="w-40 bg-muted border-border rounded-lg font-medium text-sm" data-testid="select-group-by">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -621,298 +622,286 @@ export default function Billboard() {
                   <SelectItem value="project">Progetto</SelectItem>
                 </SelectContent>
               </Select>
+
+              <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "active" | "completed")}>
+                <TabsList className="bg-muted">
+                  <TabsTrigger 
+                    value="active" 
+                    data-testid="tab-active-tasks"
+                    className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                  >
+                    Attivi
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="completed" 
+                    data-testid="tab-completed-tasks"
+                    className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                  >
+                    Completati
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
 
-            {/* Tabs - Compact on mobile */}
-            <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "active" | "completed")} className="flex-shrink-0">
-              <TabsList className="h-8 sm:h-9 bg-muted p-0.5">
-                <TabsTrigger 
-                  value="active" 
-                  data-testid="tab-active-tasks"
-                  className="h-7 sm:h-8 px-2 sm:px-4 text-xs sm:text-sm font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                >
-                  Attivi
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="completed" 
-                  data-testid="tab-completed-tasks"
-                  className="h-7 sm:h-8 px-2 sm:px-4 text-xs sm:text-sm font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                >
-                  Completati
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-
-            {/* Divider */}
-            <div className="h-6 w-px bg-border flex-shrink-0 hidden sm:block" />
-
-            {/* Action Buttons - Compact on mobile */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 flex-wrap">
-            {user && (
-              <>
-                <CreateTaskDialog 
-                  open={showCreateTaskDialog} 
-                  onOpenChange={(open) => {
-                    setShowCreateTaskDialog(open);
-                    if (!open) {
-                      setTaskToDuplicate(null); // Clear duplicate task when dialog closes
-                    }
-                  }}
-                  initialTask={taskToDuplicate ? {
-                    title: taskToDuplicate.title + " (copia)",
-                    description: taskToDuplicate.description,
-                    projectId: taskToDuplicate.projectId,
-                    ownerId: taskToDuplicate.ownerId,
-                    approverId: taskToDuplicate.approverId,
-                    assigneeIds: taskToDuplicate.assignees?.map(a => a.userId) || [],
-                    status: "pending", // Reset to pending for duplicated tasks
-                    priority: taskToDuplicate.priority || undefined,
-                    deadline: taskToDuplicate.deadline,
-                    // PDF metadata is not duplicated by default
-                  } : undefined}
-                  mode={taskToDuplicate ? "duplicate" : "create"}
-                />
-                <CreateProjectDialog 
-                  open={showCreateProjectDialog} 
-                  onOpenChange={setShowCreateProjectDialog}
-                />
-                <RequestProjectDialog 
-                  open={showRequestProjectDialog} 
-                  onOpenChange={setShowRequestProjectDialog}
-                />
-                <EditTaskDialog 
-                  task={taskToEdit}
-                  open={!!taskToEdit} 
-                  onOpenChange={(open) => !open && setTaskToEdit(null)}
-                />
-                <Button 
-                  onClick={() => setShowCreateTaskDialog(true)}
-                  data-testid="button-create-task-header"
-                  size="sm"
-                  className="h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-primary font-medium text-xs sm:text-sm whitespace-nowrap"
-                >
-                  <Plus className="w-3.5 h-3.5 sm:mr-1.5" />
-                  <span className="hidden sm:inline">Task</span>
-                </Button>
-                {user?.isAdmin ? (
+            {/* Row 2: Action Buttons */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {user && (
+                <>
+                  <CreateTaskDialog 
+                    open={showCreateTaskDialog} 
+                    onOpenChange={(open) => {
+                      setShowCreateTaskDialog(open);
+                      if (!open) {
+                        setTaskToDuplicate(null);
+                      }
+                    }}
+                    initialTask={taskToDuplicate ? {
+                      title: taskToDuplicate.title + " (copia)",
+                      description: taskToDuplicate.description,
+                      projectId: taskToDuplicate.projectId,
+                      ownerId: taskToDuplicate.ownerId,
+                      approverId: taskToDuplicate.approverId,
+                      assigneeIds: taskToDuplicate.assignees?.map(a => a.userId) || [],
+                      status: "pending",
+                      priority: taskToDuplicate.priority || undefined,
+                      deadline: taskToDuplicate.deadline,
+                    } : undefined}
+                    mode={taskToDuplicate ? "duplicate" : "create"}
+                  />
+                  <CreateProjectDialog 
+                    open={showCreateProjectDialog} 
+                    onOpenChange={setShowCreateProjectDialog}
+                  />
+                  <RequestProjectDialog 
+                    open={showRequestProjectDialog} 
+                    onOpenChange={setShowRequestProjectDialog}
+                  />
+                  <EditTaskDialog 
+                    task={taskToEdit}
+                    open={!!taskToEdit} 
+                    onOpenChange={(open) => !open && setTaskToEdit(null)}
+                  />
                   <Button 
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowCreateProjectDialog(true)}
-                    data-testid="button-create-project-header"
-                    className="h-8 sm:h-9 px-2 sm:px-3 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap"
+                    onClick={() => setShowCreateTaskDialog(true)}
+                    data-testid="button-create-task-header"
                   >
-                    <Plus className="w-3.5 h-3.5 sm:mr-1.5" />
-                    <span className="hidden lg:inline">Progetto</span>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Task
                   </Button>
-                ) : (
-                  <Button 
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowRequestProjectDialog(true)}
-                    data-testid="button-request-project-header"
-                    className="h-8 sm:h-9 px-2 sm:px-3 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5 sm:mr-1.5" />
-                    <span className="hidden lg:inline">Progetto</span>
-                  </Button>
-                )}
-              </>
-            )}
-
-            {user?.isAdmin && (
-              <>
-                <AdminEventsDialog />
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="h-8 sm:h-9 px-2 sm:px-3 rounded-lg text-xs sm:text-sm whitespace-nowrap" 
-                  data-testid="button-send-notifications"
-                  onClick={() => {
-                    if (confirm("Inviare le notifiche email di riepilogo attività a tutti gli utenti?")) {
-                      sendNotificationsMutation.mutate();
-                    }
-                  }}
-                  disabled={sendNotificationsMutation.isPending}
-                >
-                  <Mail className="w-3.5 h-3.5 mr-1.5" />
-                  <span className="hidden lg:inline">Test </span>Notifiche
-                </Button>
-                <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
-                  <DialogTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-8 sm:h-9 px-2 sm:px-3 rounded-lg text-xs sm:text-sm whitespace-nowrap" data-testid="button-admin-invites">
-                      <Plus className="w-3.5 h-3.5 sm:mr-1.5" />
-                      <span className="hidden lg:inline">Gestisci </span>Inviti
+                  {user?.isAdmin ? (
+                    <Button 
+                      variant="outline"
+                      onClick={() => setShowCreateProjectDialog(true)}
+                      data-testid="button-create-project-header"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      Progetto
                     </Button>
-                  </DialogTrigger>
-                <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-2xl max-h-[80vh] overflow-y-auto">
-                  <DialogHeader>
-                    <DialogTitle>Gestione Inviti</DialogTitle>
-                    <DialogDescription>
-                      Genera link di invito per far accedere nuovi membri al team
-                    </DialogDescription>
-                  </DialogHeader>
+                  ) : (
+                    <Button 
+                      variant="outline"
+                      onClick={() => setShowRequestProjectDialog(true)}
+                      data-testid="button-request-project-header"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      Progetto
+                    </Button>
+                  )}
+                </>
+              )}
 
-                  <div className="space-y-4">
-                    <div className="space-y-3 p-4 rounded-lg border">
-                      <label className="text-sm font-medium">
-                        Nome <span className="text-destructive">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={inviteFirstName}
-                        onChange={(e) => setInviteFirstName(e.target.value)}
-                        placeholder="Mario"
-                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                        data-testid="input-invitation-firstname"
-                      />
-                      
-                      <label className="text-sm font-medium">
-                        Cognome <span className="text-destructive">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={inviteLastName}
-                        onChange={(e) => setInviteLastName(e.target.value)}
-                        placeholder="Rossi"
-                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                        data-testid="input-invitation-lastname"
-                      />
-                      
-                      <label className="text-sm font-medium">
-                        Email (Opzionale)
-                      </label>
-                      <input
-                        type="email"
-                        value={inviteEmail}
-                        onChange={(e) => setInviteEmail(e.target.value)}
-                        placeholder="user@example.com"
-                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                        data-testid="input-invitation-email"
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Verrà generato un codice a 4 cifre per l'accesso rapido
-                      </p>
-                      <Button
-                        onClick={() => createInvitationMutation.mutate({ 
-                          firstName: inviteFirstName, 
-                          lastName: inviteLastName, 
-                          email: inviteEmail || undefined 
-                        })}
-                        disabled={createInvitationMutation.isPending || !inviteFirstName || !inviteLastName}
-                        className="w-full"
-                        data-testid="button-generate-invitation"
-                      >
+              {user?.isAdmin && (
+                <>
+                  <AdminEventsDialog />
+                  <Button 
+                    variant="outline" 
+                    data-testid="button-send-notifications"
+                    onClick={() => {
+                      if (confirm("Inviare le notifiche email di riepilogo attività a tutti gli utenti?")) {
+                        sendNotificationsMutation.mutate();
+                      }
+                    }}
+                    disabled={sendNotificationsMutation.isPending}
+                  >
+                    <Mail className="w-4 h-4 mr-2" />
+                    Test Notifiche
+                  </Button>
+                  <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" data-testid="button-admin-invites">
                         <Plus className="w-4 h-4 mr-2" />
-                        Genera Invito
+                        Gestisci Inviti
                       </Button>
-                    </div>
+                    </DialogTrigger>
+                    <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-2xl max-h-[80vh] overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle>Gestione Inviti</DialogTitle>
+                        <DialogDescription>
+                          Genera link di invito per far accedere nuovi membri al team
+                        </DialogDescription>
+                      </DialogHeader>
 
-                    <div className="space-y-2">
-                      <h3 className="text-sm font-medium">Inviti Esistenti</h3>
-                      {invitations && invitations.length > 0 ? (
-                        <div className="space-y-2">
-                          {invitations.map((inv) => (
-                            <Card key={inv.id} className="p-4">
-                              <div className="flex items-center justify-between gap-4">
-                                <div className="flex-1 min-w-0 space-y-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-sm">{inv.firstName} {inv.lastName}</span>
-                                    <Badge className="bg-primary/20 text-primary font-mono font-bold">
-                                      {inv.accessCode}
-                                    </Badge>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    {inv.usedAt ? (
-                                      <Badge variant="secondary" className="gap-1">
-                                        <Check className="w-3 h-3" />
-                                        Usato
-                                      </Badge>
-                                    ) : new Date() > new Date(inv.expiresAt) ? (
-                                      <Badge variant="destructive" className="gap-1">
-                                        <X className="w-3 h-3" />
-                                        Scaduto
-                                      </Badge>
-                                    ) : (
-                                      <Badge variant="default" className="gap-1">
-                                        Attivo
-                                      </Badge>
-                                    )}
-                                    <span className="text-xs text-muted-foreground">
-                                      Creato {format(new Date(inv.createdAt), "d MMM yyyy", { locale: it })}
-                                    </span>
-                                  </div>
-                                  <p className="text-xs text-muted-foreground truncate">
-                                    {inv.usedAt 
-                                      ? `Usato da ${inv.usedBy?.email || "Utente sconosciuto"}`
-                                      : `Scade ${format(new Date(inv.expiresAt), "d MMM yyyy", { locale: it })}`
-                                    }
-                                  </p>
-                                </div>
-                                {!inv.usedAt && new Date() <= new Date(inv.expiresAt) && (
-                                  <div className="flex gap-2">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => {
-                                        navigator.clipboard.writeText(inv.accessCode);
-                                        setCopiedCode(inv.accessCode);
-                                        setTimeout(() => setCopiedCode(null), 2000);
-                                        toast({
-                                          title: "Codice copiato",
-                                          description: `Codice ${inv.accessCode} copiato`,
-                                        });
-                                      }}
-                                      data-testid={`button-copy-code-${inv.id}`}
-                                    >
-                                      {copiedCode === inv.accessCode ? (
-                                        <>
-                                          <Check className="w-4 h-4 mr-2" />
-                                          Copiato
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Copy className="w-4 h-4 mr-2" />
-                                          Codice
-                                        </>
-                                      )}
-                                    </Button>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => copyInviteLink(inv.token)}
-                                      data-testid={`button-copy-invite-${inv.id}`}
-                                    >
-                                      {copiedToken === inv.token ? (
-                                        <>
-                                          <Check className="w-4 h-4 mr-2" />
-                                          Copiato
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Copy className="w-4 h-4 mr-2" />
-                                          Link
-                                        </>
-                                      )}
-                                    </Button>
-                                  </div>
-                                )}
-                              </div>
-                            </Card>
-                          ))}
+                      <div className="space-y-4">
+                        <div className="space-y-3 p-4 rounded-lg border">
+                          <label className="text-sm font-medium">
+                            Nome <span className="text-destructive">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={inviteFirstName}
+                            onChange={(e) => setInviteFirstName(e.target.value)}
+                            placeholder="Mario"
+                            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                            data-testid="input-invitation-firstname"
+                          />
+                          
+                          <label className="text-sm font-medium">
+                            Cognome <span className="text-destructive">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={inviteLastName}
+                            onChange={(e) => setInviteLastName(e.target.value)}
+                            placeholder="Rossi"
+                            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                            data-testid="input-invitation-lastname"
+                          />
+                          
+                          <label className="text-sm font-medium">
+                            Email (Opzionale)
+                          </label>
+                          <input
+                            type="email"
+                            value={inviteEmail}
+                            onChange={(e) => setInviteEmail(e.target.value)}
+                            placeholder="user@example.com"
+                            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                            data-testid="input-invitation-email"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            Verrà generato un codice a 4 cifre per l'accesso rapido
+                          </p>
+                          <Button
+                            onClick={() => createInvitationMutation.mutate({ 
+                              firstName: inviteFirstName, 
+                              lastName: inviteLastName, 
+                              email: inviteEmail || undefined 
+                            })}
+                            disabled={createInvitationMutation.isPending || !inviteFirstName || !inviteLastName}
+                            className="w-full"
+                            data-testid="button-generate-invitation"
+                          >
+                            <Plus className="w-4 h-4 mr-2" />
+                            Genera Invito
+                          </Button>
                         </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground text-center py-4">
-                          Nessun invito creato
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
-              </>
-            )}
+
+                        <div className="space-y-2">
+                          <h3 className="text-sm font-medium">Inviti Esistenti</h3>
+                          {invitations && invitations.length > 0 ? (
+                            <div className="space-y-2">
+                              {invitations.map((inv) => (
+                                <Card key={inv.id} className="p-4">
+                                  <div className="flex items-center justify-between gap-4">
+                                    <div className="flex-1 min-w-0 space-y-2">
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-semibold text-sm">{inv.firstName} {inv.lastName}</span>
+                                        <Badge className="bg-primary/20 text-primary font-mono font-bold">
+                                          {inv.accessCode}
+                                        </Badge>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        {inv.usedAt ? (
+                                          <Badge variant="secondary" className="gap-1">
+                                            <Check className="w-3 h-3" />
+                                            Usato
+                                          </Badge>
+                                        ) : new Date() > new Date(inv.expiresAt) ? (
+                                          <Badge variant="destructive" className="gap-1">
+                                            <X className="w-3 h-3" />
+                                            Scaduto
+                                          </Badge>
+                                        ) : (
+                                          <Badge variant="default" className="gap-1">
+                                            Attivo
+                                          </Badge>
+                                        )}
+                                        <span className="text-xs text-muted-foreground">
+                                          Creato {format(new Date(inv.createdAt), "d MMM yyyy", { locale: it })}
+                                        </span>
+                                      </div>
+                                      <p className="text-xs text-muted-foreground truncate">
+                                        {inv.usedAt 
+                                          ? `Usato da ${inv.usedBy?.email || "Utente sconosciuto"}`
+                                          : `Scade ${format(new Date(inv.expiresAt), "d MMM yyyy", { locale: it })}`
+                                        }
+                                      </p>
+                                    </div>
+                                    {!inv.usedAt && new Date() <= new Date(inv.expiresAt) && (
+                                      <div className="flex gap-2">
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => {
+                                            navigator.clipboard.writeText(inv.accessCode);
+                                            setCopiedCode(inv.accessCode);
+                                            setTimeout(() => setCopiedCode(null), 2000);
+                                            toast({
+                                              title: "Codice copiato",
+                                              description: `Codice ${inv.accessCode} copiato`,
+                                            });
+                                          }}
+                                          data-testid={`button-copy-code-${inv.id}`}
+                                        >
+                                          {copiedCode === inv.accessCode ? (
+                                            <>
+                                              <Check className="w-4 h-4 mr-2" />
+                                              Copiato
+                                            </>
+                                          ) : (
+                                            <>
+                                              <Copy className="w-4 h-4 mr-2" />
+                                              Codice
+                                            </>
+                                          )}
+                                        </Button>
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => copyInviteLink(inv.token)}
+                                          data-testid={`button-copy-invite-${inv.id}`}
+                                        >
+                                          {copiedToken === inv.token ? (
+                                            <>
+                                              <Check className="w-4 h-4 mr-2" />
+                                              Copiato
+                                            </>
+                                          ) : (
+                                            <>
+                                              <Copy className="w-4 h-4 mr-2" />
+                                              Link
+                                            </>
+                                          )}
+                                        </Button>
+                                      </div>
+                                    )}
+                                  </div>
+                                </Card>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-sm text-muted-foreground text-center py-4">
+                              Nessun invito creato
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </>
+              )}
             </div>
+
           </div>
         </div>
       </div>
