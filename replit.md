@@ -6,6 +6,7 @@ TeamUpp is an internal billboard-style task tracking application for the Foolfar
 ## Recent Changes (November 22, 2025)
 - **Billboard Upcoming Events Panel**: Replaced "Registrazioni Riunioni" section with "Prossimi Eventi" in Billboard page right sidebar:
   - New component `UpcomingEventsPanel` shows next 3 upcoming events sorted by date ascending
+  - **Sidebar Order**: Positioned between Annunci and Top Tasker (Annunci → Prossimi Eventi → Top Tasker)
   - Smart filtering: events with date >= now (includes same-day events)
   - Compact sidebar design with calendar icon, event title, date/time, location
   - Hash anchor navigation: clicking card navigates to `/events#event-{id}` with automatic scroll

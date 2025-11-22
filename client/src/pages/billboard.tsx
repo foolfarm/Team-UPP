@@ -1351,12 +1351,12 @@ export default function Billboard() {
 
         </main>
 
-        {/* Right Column - Announcements, Leaderboard, and Upcoming Events */}
+        {/* Right Column - Announcements, Upcoming Events, and Leaderboard */}
         <aside className="w-full xl:w-96 xl:flex-shrink-0">
           <div className="xl:sticky xl:top-6 space-y-6">
             <AnnouncementsPanel isAdmin={user?.isAdmin || false} />
-            <GamificationLeaderboard />
             <UpcomingEventsPanel />
+            <GamificationLeaderboard />
           </div>
         </aside>
       </div>
