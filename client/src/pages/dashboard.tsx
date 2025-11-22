@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, FolderKanban, CheckCircle2, Clock, Users as UsersIcon } from "lucide-react";
+import { Plus, FolderKanban, CheckCircle2, Clock, Users as UsersIcon, Calendar, MapPin } from "lucide-react";
 import { Link } from "wouter";
-import { format } from "date-fns";
+import { format, isAfter } from "date-fns";
 import { it } from "date-fns/locale";
-import type { Project, Task, User } from "@shared/schema";
+import type { Project, Task, User, Event } from "@shared/schema";
 
 type ProjectWithDetails = Project & {
   tasks: Task[];
@@ -43,6 +43,11 @@ export default function Dashboard() {
 
   const { data: myTasks, isLoading: tasksLoading } = useQuery<(Task & { project: Project; assignedTo: User })[]>({
     queryKey: ["/api/tasks/my"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: events, isLoading: eventsLoading } = useQuery<Event[]>({
+    queryKey: ["/api/events"],
     enabled: isAuthenticated,
   });
 
@@ -264,6 +269,107 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </div>
+        </div>
+
+        {/* Prossimi Eventi Section */}
+        <div className="mt-6">
+          <Card>
+            <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:space-y-0 pb-4">
+              <CardTitle className="text-lg md:text-xl">Prossimi Eventi</CardTitle>
+              <Link href="/events">
+                <Button variant="ghost" size="sm" data-testid="button-view-all-events">
+                  Vedi tutti
+                </Button>
+              </Link>
+            </CardHeader>
+            <CardContent>
+              {eventsLoading ? (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="space-y-2">
+                      <Skeleton className="h-32 w-full" />
+                    </div>
+                  ))}
+                </div>
+              ) : events && events.length > 0 ? (
+                (() => {
+                  const now = new Date();
+                  const upcomingEvents = events
+                    .filter(event => new Date(event.eventDate) >= now)
+                    .slice(0, 3);
+
+                  return upcomingEvents.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {upcomingEvents.map((event) => (
+                        <Link key={event.id} href={`/events#event-${event.id}`}>
+                          <div
+                            className="p-4 border border-border rounded-lg hover-elevate cursor-pointer"
+                            data-testid={`card-event-${event.id}`}
+                          >
+                          <div className="flex items-start gap-3 mb-3">
+                            <div className="p-2 rounded-md bg-primary/10 shrink-0">
+                              <Calendar className="w-5 h-5 text-primary" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h3 className="font-semibold text-base mb-1 line-clamp-2" data-testid={`event-title-${event.id}`}>
+                                {event.title}
+                              </h3>
+                              {event.description && (
+                                <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
+                                  {event.description}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2 text-sm">
+                              <Clock className="w-4 h-4 text-muted-foreground" />
+                              <span className="text-muted-foreground">
+                                {format(new Date(event.eventDate), "d MMMM yyyy 'alle' HH:mm", { locale: it })}
+                              </span>
+                            </div>
+                            
+                            {event.location && (
+                              <div className="flex items-center gap-2 text-sm">
+                                <MapPin className="w-4 h-4 text-muted-foreground" />
+                                <span className="text-muted-foreground line-clamp-1">
+                                  {event.location}
+                                </span>
+                              </div>
+                            )}
+                            
+                            {event.isRecurring && event.recurrencePattern && (
+                              <Badge variant="secondary" className="text-xs">
+                                Ricorrente: {event.recurrencePattern}
+                              </Badge>
+                            )}
+                          </div>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                      <p className="text-muted-foreground mb-2">Nessun evento in programma</p>
+                      <p className="text-sm text-muted-foreground">
+                        Gli eventi passati sono visibili nella pagina Eventi
+                      </p>
+                    </div>
+                  );
+                })()
+              ) : (
+                <div className="text-center py-12">
+                  <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                  <p className="text-muted-foreground mb-4">Nessun evento ancora</p>
+                  <p className="text-sm text-muted-foreground">
+                    Gli eventi verranno visualizzati qui quando creati
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

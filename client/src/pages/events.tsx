@@ -308,7 +308,8 @@ export default function EventsPage() {
               
               return (
                 <Card 
-                  key={event.id} 
+                  key={event.id}
+                  id={`event-${event.id}`}
                   className={`group relative overflow-hidden rounded-2xl border-card-border bg-card hover-elevate transition-all duration-200 ${
                     isPastEvent ? 'opacity-60' : ''
                   }`}
