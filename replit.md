@@ -4,15 +4,17 @@
 TeamUpp is an internal billboard-style task tracking application for the Foolfarm team, designed to visualize activities as cards with assignments and deadlines. It also incorporates a democratic events management system where all authenticated users can create, edit, and delete events, with public viewing and registration.
 
 ## Recent Changes (November 22, 2025)
-- **Dashboard Upcoming Events Section**: Added new "Prossimi Eventi" section to Dashboard showing next 3 upcoming events:
-  - Full-width section below main grid (Progetti Recenti + I Miei Task)
-  - Responsive grid: 1 column mobile, 3 columns desktop (md:grid-cols-3)
-  - Event cards with calendar icon, title, description, date/time, location, and recurring badge
-  - Smart filtering: shows only future events (timestamp >= now) including same-day events
+- **Billboard Upcoming Events Panel**: Replaced "Registrazioni Riunioni" section with "Prossimi Eventi" in Billboard page right sidebar:
+  - New component `UpcomingEventsPanel` shows next 3 upcoming events sorted by date ascending
+  - Smart filtering: events with date >= now (includes same-day events)
+  - Compact sidebar design with calendar icon, event title, date/time, location
   - Hash anchor navigation: clicking card navigates to `/events#event-{id}` with automatic scroll
-  - Empty states: distinct messages for "no upcoming events" vs "no events at all"
+  - "Vedi tutti" button links to full Events page
+  - Empty state: "Nessun evento in programma" when no upcoming events
+  - All interactive elements instrumented with data-testid for testing
   - Events page updated with `id="event-{id}"` on cards to support hash anchor scrolling
-  - Verified with Playwright tests across desktop, tablet, and mobile viewports
+  - Verified with Playwright tests across desktop (1920x1080) and tablet (768x1024) viewports
+- **Dashboard Upcoming Events Section**: Added "Prossimi Eventi" section to Dashboard showing next 3 upcoming events (same features as Billboard panel but in full-width card format)
 
 ## Previous Changes (November 21, 2025)
 - **Billboard Toolbar Restructuring**: Transformed toolbar from vertical sidebar layout to compact horizontal full-width bar positioned below header:

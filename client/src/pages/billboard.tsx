@@ -48,7 +48,7 @@ import { EditTaskDialog } from "@/components/edit-task-dialog";
 import { RecordingButton } from "@/components/recording-button";
 import { RecordingsSection } from "@/components/recordings-section";
 import { AnnouncementsPanel } from "@/components/announcements-panel";
-import { RegistrationsPanel } from "@/components/registrations-panel";
+import { UpcomingEventsPanel } from "@/components/upcoming-events-panel";
 import { GamificationLeaderboard } from "@/components/gamification-leaderboard";
 import { TaskDeadlineAlert } from "@/components/task-deadline-alert";
 import { DeadlineBanner } from "@/components/deadline-banner";
@@ -1351,12 +1351,12 @@ export default function Billboard() {
 
         </main>
 
-        {/* Right Column - Announcements, Leaderboard, and Registrations */}
+        {/* Right Column - Announcements, Leaderboard, and Upcoming Events */}
         <aside className="w-full xl:w-96 xl:flex-shrink-0">
           <div className="xl:sticky xl:top-6 space-y-6">
             <AnnouncementsPanel isAdmin={user?.isAdmin || false} />
             <GamificationLeaderboard />
-            <RegistrationsPanel />
+            <UpcomingEventsPanel />
           </div>
         </aside>
       </div>
