@@ -213,9 +213,9 @@ export default function AdminEventsDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" data-testid="button-admin-events">
-          <Calendar className="w-4 h-4 mr-2" />
-          Gestisci Eventi
+        <Button variant="outline" size="sm" data-testid="button-admin-events" className="h-8 sm:h-9 px-2 sm:px-3 text-xs sm:text-sm">
+          <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 sm:mr-2" />
+          <span className="hidden sm:inline">Gestisci </span>Eventi
         </Button>
       </DialogTrigger>
       <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-3xl max-h-[80vh] overflow-y-auto">

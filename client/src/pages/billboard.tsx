@@ -603,15 +603,15 @@ export default function Billboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Integrated Command Toolbar - Centered & Sticky with Header */}
+      {/* Integrated Command Toolbar - Centered & Sticky with Header - Mobile Optimized */}
       <div className="sticky top-[65px] z-40 border-b border-border bg-background/95 backdrop-blur-sm">
-        <div className="max-w-4xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-3">
-          <div className="flex items-center justify-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
-            {/* Vista Select */}
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Vista:</span>
+        <div className="max-w-4xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-2 sm:py-3">
+          <div className="flex items-center justify-center gap-1.5 sm:gap-3 md:gap-4 flex-wrap">
+            {/* Vista Select - Compact on mobile */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+              <span className="hidden sm:inline text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Vista:</span>
               <Select value={groupBy} onValueChange={(value) => setGroupBy(value as GroupBy)}>
-                <SelectTrigger className="w-32 sm:w-40 h-9 bg-muted border-border rounded-lg font-medium text-xs sm:text-sm" data-testid="select-group-by">
+                <SelectTrigger className="w-28 sm:w-40 h-8 sm:h-9 bg-muted border-border rounded-lg font-medium text-xs sm:text-sm" data-testid="select-group-by">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -623,22 +623,22 @@ export default function Billboard() {
               </Select>
             </div>
 
-            {/* Tabs */}
+            {/* Tabs - Compact on mobile */}
             <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "active" | "completed")} className="flex-shrink-0">
-              <TabsList className="h-9 bg-muted p-0.5">
+              <TabsList className="h-8 sm:h-9 bg-muted p-0.5">
                 <TabsTrigger 
                   value="active" 
                   data-testid="tab-active-tasks"
-                  className="h-8 px-3 sm:px-4 text-xs sm:text-sm font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                  className="h-7 sm:h-8 px-2 sm:px-4 text-xs sm:text-sm font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                 >
-                  Task Attivi
+                  Attivi
                 </TabsTrigger>
                 <TabsTrigger 
                   value="completed" 
                   data-testid="tab-completed-tasks"
-                  className="h-8 px-3 sm:px-4 text-xs sm:text-sm font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                  className="h-7 sm:h-8 px-2 sm:px-4 text-xs sm:text-sm font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                 >
-                  Task Completati
+                  Completati
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -646,8 +646,8 @@ export default function Billboard() {
             {/* Divider */}
             <div className="h-6 w-px bg-border flex-shrink-0 hidden sm:block" />
 
-            {/* Action Buttons */}
-            <div className="flex items-center gap-2 flex-shrink-0">
+            {/* Action Buttons - Compact on mobile */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 flex-wrap">
             {user && (
               <>
                 <CreateTaskDialog 
@@ -685,16 +685,25 @@ export default function Billboard() {
                   open={!!taskToEdit} 
                   onOpenChange={(open) => !open && setTaskToEdit(null)}
                 />
+                <Button 
+                  onClick={() => setShowCreateTaskDialog(true)}
+                  data-testid="button-create-task-header"
+                  size="sm"
+                  className="h-8 sm:h-9 px-2 sm:px-3 rounded-lg bg-primary font-medium text-xs sm:text-sm whitespace-nowrap"
+                >
+                  <Plus className="w-3.5 h-3.5 sm:mr-1.5" />
+                  <span className="hidden sm:inline">Task</span>
+                </Button>
                 {user?.isAdmin ? (
                   <Button 
                     variant="outline"
                     size="sm"
                     onClick={() => setShowCreateProjectDialog(true)}
                     data-testid="button-create-project-header"
-                    className="h-9 px-3 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap"
+                    className="h-8 sm:h-9 px-2 sm:px-3 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap"
                   >
-                    <Plus className="w-3.5 h-3.5 mr-1.5" />
-                    <span className="hidden md:inline">Crea </span>Progetto
+                    <Plus className="w-3.5 h-3.5 sm:mr-1.5" />
+                    <span className="hidden lg:inline">Progetto</span>
                   </Button>
                 ) : (
                   <Button 
@@ -702,21 +711,12 @@ export default function Billboard() {
                     size="sm"
                     onClick={() => setShowRequestProjectDialog(true)}
                     data-testid="button-request-project-header"
-                    className="h-9 px-3 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap"
+                    className="h-8 sm:h-9 px-2 sm:px-3 rounded-lg font-medium text-xs sm:text-sm whitespace-nowrap"
                   >
-                    <Plus className="w-3.5 h-3.5 mr-1.5" />
-                    <span className="hidden md:inline">Apri </span>Progetto
+                    <Plus className="w-3.5 h-3.5 sm:mr-1.5" />
+                    <span className="hidden lg:inline">Progetto</span>
                   </Button>
                 )}
-                <Button 
-                  onClick={() => setShowCreateTaskDialog(true)}
-                  data-testid="button-create-task-header"
-                  size="sm"
-                  className="h-9 px-3 rounded-lg bg-primary font-medium text-xs sm:text-sm whitespace-nowrap"
-                >
-                  <Plus className="w-3.5 h-3.5 mr-1.5" />
-                  <span className="hidden md:inline">Crea </span>Task
-                </Button>
               </>
             )}
 
@@ -726,7 +726,7 @@ export default function Billboard() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="h-9 px-3 rounded-lg text-xs sm:text-sm whitespace-nowrap" 
+                  className="h-8 sm:h-9 px-2 sm:px-3 rounded-lg text-xs sm:text-sm whitespace-nowrap" 
                   data-testid="button-send-notifications"
                   onClick={() => {
                     if (confirm("Inviare le notifiche email di riepilogo attività a tutti gli utenti?")) {
@@ -740,8 +740,8 @@ export default function Billboard() {
                 </Button>
                 <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
                   <DialogTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-9 px-3 rounded-lg text-xs sm:text-sm whitespace-nowrap" data-testid="button-admin-invites">
-                      <Plus className="w-3.5 h-3.5 mr-1.5" />
+                    <Button variant="outline" size="sm" className="h-8 sm:h-9 px-2 sm:px-3 rounded-lg text-xs sm:text-sm whitespace-nowrap" data-testid="button-admin-invites">
+                      <Plus className="w-3.5 h-3.5 sm:mr-1.5" />
                       <span className="hidden lg:inline">Gestisci </span>Inviti
                     </Button>
                   </DialogTrigger>
