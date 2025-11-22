@@ -3,7 +3,18 @@
 ## Overview
 TeamUpp is an internal billboard-style task tracking application for the Foolfarm team, designed to visualize activities as cards with assignments and deadlines. It also incorporates a democratic events management system where all authenticated users can create, edit, and delete events, with public viewing and registration.
 
-## Recent Changes (November 21, 2025)
+## Recent Changes (November 22, 2025)
+- **Dashboard Upcoming Events Section**: Added new "Prossimi Eventi" section to Dashboard showing next 3 upcoming events:
+  - Full-width section below main grid (Progetti Recenti + I Miei Task)
+  - Responsive grid: 1 column mobile, 3 columns desktop (md:grid-cols-3)
+  - Event cards with calendar icon, title, description, date/time, location, and recurring badge
+  - Smart filtering: shows only future events (timestamp >= now) including same-day events
+  - Hash anchor navigation: clicking card navigates to `/events#event-{id}` with automatic scroll
+  - Empty states: distinct messages for "no upcoming events" vs "no events at all"
+  - Events page updated with `id="event-{id}"` on cards to support hash anchor scrolling
+  - Verified with Playwright tests across desktop, tablet, and mobile viewports
+
+## Previous Changes (November 21, 2025)
 - **Billboard Toolbar Restructuring**: Transformed toolbar from vertical sidebar layout to compact horizontal full-width bar positioned below header:
   - Sticky positioning (`top-[65px]`) to remain visible during scroll
   - Full-width design with glassmorphism effect (bg-card/95, backdrop-blur)
