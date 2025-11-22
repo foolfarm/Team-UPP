@@ -603,10 +603,10 @@ export default function Billboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Compact Horizontal Toolbar */}
-      <div className="sticky top-[65px] z-40 border-b border-border bg-card/95 backdrop-blur-sm shadow-sm">
-        <div className="px-3 sm:px-4 md:px-6 lg:px-8 py-2.5">
-          <div className="flex items-center gap-2 sm:gap-3 md:gap-4 overflow-x-auto scrollbar-thin">
+      {/* Integrated Command Toolbar - Centered & Sticky with Header */}
+      <div className="sticky top-[65px] z-40 border-b border-border bg-background/95 backdrop-blur-sm">
+        <div className="max-w-4xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-3">
+          <div className="flex items-center justify-center gap-2 sm:gap-3 md:gap-4 flex-wrap">
             {/* Vista Select */}
             <div className="flex items-center gap-2 flex-shrink-0">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">Vista:</span>
@@ -920,7 +920,7 @@ export default function Billboard() {
       {/* Hero Stats Bar */}
       {user && allTasks && (
         <div className="border-b border-border bg-muted/30">
-          <div className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-12 py-4 sm:py-6 md:py-8">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-12 py-4 sm:py-6 md:py-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
               <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
                 <div className="flex items-start justify-between">
@@ -966,7 +966,7 @@ export default function Billboard() {
         </div>
       )}
 
-      <div className="mx-auto max-w-[1800px] px-4 py-6 md:px-8 md:py-8 lg:px-12 lg:py-12 flex flex-col xl:flex-row gap-6 xl:gap-8">
+      <div className="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-8 lg:px-12 lg:py-12 flex flex-col xl:flex-row gap-6 xl:gap-8">
         <main className="flex-1 min-w-0 w-full xl:w-auto overflow-x-hidden">
         {/* Deadline Banner - Alert visibile per task in scadenza */}
         <DeadlineBanner userId={user?.id || null} />
