@@ -50,6 +50,7 @@ import { RecordingsSection } from "@/components/recordings-section";
 import { AnnouncementsPanel } from "@/components/announcements-panel";
 import { UpcomingEventsPanel } from "@/components/upcoming-events-panel";
 import { GamificationLeaderboard } from "@/components/gamification-leaderboard";
+import { LatestTasksPanel } from "@/components/latest-tasks-panel";
 import { TaskDeadlineAlert } from "@/components/task-deadline-alert";
 import { DeadlineBanner } from "@/components/deadline-banner";
 import { generateTaskGoogleCalendarUrl } from "@/lib/googleCalendar";
@@ -605,7 +606,7 @@ export default function Billboard() {
     <div className="min-h-screen bg-background">
       {/* Billboard Command Toolbar - Single Horizontal Bar with Scroll */}
       <div className="border-b border-border bg-background">
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           {/* Horizontal scroll wrapper - NESSUN flex-wrap */}
           <div className="overflow-x-auto -mx-4 px-4">
             <div className="flex flex-row items-center gap-3 min-w-max">
@@ -919,7 +920,7 @@ export default function Billboard() {
       {/* Hero Stats Bar */}
       {user && allTasks && (
         <div className="border-b border-border bg-muted/30">
-          <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-4 sm:py-6 md:py-8">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-4 sm:py-6 md:py-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
               <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
                 <div className="flex items-start justify-between">
@@ -1350,9 +1351,10 @@ export default function Billboard() {
 
         </main>
 
-        {/* Right Column - Announcements, Upcoming Events, and Leaderboard */}
+        {/* Right Column - Latest Tasks, Announcements, Upcoming Events, and Leaderboard */}
         <aside className="w-full xl:w-96 xl:flex-shrink-0">
           <div className="xl:sticky xl:top-6 space-y-6">
+            <LatestTasksPanel />
             <AnnouncementsPanel isAdmin={user?.isAdmin || false} />
             <UpcomingEventsPanel />
             <GamificationLeaderboard />
