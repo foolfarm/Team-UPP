@@ -605,7 +605,7 @@ export default function Billboard() {
     <div className="min-h-screen bg-background">
       {/* Billboard Command Toolbar - Single Horizontal Bar with Scroll */}
       <div className="border-b border-border bg-background">
-        <div className="max-w-4xl mx-auto px-4 py-3">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-3">
           {/* Horizontal scroll wrapper - NESSUN flex-wrap */}
           <div className="overflow-x-auto -mx-4 px-4">
             <div className="flex flex-row items-center gap-3 min-w-max">
@@ -919,7 +919,7 @@ export default function Billboard() {
       {/* Hero Stats Bar */}
       {user && allTasks && (
         <div className="border-b border-border bg-muted/30">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-12 py-4 sm:py-6 md:py-8">
+          <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-4 sm:py-6 md:py-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
               <div className="bg-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 border shadow-lg">
                 <div className="flex items-start justify-between">
@@ -965,7 +965,7 @@ export default function Billboard() {
         </div>
       )}
 
-      <div className="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-8 lg:px-12 lg:py-12 flex flex-col xl:flex-row gap-6 xl:gap-8">
+      <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 py-6 md:py-8 lg:py-12 flex flex-col xl:flex-row gap-6 xl:gap-8">
         <main className="flex-1 min-w-0 w-full xl:w-auto overflow-x-hidden">
         {/* Deadline Banner - Alert visibile per task in scadenza */}
         <DeadlineBanner userId={user?.id || null} />
