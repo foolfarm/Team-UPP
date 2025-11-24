@@ -31,7 +31,8 @@ Preferred communication style: Simple, everyday language.
 - **Design System**: Premium Apple-inspired theme with light/dark modes, blue accent, Inter font, enhanced shadows, generous spacing, rounded borders, and glassmorphism effects.
 - **Theme System**: User-toggleable light/dark theme with `ThemeProvider` context, `localStorage` persistence, and semantic Tailwind tokens for consistent theming.
 - **Responsiveness**: Mobile-first design, with Billboard layout using an `xl` breakpoint for side-by-side display.
-- **Component Architecture**: Atomic design principles, reusable UI components, and accessibility focus (ARIA attributes).
+- **Billboard Layout**: Toolbar and Hero Stats sections constrained to `max-w-6xl mx-auto` for visual alignment. Right sidebar includes Latest Tasks panel (4 most recent tasks with owner and deadline), Announcements, Upcoming Events, and Gamification Leaderboard.
+- **Component Architecture**: Atomic design principles, reusable UI components, accessibility focus (ARIA attributes), and comprehensive `data-testid` attributes for deterministic testing.
 
 ### Technical Implementations
 - **Frontend**: React 18+, TypeScript, Vite, Wouter for routing, TanStack Query for server state, shadcn/ui (Radix UI) for UI, Tailwind CSS (`darkMode: ["class"]`), and `ThemeProvider`.
