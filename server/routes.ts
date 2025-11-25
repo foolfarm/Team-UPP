@@ -3182,13 +3182,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Aggrega dai breakdowns
       completedTasksWithCosts.forEach(task => {
-        const breakdown = task.breakdown as Record<string, any>;
+        let breakdown = task.breakdown;
+        
+        // Handle double-escaped JSON strings (some entries are stored as escaped strings)
+        if (typeof breakdown === 'string') {
+          try {
+            breakdown = JSON.parse(breakdown);
+          } catch (e) {
+            console.error('Failed to parse breakdown string:', breakdown);
+            return;
+          }
+        }
+        
         if (breakdown && typeof breakdown === 'object') {
-          Object.entries(breakdown).forEach(([userId, data]: [string, any]) => {
-            const current = userCostsMap.get(userId) || { totalHours: 0, totalCost: 0 };
-            const hours = parseFloat(data.hours?.toString() || '0');
-            const cost = parseFloat(data.cost?.toString() || '0');
-            userCostsMap.set(userId, {
+          Object.entries(breakdown as Record<string, any>).forEach(([oderId, data]: [string, any]) => {
+            const current = userCostsMap.get(oderId) || { totalHours: 0, totalCost: 0 };
+            // Use correct field names: totalHours and subtotal (not hours and cost)
+            const hours = parseFloat(data.totalHours?.toString() || data.hours?.toString() || '0');
+            const cost = parseFloat(data.subtotal?.toString() || data.cost?.toString() || '0');
+            userCostsMap.set(oderId, {
               totalHours: current.totalHours + hours,
               totalCost: current.totalCost + cost,
             });
