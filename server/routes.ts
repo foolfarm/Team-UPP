@@ -5,7 +5,7 @@ import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
 import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, insertLeadSchema, insertGiftCardRequestSchema, insertTaskTimeEntrySchema, createTimeEntryInputSchema, updateTimeEntryInputSchema, updateUserSchema, type UpsertUser, type InsertTaskTimeEntry, type User, type TaskTimeEntry } from "@shared/schema";
 import { db } from "./db";
 import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles, giftCardRequests, taskTimeEntries, userHourlyRates } from "@shared/schema";
-import { eq, and, gte, lte, sql, isNull, isNotNull, or, inArray } from "drizzle-orm";
+import { eq, and, gte, lte, sql, isNull, or, inArray } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
 import bcrypt from "bcrypt";
