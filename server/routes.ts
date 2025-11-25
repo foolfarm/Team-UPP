@@ -3105,66 +3105,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // DEBUG endpoint per investigare time entries (admin only) - TEMPORANEO
-  app.get("/api/admin/debug-time-entries", isAuthenticated, isAdmin, async (req, res) => {
+  // DEBUG endpoint per investigare task cost summaries (admin only) - TEMPORANEO
+  app.get("/api/admin/debug-cost-summaries", isAuthenticated, isAdmin, async (req, res) => {
     try {
-      // Recupera tutte le time entries con info sui task e utenti
-      const allEntries = await db
+      // Recupera tutti i task completati
+      const completedTasks = await db
         .select({
-          entryId: taskTimeEntries.id,
-          userId: users.id,
-          userName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
-          email: users.email,
-          hours: taskTimeEntries.hours,
-          cost: taskTimeEntries.cost,
-          taskId: taskTimeEntries.taskId,
+          taskId: tasks.id,
           taskTitle: tasks.title,
-          taskCompleted: tasks.completed,
+          completed: tasks.completed,
+          confirmedHours: tasks.confirmedHours,
+          ownerId: tasks.ownerId,
         })
-        .from(taskTimeEntries)
-        .leftJoin(users, eq(users.id, taskTimeEntries.userId))
-        .leftJoin(tasks, eq(tasks.id, taskTimeEntries.taskId))
-        .orderBy(users.lastName, users.firstName);
+        .from(tasks)
+        .where(eq(tasks.completed, true));
 
-      // Raggruppa per utente
-      const userGroups = allEntries.reduce((acc, entry) => {
-        const userKey = entry.email || 'unknown';
-        if (!acc[userKey]) {
-          acc[userKey] = {
-            userName: entry.userName,
-            email: entry.email,
-            totalEntries: 0,
-            totalHours: 0,
-            totalCost: 0,
-            completedTaskHours: 0,
-            completedTaskCost: 0,
-            entries: []
-          };
-        }
-        acc[userKey].totalEntries++;
-        acc[userKey].totalHours += parseFloat(entry.hours?.toString() || '0');
-        acc[userKey].totalCost += parseFloat(entry.cost?.toString() || '0');
-        if (entry.taskCompleted) {
-          acc[userKey].completedTaskHours += parseFloat(entry.hours?.toString() || '0');
-          acc[userKey].completedTaskCost += parseFloat(entry.cost?.toString() || '0');
-        }
-        acc[userKey].entries.push({
-          entryId: entry.entryId,
-          hours: entry.hours,
-          cost: entry.cost,
-          taskTitle: entry.taskTitle,
-          taskCompleted: entry.taskCompleted,
-        });
-        return acc;
-      }, {} as Record<string, any>);
+      // Recupera tutti i cost summaries
+      const costSummaries = await db
+        .select()
+        .from(taskCostSummaries);
+
+      // Verifica quanti task completati hanno cost summary
+      const taskIdsWithSummary = new Set(costSummaries.map(cs => cs.taskId));
+      const tasksWithoutSummary = completedTasks.filter(t => !taskIdsWithSummary.has(t.taskId));
 
       return res.json({
-        totalTimeEntries: allEntries.length,
-        usersWithEntries: Object.keys(userGroups).length,
-        userGroups,
+        totalCompletedTasks: completedTasks.length,
+        totalCostSummaries: costSummaries.length,
+        tasksWithoutCostSummary: tasksWithoutSummary.length,
+        tasksWithoutSummaryList: tasksWithoutSummary.slice(0, 10), // First 10
+        sampleCostSummaries: costSummaries.slice(0, 5), // First 5 summaries
+        sampleBreakdowns: costSummaries.slice(0, 3).map(cs => ({
+          taskId: cs.taskId,
+          totalHours: cs.totalHours,
+          totalCost: cs.totalCost,
+          breakdown: cs.breakdown,
+        })),
       });
     } catch (error: any) {
-      console.error("Error fetching debug time entries:", error);
+      console.error("Error fetching debug cost summaries:", error);
       return res.status(500).json({ message: "Failed to fetch debug data" });
     }
   });
