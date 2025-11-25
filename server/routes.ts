@@ -3105,6 +3105,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // DEBUG endpoint per investigare time entries (admin only) - TEMPORANEO
+  app.get("/api/admin/debug-time-entries", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      // Recupera tutte le time entries con info sui task e utenti
+      const allEntries = await db
+        .select({
+          entryId: taskTimeEntries.id,
+          userId: users.id,
+          userName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+          email: users.email,
+          hours: taskTimeEntries.hours,
+          cost: taskTimeEntries.cost,
+          taskId: taskTimeEntries.taskId,
+          taskTitle: tasks.title,
+          taskCompleted: tasks.completed,
+        })
+        .from(taskTimeEntries)
+        .leftJoin(users, eq(users.id, taskTimeEntries.userId))
+        .leftJoin(tasks, eq(tasks.id, taskTimeEntries.taskId))
+        .orderBy(users.lastName, users.firstName);
+
+      // Raggruppa per utente
+      const userGroups = allEntries.reduce((acc, entry) => {
+        const userKey = entry.email || 'unknown';
+        if (!acc[userKey]) {
+          acc[userKey] = {
+            userName: entry.userName,
+            email: entry.email,
+            totalEntries: 0,
+            totalHours: 0,
+            totalCost: 0,
+            completedTaskHours: 0,
+            completedTaskCost: 0,
+            entries: []
+          };
+        }
+        acc[userKey].totalEntries++;
+        acc[userKey].totalHours += parseFloat(entry.hours?.toString() || '0');
+        acc[userKey].totalCost += parseFloat(entry.cost?.toString() || '0');
+        if (entry.taskCompleted) {
+          acc[userKey].completedTaskHours += parseFloat(entry.hours?.toString() || '0');
+          acc[userKey].completedTaskCost += parseFloat(entry.cost?.toString() || '0');
+        }
+        acc[userKey].entries.push({
+          entryId: entry.entryId,
+          hours: entry.hours,
+          cost: entry.cost,
+          taskTitle: entry.taskTitle,
+          taskCompleted: entry.taskCompleted,
+        });
+        return acc;
+      }, {} as Record<string, any>);
+
+      return res.json({
+        totalTimeEntries: allEntries.length,
+        usersWithEntries: Object.keys(userGroups).length,
+        userGroups,
+      });
+    } catch (error: any) {
+      console.error("Error fetching debug time entries:", error);
+      return res.status(500).json({ message: "Failed to fetch debug data" });
+    }
+  });
+
   // GET user costs aggregated (admin only)
   app.get("/api/admin/user-costs", isAuthenticated, isAdmin, async (req, res) => {
     try {
