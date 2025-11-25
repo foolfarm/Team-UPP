@@ -3108,7 +3108,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // GET user costs aggregated (admin only)
   app.get("/api/admin/user-costs", isAuthenticated, isAdmin, async (req, res) => {
     try {
-      // Recupera tutti gli utenti con le loro time entries aggregate (SOLO da task completati e confermati)
+      // Recupera tutti gli utenti con le loro time entries aggregate (SOLO da task completati)
       const usersWithCosts = await db
         .select({
           userId: users.id,
@@ -3120,7 +3120,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
               SUM(
                 CASE 
                   WHEN ${tasks.completed} = true 
-                    AND ${tasks.confirmedCompletedAt} IS NOT NULL 
                   THEN ${taskTimeEntries.hours} 
                   ELSE 0 
                 END
@@ -3133,7 +3132,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
               SUM(
                 CASE 
                   WHEN ${tasks.completed} = true 
-                    AND ${tasks.confirmedCompletedAt} IS NOT NULL 
                   THEN ${taskTimeEntries.cost} 
                   ELSE 0 
                 END
