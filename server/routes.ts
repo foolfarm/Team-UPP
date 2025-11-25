@@ -1400,6 +1400,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // AUTHORIZATION: Only admin can update confirmedHours on already completed tasks
+      const isUpdatingHoursOnCompletedTask = existingTask.completed && confirmedHours !== undefined;
+      if (isUpdatingHoursOnCompletedTask && !req.user.isAdmin) {
+        return res.status(403).json({ 
+          message: "Solo un admin può modificare le ore di un task già completato" 
+        });
+      }
+
       // Use transaction to update task and assignees atomically
       const task = await db.transaction(async (tx) => {
         // ownerId and approverId are already in taskData from the validated schema
@@ -1417,6 +1425,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           finalTaskData.confirmedHours = null;
         } else if (completed !== undefined) {
           finalTaskData.completed = completed;
+        }
+
+        // Allow updating confirmedHours on already completed tasks (admin only)
+        if (isUpdatingHoursOnCompletedTask && parseFloat(confirmedHours) > 0) {
+          finalTaskData.confirmedHours = confirmedHours.toString();
         }
 
         // Update task directly in transaction (not via storage)
@@ -1511,6 +1524,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } catch (err: any) {
           console.error(`Failed to finalize cost for task ${id}:`, err.message);
           // Don't fail task completion if cost calculation fails
+        }
+      }
+
+      // Recalculate cost summary if confirmedHours was updated on an already completed task
+      if (isUpdatingHoursOnCompletedTask && parseFloat(confirmedHours) > 0) {
+        try {
+          const summary = await finalizeTaskCost(storage, id);
+          console.log(`Cost recalculated for task ${id}: ${summary.totalHours}h, ${summary.totalCost}€`);
+        } catch (err: any) {
+          console.error(`Failed to recalculate cost for task ${id}:`, err.message);
+          // Don't fail if cost calculation fails
         }
       }
 

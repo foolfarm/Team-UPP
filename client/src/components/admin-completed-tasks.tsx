@@ -21,7 +21,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, Download, Filter, X, FileSpreadsheet, Trash2, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, Download, Filter, X, FileSpreadsheet, Trash2, Loader2, Pencil } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import {
@@ -146,6 +155,12 @@ export function AdminCompletedTasks() {
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(true);
   const [taskToDelete, setTaskToDelete] = useState<CompletedTask | null>(null);
+  const [taskToEdit, setTaskToEdit] = useState<CompletedTask | null>(null);
+  const [editForm, setEditForm] = useState({
+    title: "",
+    description: "",
+    confirmedHours: "",
+  });
   
   const { toast } = useToast();
 
@@ -277,6 +292,63 @@ export function AdminCompletedTasks() {
   const confirmDelete = () => {
     if (taskToDelete) {
       deleteMutation.mutate(taskToDelete.id);
+    }
+  };
+
+  const handleEditClick = (task: CompletedTask, e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent row expansion
+    setTaskToEdit(task);
+    setEditForm({
+      title: task.title,
+      description: task.description || "",
+      confirmedHours: task.costSummary?.totalHours?.toString() || "",
+    });
+  };
+
+  const editMutation = useMutation({
+    mutationFn: async ({ taskId, data }: { taskId: string; data: { title: string; description: string; confirmedHours: number } }) => {
+      return await apiRequest("PATCH", `/api/tasks/${taskId}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ 
+        queryKey: ["/api/admin/tasks/completed"],
+        exact: false 
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({
+        title: "Task Modificato",
+        description: "Il task è stato modificato con successo.",
+      });
+      setTaskToEdit(null);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Errore",
+        description: error.message || "Impossibile modificare il task.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const confirmEdit = () => {
+    if (taskToEdit) {
+      const hours = parseFloat(editForm.confirmedHours);
+      if (isNaN(hours) || hours <= 0) {
+        toast({
+          title: "Errore",
+          description: "Le ore devono essere un numero positivo.",
+          variant: "destructive",
+        });
+        return;
+      }
+      editMutation.mutate({
+        taskId: taskToEdit.id,
+        data: {
+          title: editForm.title,
+          description: editForm.description,
+          confirmedHours: hours,
+        },
+      });
     }
   };
 
@@ -653,20 +725,36 @@ export function AdminCompletedTasks() {
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={(e) => handleDeleteClick(task, e)}
-                            disabled={deleteMutation.isPending && taskToDelete?.id === task.id}
-                            data-testid={`button-delete-${task.id}`}
-                            className="hover:bg-destructive/10 hover:text-destructive"
-                          >
-                            {deleteMutation.isPending && taskToDelete?.id === task.id ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                              <Trash2 className="w-4 h-4" />
-                            )}
-                          </Button>
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={(e) => handleEditClick(task, e)}
+                              disabled={editMutation.isPending && taskToEdit?.id === task.id}
+                              data-testid={`button-edit-${task.id}`}
+                              className="hover:bg-primary/10 hover:text-primary"
+                            >
+                              {editMutation.isPending && taskToEdit?.id === task.id ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <Pencil className="w-4 h-4" />
+                              )}
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={(e) => handleDeleteClick(task, e)}
+                              disabled={deleteMutation.isPending && taskToDelete?.id === task.id}
+                              data-testid={`button-delete-${task.id}`}
+                              className="hover:bg-destructive/10 hover:text-destructive"
+                            >
+                              {deleteMutation.isPending && taskToDelete?.id === task.id ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="w-4 h-4" />
+                              )}
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
 
@@ -761,6 +849,80 @@ export function AdminCompletedTasks() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Edit Task Dialog */}
+      <Dialog open={!!taskToEdit} onOpenChange={() => setTaskToEdit(null)}>
+        <DialogContent className="sm:max-w-[500px]" data-testid="dialog-edit-task">
+          <DialogHeader>
+            <DialogTitle>Modifica Task</DialogTitle>
+            <DialogDescription>
+              Modifica i dettagli del task <strong>#{taskToEdit?.taskNumber}</strong>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-title">Titolo</Label>
+              <Input
+                id="edit-title"
+                value={editForm.title}
+                onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                placeholder="Titolo del task"
+                data-testid="input-edit-title"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-description">Descrizione</Label>
+              <Textarea
+                id="edit-description"
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                placeholder="Descrizione del task"
+                rows={3}
+                data-testid="input-edit-description"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-hours">Ore Confermate</Label>
+              <Input
+                id="edit-hours"
+                type="number"
+                step="0.5"
+                min="0.5"
+                value={editForm.confirmedHours}
+                onChange={(e) => setEditForm({ ...editForm, confirmedHours: e.target.value })}
+                placeholder="Es. 8.00"
+                data-testid="input-edit-hours"
+              />
+              <p className="text-xs text-muted-foreground">
+                Le ore confermate determinano il costo totale del task
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setTaskToEdit(null)}
+              data-testid="button-cancel-edit"
+            >
+              Annulla
+            </Button>
+            <Button
+              onClick={confirmEdit}
+              disabled={editMutation.isPending || !editForm.title.trim() || !editForm.confirmedHours}
+              data-testid="button-confirm-edit"
+            >
+              {editMutation.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Salvataggio...
+                </>
+              ) : (
+                "Salva Modifiche"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
