@@ -31,6 +31,7 @@ import ProjectDetail from "@/pages/project-detail";
 import Team from "@/pages/team";
 import Users from "@/pages/users";
 import AdminCompletedTasksPage from "@/pages/admin-completed-tasks";
+import AdminUserCosts from "@/pages/admin-user-costs";
 import AdminProjectCostsPage from "@/pages/admin-project-costs";
 import AdminLeadsPage from "@/pages/admin-leads";
 import Analytics from "@/pages/analytics";
@@ -169,6 +170,7 @@ function Router() {
                 <Route path="/team" component={Team} />
                 <Route path="/users" component={Users} />
                 <Route path="/admin/completed-tasks" component={AdminCompletedTasksPage} />
+                <Route path="/admin/user-costs" component={AdminUserCosts} />
                 <Route path="/admin/project-costs" component={AdminProjectCostsPage} />
                 <Route path="/admin/leads" component={AdminLeadsPage} />
                 <Route path="/analytics" component={Analytics} />

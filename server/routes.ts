@@ -4,8 +4,8 @@ import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
 import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, insertLeadSchema, insertGiftCardRequestSchema, insertTaskTimeEntrySchema, createTimeEntryInputSchema, updateTimeEntryInputSchema, updateUserSchema, type UpsertUser, type InsertTaskTimeEntry, type User, type TaskTimeEntry } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles, giftCardRequests } from "@shared/schema";
-import { eq, and, gte, lte, sql, isNull, or, inArray } from "drizzle-orm";
+import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles, giftCardRequests, taskTimeEntries, userHourlyRates } from "@shared/schema";
+import { eq, and, gte, lte, sql, isNull, isNotNull, or, inArray } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
 import bcrypt from "bcrypt";
@@ -3102,6 +3102,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error fetching project costs:", error);
       return res.status(500).json({ message: "Failed to fetch project costs" });
+    }
+  });
+
+  // GET user costs aggregated (admin only)
+  app.get("/api/admin/user-costs", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      // Recupera tutti gli utenti con le loro time entries aggregate (SOLO da task completati e confermati)
+      const usersWithCosts = await db
+        .select({
+          userId: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          email: users.email,
+          totalHours: sql<number>`
+            COALESCE(
+              SUM(
+                CASE 
+                  WHEN ${tasks.completed} = true 
+                    AND ${tasks.confirmedCompletedAt} IS NOT NULL 
+                  THEN ${taskTimeEntries.hours} 
+                  ELSE 0 
+                END
+              ), 
+              0
+            )
+          `,
+          totalCost: sql<number>`
+            COALESCE(
+              SUM(
+                CASE 
+                  WHEN ${tasks.completed} = true 
+                    AND ${tasks.confirmedCompletedAt} IS NOT NULL 
+                  THEN ${taskTimeEntries.cost} 
+                  ELSE 0 
+                END
+              ), 
+              0
+            )
+          `,
+        })
+        .from(users)
+        .leftJoin(taskTimeEntries, eq(taskTimeEntries.userId, users.id))
+        .leftJoin(tasks, eq(tasks.id, taskTimeEntries.taskId))
+        .groupBy(users.id, users.firstName, users.lastName, users.email)
+        .orderBy(users.lastName, users.firstName);
+
+      // Per ogni utente, recupera il costo orario attuale
+      const usersWithRates = await Promise.all(
+        usersWithCosts.map(async (user) => {
+          const currentRate = await db
+            .select({ hourlyRate: userHourlyRates.hourlyRate })
+            .from(userHourlyRates)
+            .where(
+              and(
+                eq(userHourlyRates.userId, user.userId),
+                isNull(userHourlyRates.effectiveTo)
+              )
+            )
+            .limit(1);
+          
+          return {
+            userId: user.userId,
+            firstName: user.firstName,
+            lastName: user.lastName,
+            email: user.email,
+            totalHours: parseFloat(user.totalHours.toString()),
+            totalCost: parseFloat(user.totalCost.toString()),
+            currentHourlyRate: currentRate[0]?.hourlyRate ? parseFloat(currentRate[0].hourlyRate.toString()) : 0,
+          };
+        })
+      );
+
+      return res.json(usersWithRates);
+    } catch (error: any) {
+      console.error("Error fetching user costs:", error);
+      return res.status(500).json({ message: "Failed to fetch user costs" });
     }
   });
 

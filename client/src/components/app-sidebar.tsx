@@ -1,4 +1,4 @@
-import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, FileText, UserIcon, Upload, Download, File, Trash2, Eye, Mail } from "lucide-react";
+import { LayoutDashboard, FolderKanban, CheckSquare, Users, LogOut, UserCog, ListChecks, BarChart3, Clock, Calendar, CalendarOff, AlertCircle, FileText, UserIcon, Upload, Download, File, Trash2, Eye, Mail, Euro } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -72,6 +72,11 @@ const adminMenuItems = [
     title: "Task Completati",
     url: "/admin/completed-tasks",
     icon: ListChecks,
+  },
+  {
+    title: "Costi per Utente",
+    url: "/admin/user-costs",
+    icon: Euro,
   },
   {
     title: "Progetti",
