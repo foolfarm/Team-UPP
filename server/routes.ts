@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { setupLocalAuth, isAuthenticated, isAdmin } from "./localAuth";
 import { insertProjectSchema, insertTaskSchema, insertInvitationSchema, insertEventSchema, insertRegistrationSchema, insertRecordingSchema, insertAnnouncementSchema, insertAbsenceSchema, insertProjectRequestSchema, insertRepositoryFileSchema, insertLeadSchema, insertGiftCardRequestSchema, insertTaskTimeEntrySchema, createTimeEntryInputSchema, updateTimeEntryInputSchema, updateUserSchema, type UpsertUser, type InsertTaskTimeEntry, type User, type TaskTimeEntry } from "@shared/schema";
 import { db } from "./db";
-import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles, giftCardRequests, taskTimeEntries, userHourlyRates } from "@shared/schema";
+import { users, projects, tasks, invitations, events, registrations, recordings, announcements, absences, projectMembers, taskAssignees, projectRequests, repositoryFiles, giftCardRequests, taskTimeEntries, userHourlyRates, taskCostSummaries } from "@shared/schema";
 import { eq, and, gte, lte, sql, isNull, or, inArray } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import passport from "passport";
@@ -3172,47 +3172,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // GET user costs aggregated (admin only)
   app.get("/api/admin/user-costs", isAuthenticated, isAdmin, async (req, res) => {
     try {
-      // Recupera tutti gli utenti con le loro time entries aggregate (SOLO da task completati)
-      const usersWithCosts = await db
+      // Recupera tutti gli utenti
+      const allUsers = await db
         .select({
           userId: users.id,
           firstName: users.firstName,
           lastName: users.lastName,
           email: users.email,
-          totalHours: sql<number>`
-            COALESCE(
-              SUM(
-                CASE 
-                  WHEN ${tasks.completed} = true 
-                  THEN ${taskTimeEntries.hours} 
-                  ELSE 0 
-                END
-              ), 
-              0
-            )
-          `,
-          totalCost: sql<number>`
-            COALESCE(
-              SUM(
-                CASE 
-                  WHEN ${tasks.completed} = true 
-                  THEN ${taskTimeEntries.cost} 
-                  ELSE 0 
-                END
-              ), 
-              0
-            )
-          `,
         })
         .from(users)
-        .leftJoin(taskTimeEntries, eq(taskTimeEntries.userId, users.id))
-        .leftJoin(tasks, eq(tasks.id, taskTimeEntries.taskId))
-        .groupBy(users.id, users.firstName, users.lastName, users.email)
         .orderBy(users.lastName, users.firstName);
 
-      // Per ogni utente, recupera il costo orario attuale
+      // Recupera tutti i task completati con i loro cost summaries
+      const completedTasksWithCosts = await db
+        .select({
+          taskId: tasks.id,
+          breakdown: taskCostSummaries.breakdown,
+        })
+        .from(tasks)
+        .innerJoin(taskCostSummaries, eq(taskCostSummaries.taskId, tasks.id))
+        .where(eq(tasks.completed, true));
+
+      // Aggrega ore e costi per ogni utente dal breakdown dei task
+      const userCostsMap = new Map<string, { totalHours: number; totalCost: number }>();
+      
+      // Inizializza tutti gli utenti con 0
+      allUsers.forEach(user => {
+        userCostsMap.set(user.userId, { totalHours: 0, totalCost: 0 });
+      });
+
+      // Aggrega dai breakdowns
+      completedTasksWithCosts.forEach(task => {
+        const breakdown = task.breakdown as Record<string, any>;
+        if (breakdown && typeof breakdown === 'object') {
+          Object.entries(breakdown).forEach(([userId, data]: [string, any]) => {
+            const current = userCostsMap.get(userId) || { totalHours: 0, totalCost: 0 };
+            const hours = parseFloat(data.hours?.toString() || '0');
+            const cost = parseFloat(data.cost?.toString() || '0');
+            userCostsMap.set(userId, {
+              totalHours: current.totalHours + hours,
+              totalCost: current.totalCost + cost,
+            });
+          });
+        }
+      });
+
+      // Per ogni utente, recupera il costo orario attuale e combina con i dati aggregati
       const usersWithRates = await Promise.all(
-        usersWithCosts.map(async (user) => {
+        allUsers.map(async (user) => {
           const currentRate = await db
             .select({ hourlyRate: userHourlyRates.hourlyRate })
             .from(userHourlyRates)
@@ -3224,13 +3231,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             )
             .limit(1);
           
+          const costs = userCostsMap.get(user.userId) || { totalHours: 0, totalCost: 0 };
+          
           return {
             userId: user.userId,
             firstName: user.firstName,
             lastName: user.lastName,
             email: user.email,
-            totalHours: parseFloat(user.totalHours.toString()),
-            totalCost: parseFloat(user.totalCost.toString()),
+            totalHours: costs.totalHours,
+            totalCost: costs.totalCost,
             currentHourlyRate: currentRate[0]?.hourlyRate ? parseFloat(currentRate[0].hourlyRate.toString()) : 0,
           };
         })
